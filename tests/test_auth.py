@@ -55,7 +55,7 @@ def test_post_login_demo_user_sets_session_and_updates_navbar(client, login_emai
     )
 
     assert resp.status_code == 302
-    assert resp.headers["Location"].endswith("/")
+    assert resp.headers["Location"].endswith("/profile")
 
     with client.session_transaction() as sess:
         assert "user_id" in sess
@@ -63,12 +63,12 @@ def test_post_login_demo_user_sets_session_and_updates_navbar(client, login_emai
         assert sess["user_name"] == "Demo User"
         assert "password_hash" not in sess
 
-    home_resp = client.get("/")
-    home_html = home_resp.get_data(as_text=True)
-    assert home_resp.status_code == 200
-    assert "Demo User" in home_html
-    assert "Log out" in home_html
-    assert "Get started" not in home_html
+    profile_resp = client.get("/profile")
+    profile_html = profile_resp.get_data(as_text=True)
+    assert profile_resp.status_code == 200
+    assert "Demo User" in profile_html
+    assert "Log out" in profile_html
+    assert "Get started" not in profile_html
 
 
 def test_post_login_newly_registered_user(client):
@@ -90,7 +90,7 @@ def test_post_login_newly_registered_user(client):
         follow_redirects=False,
     )
     assert login_resp.status_code == 302
-    assert login_resp.headers["Location"].endswith("/")
+    assert login_resp.headers["Location"].endswith("/profile")
 
     with client.session_transaction() as sess:
         assert "user_id" in sess
@@ -152,13 +152,13 @@ def test_post_login_missing_fields(client, payload):
         assert "user_id" not in sess
 
 
-def test_get_login_while_authenticated_redirects_home(client):
-    """Authenticated users visiting GET /login are redirected to /."""
+def test_get_login_while_authenticated_redirects_to_profile(client):
+    """Authenticated users visiting GET /login are redirected to /profile."""
     client.post("/login", data={"email": "demo@spendly.com", "password": "demo123"})
 
     resp = client.get("/login", follow_redirects=False)
     assert resp.status_code == 302
-    assert resp.headers["Location"].endswith("/")
+    assert resp.headers["Location"].endswith("/profile")
 
 
 def test_logout_clears_session_and_redirects_to_login(client):
@@ -205,11 +205,11 @@ def test_login_required_decorator_behavior_and_wraps(client):
         assert protected_sample() == "protected-ok"
 
 
-def test_placeholder_routes_remain_unprotected_in_step_3(client):
-    """Step 4+ placeholder routes remain unchanged and do not redirect to /login yet."""
-    resp = client.get("/profile", follow_redirects=False)
+def test_remaining_placeholder_routes_remain_unprotected(client):
+    """Step 7+ placeholder routes remain unchanged and do not redirect to /login yet."""
+    resp = client.get("/expenses/add", follow_redirects=False)
     assert resp.status_code == 200
-    assert "Profile page" in resp.get_data(as_text=True)
+    assert "Add expense" in resp.get_data(as_text=True)
 
 
 def test_get_user_by_id_excludes_password_hash(client):

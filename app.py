@@ -1,3 +1,4 @@
+from datetime import datetime
 from functools import wraps
 import os
 import re
@@ -6,7 +7,14 @@ import sqlite3
 from flask import Flask, redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash, generate_password_hash
 
-from database.db import create_user, get_db, get_user_by_email, init_db, seed_db
+from database.db import (
+    create_user,
+    get_db,
+    get_user_by_email,
+    get_user_by_id,
+    init_db,
+    seed_db,
+)
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY") or os.urandom(24)
@@ -20,6 +28,17 @@ MIN_PASSWORD_LENGTH = 8
 DUPLICATE_EMAIL_ERROR = "An account with this email already exists."
 INVALID_LOGIN_ERROR = "Invalid email or password."
 MISSING_LOGIN_FIELDS_ERROR = "Please enter your email and password."
+
+SYNTHETIC_PROFILE_EXPENSES = [
+    {"date": "2026-04-08", "description": "Lunch with colleagues", "category": "Food", "amount": 180.0},
+    {"date": "2026-04-08", "description": "Miscellaneous", "category": "Other", "amount": 200.0},
+    {"date": "2026-04-07", "description": "New earphones", "category": "Shopping", "amount": 800.0},
+    {"date": "2026-04-06", "description": "Movie tickets", "category": "Entertainment", "amount": 500.0},
+    {"date": "2026-04-05", "description": "Pharmacy — vitamins", "category": "Health", "amount": 350.0},
+    {"date": "2026-04-04", "description": "Electricity & broadband", "category": "Bills", "amount": 1150.0},
+    {"date": "2026-04-02", "description": "Mobile recharge", "category": "Bills", "amount": 399.0},
+    {"date": "2026-04-01", "description": "Metro & cab commute", "category": "Transport", "amount": 221.0},
+]
 
 
 def login_required(view):
@@ -54,6 +73,87 @@ def _render_login_error(message, email=""):
     return render_template("login.html", error=message, email=email)
 
 
+def _get_user_initials(name):
+    """Return up to two uppercase initials from a user's full name."""
+    parts = [part for part in (name or "").strip().split() if part]
+    if not parts:
+        return "U"
+    if len(parts) == 1:
+        return parts[0][0].upper()
+    return f"{parts[0][0]}{parts[-1][0]}".upper()
+
+
+def _format_member_since(created_at):
+    """Format a SQLite timestamp string into a Month Year label."""
+    if not created_at:
+        return "Recently"
+    for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d"):
+        try:
+            return datetime.strptime(created_at, fmt).strftime("%B %Y")
+        except ValueError:
+            continue
+    return str(created_at)
+
+
+def _format_display_date(iso_date):
+    """Format an ISO YYYY-MM-DD date string into a readable label."""
+    try:
+        return datetime.strptime(iso_date, "%Y-%m-%d").strftime("%b %d, %Y")
+    except (TypeError, ValueError):
+        return str(iso_date)
+
+
+def _format_inr(amount):
+    """Format a numeric amount in INR currency."""
+    return f"₹{amount:,.2f}"
+
+
+def _build_synthetic_profile_data():
+    """Build summary metrics, category breakdown, and recent rows from synthetic expenses."""
+    total_spent = sum(item["amount"] for item in SYNTHETIC_PROFILE_EXPENSES)
+    expense_count = len(SYNTHETIC_PROFILE_EXPENSES)
+
+    totals_by_category = {}
+    for item in SYNTHETIC_PROFILE_EXPENSES:
+        cat = item["category"]
+        entry = totals_by_category.setdefault(cat, {"category": cat, "count": 0, "total": 0.0})
+        entry["count"] += 1
+        entry["total"] += item["amount"]
+
+    categories = []
+    for entry in sorted(totals_by_category.values(), key=lambda c: (-c["total"], c["category"])):
+        pct = round((entry["total"] / total_spent) * 100, 1) if total_spent > 0 else 0.0
+        categories.append(
+            {
+                "category": entry["category"],
+                "count": entry["count"],
+                "total": entry["total"],
+                "pct": pct,
+                "formatted_total": _format_inr(entry["total"]),
+            }
+        )
+
+    recent_expenses = [
+        {
+            "date": _format_display_date(item["date"]),
+            "description": item["description"],
+            "category": item["category"],
+            "formatted_amount": _format_inr(item["amount"]),
+        }
+        for item in SYNTHETIC_PROFILE_EXPENSES[:5]
+    ]
+
+    top_category = categories[0] if categories else None
+    return {
+        "expense_count": expense_count,
+        "formatted_total_spent": _format_inr(total_spent),
+        "top_category_name": top_category["category"] if top_category else "No expenses yet",
+        "top_category_amount": top_category["formatted_total"] if top_category else _format_inr(0.0),
+        "categories": categories,
+        "recent_expenses": recent_expenses,
+    }
+
+
 # ------------------------------------------------------------------ #
 # Routes                                                              #
 # ------------------------------------------------------------------ #
@@ -65,6 +165,9 @@ def landing():
 
 @app.route("/register", methods=["GET", "POST"])
 def register():
+    if "user_id" in session:
+        return redirect(url_for("profile"))
+
     if request.method == "POST":
         name = request.form.get("name", "").strip()
         email = request.form.get("email", "").strip().lower()
@@ -104,10 +207,10 @@ def login():
         session.clear()
         session["user_id"] = user["id"]
         session["user_name"] = user["name"]
-        return redirect(url_for("landing"))
+        return redirect(url_for("profile"))
 
     if "user_id" in session:
-        return redirect(url_for("landing"))
+        return redirect(url_for("profile"))
 
     return render_template("login.html")
 
@@ -116,6 +219,29 @@ def login():
 def logout():
     session.clear()
     return redirect(url_for("login"))
+
+
+@app.route("/profile")
+@login_required
+def profile():
+    user = get_user_by_id(session["user_id"])
+    if user is None:
+        session.clear()
+        return redirect(url_for("login"))
+
+    profile_data = _build_synthetic_profile_data()
+    return render_template(
+        "profile.html",
+        user=user,
+        initials=_get_user_initials(user["name"]),
+        member_since=_format_member_since(user["created_at"]),
+        expense_count=profile_data["expense_count"],
+        formatted_total_spent=profile_data["formatted_total_spent"],
+        top_category_name=profile_data["top_category_name"],
+        top_category_amount=profile_data["top_category_amount"],
+        categories=profile_data["categories"],
+        recent_expenses=profile_data["recent_expenses"],
+    )
 
 
 @app.route("/terms")
@@ -131,10 +257,6 @@ def privacy():
 # ------------------------------------------------------------------ #
 # Placeholder routes — students will implement these                  #
 # ------------------------------------------------------------------ #
-
-@app.route("/profile")
-def profile():
-    return "Profile page — coming in Step 4"
 
 
 @app.route("/expenses/add")

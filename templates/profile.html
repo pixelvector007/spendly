@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+
+{% block title %}{{ user["name"] }} — Profile · Spendly{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/profile.css') }}">
+{% endblock %}
+
+{% block content %}
+<section class="profile-section">
+    <div class="profile-container">
+        <header class="profile-header-card">
+            <div class="profile-avatar" aria-hidden="true">{{ initials }}</div>
+            <div class="profile-meta">
+                <h1 class="profile-name">{{ user["name"] }}</h1>
+                <p class="profile-email">{{ user["email"] }}</p>
+                <p class="profile-joined">Member since {{ member_since }}</p>
+            </div>
+        </header>
+
+        <div class="profile-stats-grid">
+            <article class="profile-stat-card">
+                <p class="profile-stat-value profile-tabular">{{ formatted_total_spent }}</p>
+                <p class="profile-stat-label">Total Spent</p>
+            </article>
+
+            <article class="profile-stat-card">
+                <p class="profile-stat-value profile-tabular">{{ expense_count }}</p>
+                <p class="profile-stat-label">Transactions</p>
+            </article>
+
+            <article class="profile-stat-card">
+                <p class="profile-stat-value">{{ top_category_name }}</p>
+                <p class="profile-stat-label">Top Category</p>
+            </article>
+        </div>
+
+        <section class="profile-card" aria-labelledby="recent-transactions-heading">
+            <h2 id="recent-transactions-heading" class="profile-card-title">Recent Transactions</h2>
+            <div class="profile-table-wrap">
+                <table class="profile-table">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Description</th>
+                            <th>Category</th>
+                            <th class="is-right">Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for expense in recent_expenses %}
+                        <tr>
+                            <td class="profile-td-date">{{ expense.date }}</td>
+                            <td class="profile-td-desc">{{ expense.description }}</td>
+                            <td>
+                                <span class="category-badge category-{{ expense.category|lower }}">{{ expense.category }}</span>
+                            </td>
+                            <td class="profile-td-amount is-right profile-tabular">{{ expense.formatted_amount }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="profile-card" aria-labelledby="category-breakdown-heading">
+            <div class="profile-card-header">
+                <h2 id="category-breakdown-heading" class="profile-card-title">Category Breakdown</h2>
+                <span class="profile-card-meta profile-tabular">{{ categories|length }} categories</span>
+            </div>
+            <ul class="category-list">
+                {% for item in categories %}
+                <li class="category-item">
+                    <div class="category-item-row">
+                        <div class="category-item-left">
+                            <span class="category-badge category-{{ item.category|lower }}">{{ item.category }}</span>
+                            <span class="category-count">{{ item.count }} {{ 'item' if item.count == 1 else 'items' }}</span>
+                        </div>
+                        <div class="category-item-right profile-tabular">
+                            <span class="category-amount">{{ item.formatted_total }}</span>
+                            <span class="category-pct">{{ item.pct }}%</span>
+                        </div>
+                    </div>
+                    <div class="category-bar-track">
+                        <div class="category-bar-fill category-fill-{{ item.category|lower }}" data-pct="{{ item.pct }}"></div>
+                    </div>
+                </li>
+                {% endfor %}
+            </ul>
+        </section>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+    const bars = document.querySelectorAll(".category-bar-fill[data-pct]");
+    bars.forEach(function (bar) {
+        const pct = parseFloat(bar.getAttribute("data-pct"));
+        if (!Number.isNaN(pct)) {
+            bar.style.width = Math.max(0, Math.min(100, pct)) + "%";
+        }
+    });
+})();
+</script>
+{% endblock %}
