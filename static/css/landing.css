@@ -4,7 +4,71 @@
 /* Hero Section Override                                               */
 /* ------------------------------------------------------------------ */
 
+@keyframes heroGlowDrift {
+    0% {
+        transform: translate3d(-2%, -1%, 0) scale(1);
+    }
+    100% {
+        transform: translate3d(3%, 2%, 0) scale(1.06);
+    }
+}
+
+@keyframes heroGlowDriftAlt {
+    0% {
+        transform: translate3d(2%, 1%, 0) scale(1.02);
+    }
+    100% {
+        transform: translate3d(-3%, -2%, 0) scale(0.96);
+    }
+}
+
+@keyframes heroFadeUp {
+    from {
+        opacity: 0;
+        transform: translateY(14px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes heroMockupEnter {
+    from {
+        opacity: 0;
+        transform: translateY(20px) scale(0.985);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@keyframes badgePulse {
+    0% {
+        box-shadow: 0 0 0 0 rgba(16, 150, 90, 0.45);
+    }
+    70% {
+        box-shadow: 0 0 0 6px rgba(16, 150, 90, 0);
+    }
+    100% {
+        box-shadow: 0 0 0 0 rgba(16, 150, 90, 0);
+    }
+}
+
+@keyframes mockupBarGrow {
+    from {
+        transform: scaleX(0);
+    }
+    to {
+        transform: scaleX(1);
+    }
+}
+
 .hero {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
     display: block;
     max-width: 100%;
     width: 100%;
@@ -14,7 +78,38 @@
     text-align: center;
 }
 
+.hero::before,
+.hero::after {
+    content: "";
+    position: absolute;
+    border-radius: 999px;
+    pointer-events: none;
+    z-index: 0;
+}
+
+.hero::before {
+    width: 640px;
+    height: 440px;
+    top: -140px;
+    left: 50%;
+    margin-left: -420px;
+    background: radial-gradient(circle, rgba(14, 148, 90, 0.09) 0%, rgba(14, 148, 90, 0) 68%);
+    animation: heroGlowDrift 14s ease-in-out infinite alternate;
+}
+
+.hero::after {
+    width: 520px;
+    height: 380px;
+    bottom: -110px;
+    right: 50%;
+    margin-right: -460px;
+    background: radial-gradient(circle, rgba(193, 127, 36, 0.07) 0%, rgba(193, 127, 36, 0) 70%);
+    animation: heroGlowDriftAlt 16s ease-in-out infinite alternate;
+}
+
 .hero-inner {
+    position: relative;
+    z-index: 1;
     max-width: 780px;
     margin: 0 auto;
     display: flex;
@@ -37,6 +132,7 @@
     padding: 0.35rem 0.9rem;
     border-radius: 999px;
     margin-bottom: 1.75rem;
+    animation: heroFadeUp 500ms var(--ease-out) both;
 }
 
 .hero-badge-dot {
@@ -45,6 +141,7 @@
     border-radius: 50%;
     background: #10965a;
     flex-shrink: 0;
+    animation: badgePulse 2.4s ease-out infinite;
 }
 
 .hero-title {
@@ -55,6 +152,7 @@
     letter-spacing: -0.03em;
     color: #111111;
     margin-bottom: 1.25rem;
+    animation: heroFadeUp 520ms var(--ease-out) 75ms both;
 }
 
 .hero-title-accent {
@@ -68,6 +166,7 @@
     line-height: 1.65;
     max-width: 520px;
     margin: 0 auto 2rem;
+    animation: heroFadeUp 520ms var(--ease-out) 150ms both;
 }
 
 .hero-actions {
@@ -76,6 +175,7 @@
     align-items: center;
     gap: 0.85rem;
     flex-wrap: wrap;
+    animation: heroFadeUp 520ms var(--ease-out) 220ms both;
 }
 
 .hero-btn {
@@ -92,27 +192,57 @@
     border: none;
     cursor: pointer;
     text-decoration: none;
-    transition: background 0.2s ease, transform 0.15s ease;
+    transition: background-color var(--dur-fast) var(--ease-out),
+                transform var(--dur-fast) var(--ease-out),
+                box-shadow var(--dur-fast) var(--ease-out);
 }
 
 .hero-btn:hover {
-    background: #262626;
+    background: #232323;
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(15, 15, 15, 0.14);
+}
+
+.hero-btn:active {
+    transform: translateY(0) scale(0.985);
+    box-shadow: none;
+}
+
+.hero-btn:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
 }
 
 /* ------------------------------------------------------------------ */
 /* Hero Dashboard Mockup                                               */
 /* ------------------------------------------------------------------ */
 
-.hero-mockup {
+.hero-mockup-wrap {
+    position: relative;
+    z-index: 1;
     width: 100%;
     max-width: 740px;
     margin: 3.25rem auto 0;
+    transform: translate3d(var(--parallax-x, 0px), var(--parallax-y, 0px), 0);
+    transition: transform 280ms var(--ease-out);
+}
+
+.hero-mockup {
+    width: 100%;
     background: #f4f4f1;
     border: 1px solid #e3e3de;
     border-radius: 16px;
     padding: 1.2rem 1.35rem 1.35rem;
     text-align: left;
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03);
+    box-shadow: 0 12px 34px rgba(15, 15, 15, 0.05), 0 2px 6px rgba(15, 15, 15, 0.03);
+    animation: heroMockupEnter 620ms var(--ease-out) 290ms both;
+    transition: box-shadow var(--dur-base) var(--ease-out),
+                border-color var(--dur-base) var(--ease-out);
+}
+
+.hero-mockup:hover {
+    border-color: #d6d5ce;
+    box-shadow: 0 18px 42px rgba(15, 15, 15, 0.08), 0 4px 10px rgba(15, 15, 15, 0.04);
 }
 
 .mockup-dots {
@@ -127,6 +257,11 @@
     height: 11px;
     border-radius: 50%;
     display: inline-block;
+    transition: transform var(--dur-fast) var(--ease-out);
+}
+
+.hero-mockup:hover .mockup-dot {
+    transform: scale(1.08);
 }
 
 .mockup-dot-red { background: #e8706a; }
@@ -145,6 +280,15 @@
     border: 1px solid #e6e6e1;
     border-radius: 10px;
     padding: 1.1rem 1.25rem;
+    transition: transform var(--dur-base) var(--ease-out),
+                border-color var(--dur-base) var(--ease-out),
+                box-shadow var(--dur-base) var(--ease-out);
+}
+
+.mockup-stat-card:hover {
+    transform: translateY(-2px);
+    border-color: #d4d4cc;
+    box-shadow: 0 6px 16px rgba(15, 15, 15, 0.05);
 }
 
 .mockup-stat-label {
@@ -162,6 +306,7 @@
     line-height: 1.2;
     letter-spacing: -0.02em;
     margin-bottom: 0.35rem;
+    font-variant-numeric: tabular-nums;
 }
 
 .mockup-stat-meta {
@@ -207,11 +352,13 @@
 .mockup-bar-fill {
     height: 100%;
     border-radius: 999px;
+    transform-origin: left center;
+    animation: mockupBarGrow 780ms var(--ease-out) 420ms both;
 }
 
 .mockup-bar-food { background: #eb8c1a; }
-.mockup-bar-travel { background: #1c76e2; }
-.mockup-bar-bills { background: #7c5ce6; }
+.mockup-bar-travel { background: #1c76e2; animation-delay: 500ms; }
+.mockup-bar-bills { background: #7c5ce6; animation-delay: 580ms; }
 
 /* ------------------------------------------------------------------ */
 /* Responsive                                                          */
@@ -246,18 +393,27 @@
 /* ------------------------------------------------------------------ */
 
 .video-modal {
-    display: none;
+    display: flex;
     position: fixed;
     inset: 0;
     z-index: 1000;
-    background: rgba(15, 15, 15, 0.72);
+    background: rgba(15, 15, 15, 0.7);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
     align-items: center;
     justify-content: center;
     padding: 1.5rem;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity var(--dur-base) var(--ease-out),
+                visibility var(--dur-base) var(--ease-out);
 }
 
 .video-modal.is-open {
-    display: flex;
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
 }
 
 .video-modal-content {
@@ -266,7 +422,16 @@
     background: #ffffff;
     border-radius: 14px;
     overflow: hidden;
-    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25);
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.28);
+    transform: translateY(14px) scale(0.97);
+    opacity: 0;
+    transition: transform var(--dur-base) var(--ease-out),
+                opacity var(--dur-base) var(--ease-out);
+}
+
+.video-modal.is-open .video-modal-content {
+    transform: translateY(0) scale(1);
+    opacity: 1;
 }
 
 .video-modal-header {
@@ -293,12 +458,23 @@
     cursor: pointer;
     padding: 0.15rem 0.45rem;
     border-radius: 6px;
-    transition: background 0.15s ease, color 0.15s ease;
+    transition: background-color var(--dur-fast) var(--ease-out),
+                color var(--dur-fast) var(--ease-out),
+                transform var(--dur-fast) var(--ease-out);
 }
 
 .video-modal-close:hover {
     background: #f0f0ec;
     color: #111111;
+}
+
+.video-modal-close:active {
+    transform: scale(0.92);
+}
+
+.video-modal-close:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
 }
 
 .video-modal-body {
@@ -314,4 +490,32 @@
     width: 100%;
     height: 100%;
     border: 0;
+}
+
+/* ------------------------------------------------------------------ */
+/* Reduced Motion                                                      */
+/* ------------------------------------------------------------------ */
+
+@media (prefers-reduced-motion: reduce) {
+    .hero::before,
+    .hero::after,
+    .hero-badge,
+    .hero-badge-dot,
+    .hero-title,
+    .hero-subtitle,
+    .hero-actions,
+    .hero-mockup,
+    .mockup-bar-fill {
+        animation: none !important;
+    }
+
+    .hero-mockup-wrap {
+        transform: none !important;
+        transition: none !important;
+    }
+
+    .video-modal,
+    .video-modal-content {
+        transition-duration: 0.01ms !important;
+    }
 }
