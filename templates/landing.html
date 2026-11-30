@@ -8,7 +8,7 @@
 
 {% block content %}
 
-<section class="hero">
+<section class="hero" id="heroSection">
     <div class="hero-inner">
         <div class="hero-badge">
             <span class="hero-badge-dot"></span>
@@ -24,52 +24,54 @@
         </p>
         <div class="hero-actions">
             <a href="{{ url_for('register') }}" class="hero-btn">Create free account</a>
-            <button type="button" class="hero-btn" id="openHowItWorksBtn">See how it works</button>
+            <button type="button" class="hero-btn hero-btn-secondary" id="openHowItWorksBtn">See how it works</button>
         </div>
     </div>
 
-    <div class="hero-mockup">
-        <div class="mockup-dots">
-            <span class="mockup-dot mockup-dot-red"></span>
-            <span class="mockup-dot mockup-dot-yellow"></span>
-            <span class="mockup-dot mockup-dot-green"></span>
-        </div>
+    <div class="hero-mockup-wrap" id="heroMockupWrap">
+        <div class="hero-mockup">
+            <div class="mockup-dots">
+                <span class="mockup-dot mockup-dot-red"></span>
+                <span class="mockup-dot mockup-dot-yellow"></span>
+                <span class="mockup-dot mockup-dot-green"></span>
+            </div>
 
-        <div class="mockup-stats">
-            <div class="mockup-stat-card">
-                <div class="mockup-stat-label">This month</div>
-                <div class="mockup-stat-value">₹18,240</div>
-                <div class="mockup-stat-meta is-up">+12% vs last</div>
-            </div>
-            <div class="mockup-stat-card">
-                <div class="mockup-stat-label">Budget left</div>
-                <div class="mockup-stat-value">₹6,760</div>
-                <div class="mockup-stat-meta is-good">43% remaining</div>
-            </div>
-            <div class="mockup-stat-card">
-                <div class="mockup-stat-label">Transactions</div>
-                <div class="mockup-stat-value">34</div>
-                <div class="mockup-stat-meta is-neutral">this month</div>
-            </div>
-        </div>
-
-        <div class="mockup-bars-card">
-            <div class="mockup-bar-row">
-                <span class="mockup-bar-label">Food</span>
-                <div class="mockup-bar-track">
-                    <div class="mockup-bar-fill mockup-bar-food" style="width: 72%"></div>
+            <div class="mockup-stats">
+                <div class="mockup-stat-card">
+                    <div class="mockup-stat-label">This month</div>
+                    <div class="mockup-stat-value" data-count-up data-count-delay="280">₹18,240</div>
+                    <div class="mockup-stat-meta is-up">+12% vs last</div>
+                </div>
+                <div class="mockup-stat-card">
+                    <div class="mockup-stat-label">Budget left</div>
+                    <div class="mockup-stat-value" data-count-up data-count-delay="360">₹6,760</div>
+                    <div class="mockup-stat-meta is-good">43% remaining</div>
+                </div>
+                <div class="mockup-stat-card">
+                    <div class="mockup-stat-label">Transactions</div>
+                    <div class="mockup-stat-value" data-count-up data-count-delay="440">34</div>
+                    <div class="mockup-stat-meta is-neutral">this month</div>
                 </div>
             </div>
-            <div class="mockup-bar-row">
-                <span class="mockup-bar-label">Travel</span>
-                <div class="mockup-bar-track">
-                    <div class="mockup-bar-fill mockup-bar-travel" style="width: 48%"></div>
+
+            <div class="mockup-bars-card">
+                <div class="mockup-bar-row">
+                    <span class="mockup-bar-label">Food</span>
+                    <div class="mockup-bar-track">
+                        <div class="mockup-bar-fill mockup-bar-food" style="width: 72%"></div>
+                    </div>
                 </div>
-            </div>
-            <div class="mockup-bar-row">
-                <span class="mockup-bar-label">Bills</span>
-                <div class="mockup-bar-track">
-                    <div class="mockup-bar-fill mockup-bar-bills" style="width: 38%"></div>
+                <div class="mockup-bar-row">
+                    <span class="mockup-bar-label">Travel</span>
+                    <div class="mockup-bar-track">
+                        <div class="mockup-bar-fill mockup-bar-travel" style="width: 48%"></div>
+                    </div>
+                </div>
+                <div class="mockup-bar-row">
+                    <span class="mockup-bar-label">Bills</span>
+                    <div class="mockup-bar-track">
+                        <div class="mockup-bar-fill mockup-bar-bills" style="width: 38%"></div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -78,17 +80,17 @@
 
 <section class="features">
     <div class="features-inner">
-        <div class="feature-card">
+        <div class="feature-card" data-reveal>
             <div class="feature-icon">₹</div>
             <h3 class="feature-title">Log expenses instantly</h3>
             <p class="feature-body">Add any expense in seconds. Category, amount, date, description — all in one simple form.</p>
         </div>
-        <div class="feature-card">
+        <div class="feature-card reveal-delay-1" data-reveal>
             <div class="feature-icon">◎</div>
             <h3 class="feature-title">Understand your patterns</h3>
             <p class="feature-body">See exactly where your money goes with category breakdowns and monthly summaries.</p>
         </div>
-        <div class="feature-card">
+        <div class="feature-card reveal-delay-2" data-reveal>
             <div class="feature-icon">◷</div>
             <h3 class="feature-title">Filter by time period</h3>
             <p class="feature-body">View your spending for any date range — last week, last month, or a custom period.</p>
@@ -97,7 +99,7 @@
 </section>
 
 <section class="cta-section">
-    <div class="cta-inner">
+    <div class="cta-inner" data-reveal="scale">
         <h2 class="cta-title">Ready to take control?</h2>
         <p class="cta-body">Join thousands of people who track their expenses with Spendly.</p>
         <a href="{{ url_for('register') }}" class="btn-primary">Create free account</a>
@@ -132,40 +134,98 @@
         const modal = document.getElementById('howItWorksModal');
         const videoFrame = document.getElementById('howItWorksVideo');
 
-        if (!openBtn || !closeBtn || !modal || !videoFrame) return;
+        if (openBtn && closeBtn && modal && videoFrame) {
+            const videoSrc = videoFrame.getAttribute('src') || '';
+            let resetTimer = null;
 
-        const videoSrc = videoFrame.getAttribute('src') || '';
-
-        function openModal() {
-            if (videoSrc && videoFrame.getAttribute('src') !== videoSrc) {
-                videoFrame.setAttribute('src', videoSrc);
+            function openModal() {
+                if (resetTimer) {
+                    window.clearTimeout(resetTimer);
+                    resetTimer = null;
+                }
+                if (videoSrc && videoFrame.getAttribute('src') !== videoSrc) {
+                    videoFrame.setAttribute('src', videoSrc);
+                }
+                modal.classList.add('is-open');
+                modal.setAttribute('aria-hidden', 'false');
+                document.body.style.overflow = 'hidden';
+                window.requestAnimationFrame(function () {
+                    closeBtn.focus();
+                });
             }
-            modal.classList.add('is-open');
-            modal.setAttribute('aria-hidden', 'false');
-            document.body.style.overflow = 'hidden';
+
+            function closeModal() {
+                modal.classList.remove('is-open');
+                modal.setAttribute('aria-hidden', 'true');
+                document.body.style.overflow = '';
+                const reduced = window.SpendlyMotion && window.SpendlyMotion.prefersReducedMotion();
+                if (reduced) {
+                    videoFrame.setAttribute('src', '');
+                } else {
+                    resetTimer = window.setTimeout(function () {
+                        if (!modal.classList.contains('is-open')) {
+                            videoFrame.setAttribute('src', '');
+                        }
+                    }, 260);
+                }
+                openBtn.focus();
+            }
+
+            openBtn.addEventListener('click', openModal);
+            closeBtn.addEventListener('click', closeModal);
+
+            modal.addEventListener('click', function (event) {
+                if (event.target === modal) {
+                    closeModal();
+                }
+            });
+
+            document.addEventListener('keydown', function (event) {
+                if (event.key === 'Escape' && modal.classList.contains('is-open')) {
+                    closeModal();
+                }
+            });
         }
 
-        function closeModal() {
-            modal.classList.remove('is-open');
-            modal.setAttribute('aria-hidden', 'true');
-            document.body.style.overflow = '';
-            videoFrame.setAttribute('src', '');
+        const hero = document.getElementById('heroSection');
+        const mockupWrap = document.getElementById('heroMockupWrap');
+        const canParallax =
+            hero &&
+            mockupWrap &&
+            window.matchMedia &&
+            window.matchMedia('(pointer: fine)').matches &&
+            !(window.SpendlyMotion && window.SpendlyMotion.prefersReducedMotion());
+
+        if (canParallax) {
+            let rafId = null;
+            let targetX = 0;
+            let targetY = 0;
+
+            function applyParallax() {
+                mockupWrap.style.setProperty('--parallax-x', targetX.toFixed(2) + 'px');
+                mockupWrap.style.setProperty('--parallax-y', targetY.toFixed(2) + 'px');
+                rafId = null;
+            }
+
+            hero.addEventListener('mousemove', function (event) {
+                const rect = hero.getBoundingClientRect();
+                const normX = (event.clientX - rect.left) / rect.width - 0.5;
+                const normY = (event.clientY - rect.top) / rect.height - 0.5;
+                targetX = normX * 6;
+                targetY = normY * 4;
+                if (!rafId) {
+                    rafId = window.requestAnimationFrame(applyParallax);
+                }
+            });
+
+            hero.addEventListener('mouseleave', function () {
+                targetX = 0;
+                targetY = 0;
+                if (!rafId) {
+                    rafId = window.requestAnimationFrame(applyParallax);
+                }
+            });
         }
-
-        openBtn.addEventListener('click', openModal);
-        closeBtn.addEventListener('click', closeModal);
-
-        modal.addEventListener('click', function (event) {
-            if (event.target === modal) {
-                closeModal();
-            }
-        });
-
-        document.addEventListener('keydown', function (event) {
-            if (event.key === 'Escape' && modal.classList.contains('is-open')) {
-                closeModal();
-            }
-        });
     })();
 </script>
 {% endblock %}

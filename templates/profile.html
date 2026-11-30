@@ -9,7 +9,7 @@
 {% block content %}
 <section class="profile-section">
     <div class="profile-container">
-        <header class="profile-header-card">
+        <header class="profile-header-card" data-reveal>
             <div class="profile-avatar" aria-hidden="true">{{ initials }}</div>
             <div class="profile-meta">
                 <h1 class="profile-name">{{ user["name"] }}</h1>
@@ -19,26 +19,56 @@
         </header>
 
         <div class="profile-stats-grid">
-            <article class="profile-stat-card">
-                <p class="profile-stat-value profile-tabular">{{ formatted_total_spent }}</p>
+            <article class="profile-stat-card reveal-delay-1" data-reveal>
+                <p class="profile-stat-value profile-tabular" data-count-up data-count-delay="80">{{ formatted_total_spent }}</p>
                 <p class="profile-stat-label">Total Spent</p>
             </article>
 
-            <article class="profile-stat-card">
-                <p class="profile-stat-value profile-tabular">{{ expense_count }}</p>
+            <article class="profile-stat-card reveal-delay-2" data-reveal>
+                <p class="profile-stat-value profile-tabular" data-count-up data-count-delay="140">{{ expense_count }}</p>
                 <p class="profile-stat-label">Transactions</p>
             </article>
 
-            <article class="profile-stat-card">
+            <article class="profile-stat-card reveal-delay-3" data-reveal>
                 <p class="profile-stat-value">{{ top_category_name }}</p>
                 <p class="profile-stat-label">Top Category</p>
             </article>
         </div>
 
-        <section class="profile-card" aria-labelledby="recent-transactions-heading">
-            <h2 id="recent-transactions-heading" class="profile-card-title">Recent Transactions</h2>
+        <section class="profile-card reveal-delay-2" data-reveal aria-labelledby="recent-transactions-heading">
+            <div class="profile-card-header">
+                <div class="profile-card-title-group">
+                    <h2 id="recent-transactions-heading" class="profile-card-title">Recent Transactions</h2>
+                    <span class="profile-card-meta profile-tabular" id="txVisibleCount">{{ recent_expenses|length }} shown</span>
+                </div>
+
+                <div class="sort-dropdown" id="txSortDropdown">
+                    <button type="button" class="sort-trigger" id="txSortTrigger" aria-haspopup="listbox" aria-expanded="false">
+                        <span id="txSortLabel">Sort: Newest</span>
+                        <span class="sort-chevron" aria-hidden="true">▾</span>
+                    </button>
+                    <div class="sort-menu" id="txSortMenu" role="listbox" aria-label="Sort transactions">
+                        <button type="button" class="sort-option is-selected" role="option" aria-selected="true" data-sort="newest">Newest first</button>
+                        <button type="button" class="sort-option" role="option" aria-selected="false" data-sort="amount-desc">Highest amount</button>
+                        <button type="button" class="sort-option" role="option" aria-selected="false" data-sort="amount-asc">Lowest amount</button>
+                    </div>
+                </div>
+            </div>
+
+            {% if recent_expenses %}
+            <div class="tx-filter-bar" role="group" aria-label="Filter transactions by category">
+                <button type="button" class="tx-filter-chip is-active" data-filter-category="all">All</button>
+                {% set seen_categories = [] %}
+                {% for expense in recent_expenses %}
+                    {% if expense.category not in seen_categories %}
+                        {% set _ = seen_categories.append(expense.category) %}
+                        <button type="button" class="tx-filter-chip" data-filter-category="{{ expense.category|lower }}">{{ expense.category }}</button>
+                    {% endif %}
+                {% endfor %}
+            </div>
+
             <div class="profile-table-wrap">
-                <table class="profile-table">
+                <table class="profile-table" id="txTable">
                     <thead>
                         <tr>
                             <th>Date</th>
@@ -47,9 +77,16 @@
                             <th class="is-right">Amount</th>
                         </tr>
                     </thead>
-                    <tbody>
+                    <tbody id="txTableBody">
                         {% for expense in recent_expenses %}
-                        <tr>
+                        <tr class="tx-row"
+                            tabindex="0"
+                            data-index="{{ loop.index0 }}"
+                            data-date="{{ expense.date }}"
+                            data-description="{{ expense.description }}"
+                            data-category="{{ expense.category }}"
+                            data-category-key="{{ expense.category|lower }}"
+                            data-amount="{{ expense.formatted_amount }}">
                             <td class="profile-td-date">{{ expense.date }}</td>
                             <td class="profile-td-desc">{{ expense.description }}</td>
                             <td>
@@ -60,25 +97,30 @@
                         {% endfor %}
                     </tbody>
                 </table>
+                <p class="tx-empty-state" id="txEmptyState" hidden>No recent transactions match this category.</p>
             </div>
+            {% else %}
+            <p class="tx-empty-state">No expenses recorded yet.</p>
+            {% endif %}
         </section>
 
-        <section class="profile-card" aria-labelledby="category-breakdown-heading">
+        <section class="profile-card reveal-delay-3" data-reveal aria-labelledby="category-breakdown-heading" id="categoryBreakdownSection">
             <div class="profile-card-header">
                 <h2 id="category-breakdown-heading" class="profile-card-title">Category Breakdown</h2>
                 <span class="profile-card-meta profile-tabular">{{ categories|length }} categories</span>
             </div>
+            {% if categories %}
             <ul class="category-list">
                 {% for item in categories %}
-                <li class="category-item">
+                <li class="category-item" tabindex="0" data-category-filter="{{ item.category|lower }}">
                     <div class="category-item-row">
                         <div class="category-item-left">
                             <span class="category-badge category-{{ item.category|lower }}">{{ item.category }}</span>
                             <span class="category-count">{{ item.count }} {{ 'item' if item.count == 1 else 'items' }}</span>
                         </div>
                         <div class="category-item-right profile-tabular">
-                            <span class="category-amount">{{ item.formatted_total }}</span>
-                            <span class="category-pct">{{ item.pct }}%</span>
+                            <span class="category-amount" data-count-up data-count-delay="180">{{ item.formatted_total }}</span>
+                            <span class="category-pct" data-count-up data-count-delay="220">{{ item.pct }}%</span>
                         </div>
                     </div>
                     <div class="category-bar-track">
@@ -87,20 +129,285 @@
                 </li>
                 {% endfor %}
             </ul>
+            {% else %}
+            <p class="tx-empty-state">No category breakdown available yet.</p>
+            {% endif %}
         </section>
     </div>
 </section>
+
+<div id="txDetailModal" class="spendly-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="txDetailModalTitle">
+    <div class="spendly-modal-dialog">
+        <div class="spendly-modal-header">
+            <h2 id="txDetailModalTitle" class="spendly-modal-title">Transaction Details</h2>
+            <button type="button" class="spendly-modal-close" data-modal-close aria-label="Close transaction details">&times;</button>
+        </div>
+        <div class="spendly-modal-body">
+            <p class="tx-detail-amount profile-tabular" id="txDetailAmount"></p>
+            <div class="tx-detail-list">
+                <div class="tx-detail-row">
+                    <span class="tx-detail-label">Description</span>
+                    <span class="tx-detail-value" id="txDetailDesc"></span>
+                </div>
+                <div class="tx-detail-row">
+                    <span class="tx-detail-label">Category</span>
+                    <span class="tx-detail-value"><span class="category-badge" id="txDetailCat"></span></span>
+                </div>
+                <div class="tx-detail-row">
+                    <span class="tx-detail-label">Date</span>
+                    <span class="tx-detail-value" id="txDetailDate"></span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
 {% endblock %}
 
 {% block scripts %}
 <script>
 (function () {
+    "use strict";
+
+    const reducedMotion = window.SpendlyMotion && window.SpendlyMotion.prefersReducedMotion();
+
+    /* ------------------------------------------------------------------ */
+    /* Category progress bars reveal                                      */
+    /* ------------------------------------------------------------------ */
+
     const bars = document.querySelectorAll(".category-bar-fill[data-pct]");
-    bars.forEach(function (bar) {
-        const pct = parseFloat(bar.getAttribute("data-pct"));
-        if (!Number.isNaN(pct)) {
-            bar.style.width = Math.max(0, Math.min(100, pct)) + "%";
+    const breakdownSection = document.getElementById("categoryBreakdownSection");
+
+    function fillCategoryBars() {
+        bars.forEach(function (bar, idx) {
+            const pct = parseFloat(bar.getAttribute("data-pct"));
+            if (Number.isNaN(pct)) return;
+            const widthVal = Math.max(0, Math.min(100, pct)) + "%";
+            if (reducedMotion) {
+                bar.style.width = widthVal;
+            } else {
+                window.setTimeout(function () {
+                    bar.style.width = widthVal;
+                }, 90 + idx * 55);
+            }
+        });
+    }
+
+    if (breakdownSection && "IntersectionObserver" in window && !reducedMotion) {
+        const barObserver = new IntersectionObserver(
+            function (entries, obs) {
+                entries.forEach(function (entry) {
+                    if (!entry.isIntersecting) return;
+                    fillCategoryBars();
+                    obs.unobserve(entry.target);
+                });
+            },
+            { threshold: 0.15 }
+        );
+        barObserver.observe(breakdownSection);
+    } else {
+        fillCategoryBars();
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* Transaction filtering & sorting                                    */
+    /* ------------------------------------------------------------------ */
+
+    const tbody = document.getElementById("txTableBody");
+    const visibleCountEl = document.getElementById("txVisibleCount");
+    const emptyStateEl = document.getElementById("txEmptyState");
+    const filterChips = Array.from(document.querySelectorAll(".tx-filter-chip[data-filter-category]"));
+    const categoryItems = Array.from(document.querySelectorAll(".category-item[data-category-filter]"));
+    const rows = tbody ? Array.from(tbody.querySelectorAll("tr.tx-row")) : [];
+
+    let activeCategory = "all";
+    let activeSort = "newest";
+
+    function parseAmount(row) {
+        const raw = row.getAttribute("data-amount") || "0";
+        const num = parseFloat(raw.replace(/[^0-9.\-]/g, ""));
+        return Number.isNaN(num) ? 0 : num;
+    }
+
+    function applyFilterAndSort() {
+        if (!tbody) return;
+
+        const sorted = rows.slice().sort(function (a, b) {
+            if (activeSort === "amount-desc") {
+                return parseAmount(b) - parseAmount(a);
+            }
+            if (activeSort === "amount-asc") {
+                return parseAmount(a) - parseAmount(b);
+            }
+            return Number(a.getAttribute("data-index")) - Number(b.getAttribute("data-index"));
+        });
+
+        let visibleCount = 0;
+        sorted.forEach(function (row) {
+            tbody.appendChild(row);
+            const rowCat = row.getAttribute("data-category-key") || "";
+            const matches = activeCategory === "all" || rowCat === activeCategory;
+
+            row.classList.remove("tx-row-enter", "tx-row-exit");
+            if (matches) {
+                row.classList.remove("is-hidden-row");
+                if (!reducedMotion) {
+                    void row.offsetWidth;
+                    row.classList.add("tx-row-enter");
+                }
+                visibleCount += 1;
+            } else {
+                row.classList.add("is-hidden-row");
+            }
+        });
+
+        if (visibleCountEl) {
+            visibleCountEl.textContent = visibleCount + " shown";
         }
+        if (emptyStateEl) {
+            emptyStateEl.hidden = visibleCount > 0;
+        }
+    }
+
+    function setCategoryFilter(categoryKey) {
+        const hasChip = filterChips.some(function (chip) {
+            return chip.getAttribute("data-filter-category") === categoryKey;
+        });
+
+        if (categoryKey !== "all" && !hasChip) {
+            activeCategory = categoryKey;
+        } else {
+            activeCategory = categoryKey;
+        }
+
+        filterChips.forEach(function (chip) {
+            const isMatch = chip.getAttribute("data-filter-category") === activeCategory;
+            chip.classList.toggle("is-active", isMatch);
+            chip.setAttribute("aria-pressed", isMatch ? "true" : "false");
+        });
+
+        categoryItems.forEach(function (item) {
+            const isMatch = item.getAttribute("data-category-filter") === activeCategory;
+            item.classList.toggle("is-active", isMatch);
+        });
+
+        applyFilterAndSort();
+    }
+
+    filterChips.forEach(function (chip) {
+        chip.addEventListener("click", function () {
+            setCategoryFilter(chip.getAttribute("data-filter-category") || "all");
+        });
+    });
+
+    categoryItems.forEach(function (item) {
+        function toggleCategory() {
+            const cat = item.getAttribute("data-category-filter") || "all";
+            setCategoryFilter(activeCategory === cat ? "all" : cat);
+        }
+
+        item.addEventListener("click", toggleCategory);
+        item.addEventListener("keydown", function (event) {
+            if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                toggleCategory();
+            }
+        });
+    });
+
+    /* ------------------------------------------------------------------ */
+    /* Sort dropdown                                                      */
+    /* ------------------------------------------------------------------ */
+
+    const sortDropdown = document.getElementById("txSortDropdown");
+    const sortTrigger = document.getElementById("txSortTrigger");
+    const sortLabel = document.getElementById("txSortLabel");
+    const sortOptions = Array.from(document.querySelectorAll(".sort-option[data-sort]"));
+
+    function setDropdownOpen(isOpen) {
+        if (!sortDropdown || !sortTrigger) return;
+        sortDropdown.classList.toggle("is-open", isOpen);
+        sortTrigger.setAttribute("aria-expanded", isOpen ? "true" : "false");
+    }
+
+    if (sortTrigger && sortDropdown) {
+        sortTrigger.addEventListener("click", function (event) {
+            event.stopPropagation();
+            setDropdownOpen(!sortDropdown.classList.contains("is-open"));
+        });
+
+        sortOptions.forEach(function (option) {
+            option.addEventListener("click", function () {
+                activeSort = option.getAttribute("data-sort") || "newest";
+                sortOptions.forEach(function (opt) {
+                    const selected = opt === option;
+                    opt.classList.toggle("is-selected", selected);
+                    opt.setAttribute("aria-selected", selected ? "true" : "false");
+                });
+                if (sortLabel) {
+                    const labelMap = {
+                        "newest": "Sort: Newest",
+                        "amount-desc": "Sort: Highest",
+                        "amount-asc": "Sort: Lowest"
+                    };
+                    sortLabel.textContent = labelMap[activeSort] || "Sort: Newest";
+                }
+                setDropdownOpen(false);
+                applyFilterAndSort();
+            });
+        });
+
+        document.addEventListener("click", function (event) {
+            if (!sortDropdown.contains(event.target)) {
+                setDropdownOpen(false);
+            }
+        });
+
+        document.addEventListener("keydown", function (event) {
+            if (event.key === "Escape" && sortDropdown.classList.contains("is-open")) {
+                setDropdownOpen(false);
+                sortTrigger.focus();
+            }
+        });
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* Transaction detail modal                                           */
+    /* ------------------------------------------------------------------ */
+
+    const detailModalEl = document.getElementById("txDetailModal");
+    const detailController = window.SpendlyMotion && detailModalEl
+        ? window.SpendlyMotion.createModalController(detailModalEl)
+        : null;
+    const detailAmount = document.getElementById("txDetailAmount");
+    const detailDesc = document.getElementById("txDetailDesc");
+    const detailCat = document.getElementById("txDetailCat");
+    const detailDate = document.getElementById("txDetailDate");
+
+    function openRowDetails(row) {
+        if (!detailController) return;
+        const cat = row.getAttribute("data-category") || "";
+        const catKey = row.getAttribute("data-category-key") || "";
+
+        if (detailAmount) detailAmount.textContent = row.getAttribute("data-amount") || "";
+        if (detailDesc) detailDesc.textContent = row.getAttribute("data-description") || "";
+        if (detailDate) detailDate.textContent = row.getAttribute("data-date") || "";
+        if (detailCat) {
+            detailCat.textContent = cat;
+            detailCat.className = "category-badge category-" + catKey;
+        }
+        detailController.open();
+    }
+
+    rows.forEach(function (row) {
+        row.addEventListener("click", function () {
+            openRowDetails(row);
+        });
+        row.addEventListener("keydown", function (event) {
+            if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                openRowDetails(row);
+            }
+        });
     });
 })();
 </script>
