@@ -3,6 +3,7 @@
 /* ------------------------------------------------------------------ */
 
 .profile-section {
+    position: relative;
     padding: 2.5rem 2rem 4rem;
 }
 
@@ -23,11 +24,11 @@
 /* ------------------------------------------------------------------ */
 
 .profile-header-card {
-    background: var(--paper-card);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md);
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border-outer);
+    border-radius: 16px;
     padding: 2rem 2.25rem;
-    box-shadow: var(--shadow-xs);
+    box-shadow: var(--glass-highlight), var(--glass-shadow);
     display: flex;
     align-items: center;
     gap: 1.5rem;
@@ -35,8 +36,17 @@
                 border-color var(--dur-base) var(--ease-out);
 }
 
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .profile-header-card {
+        background: var(--glass-tint-accent);
+        backdrop-filter: var(--glass-blur);
+        -webkit-backdrop-filter: var(--glass-blur);
+    }
+}
+
 .profile-header-card:hover {
-    box-shadow: var(--shadow-sm);
+    border-color: var(--glass-border-strong);
+    box-shadow: var(--glass-highlight), var(--glass-shadow-hover);
 }
 
 .profile-avatar {
@@ -96,20 +106,33 @@
 }
 
 .profile-stat-card {
-    background: var(--paper-card);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md);
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border-outer);
+    border-radius: 16px;
     padding: 1.5rem 1.75rem;
-    box-shadow: var(--shadow-xs);
+    box-shadow: var(--glass-highlight), var(--glass-shadow);
     transition: transform var(--dur-base) var(--ease-out),
                 box-shadow var(--dur-base) var(--ease-out),
-                border-color var(--dur-base) var(--ease-out);
+                border-color var(--dur-base) var(--ease-out),
+                background var(--dur-base) var(--ease-out);
+}
+
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .profile-stat-card {
+        background: var(--glass-tint);
+        backdrop-filter: var(--glass-blur);
+        -webkit-backdrop-filter: var(--glass-blur);
+    }
+
+    .profile-stat-card:hover {
+        background: var(--glass-tint-accent);
+    }
 }
 
 .profile-stat-card:hover {
     transform: translateY(-3px);
-    border-color: rgba(26, 71, 42, 0.24);
-    box-shadow: var(--shadow-md);
+    border-color: rgba(26, 71, 42, 0.22);
+    box-shadow: var(--glass-highlight), var(--glass-shadow-hover);
 }
 
 .profile-stat-value {
@@ -134,12 +157,21 @@
 /* ------------------------------------------------------------------ */
 
 .profile-card {
-    background: var(--paper-card);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md);
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border-outer);
+    border-radius: 16px;
     padding: 1.75rem 2rem;
-    box-shadow: var(--shadow-xs);
-    transition: box-shadow var(--dur-base) var(--ease-out);
+    box-shadow: var(--glass-highlight), var(--glass-shadow);
+    transition: box-shadow var(--dur-base) var(--ease-out),
+                border-color var(--dur-base) var(--ease-out);
+}
+
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .profile-card {
+        background: var(--glass-tint);
+        backdrop-filter: var(--glass-blur);
+        -webkit-backdrop-filter: var(--glass-blur);
+    }
 }
 
 .profile-card-header {
@@ -193,11 +225,12 @@
 
 .tx-filter-chip {
     appearance: none;
-    background: var(--paper);
+    background: rgba(255, 255, 255, 0.72);
     color: var(--ink-muted);
-    border: 1px solid var(--border);
+    border: 1px solid var(--glass-border-outer);
     border-radius: 999px;
-    padding: 0.28rem 0.75rem;
+    padding: 0.3rem 0.8rem;
+    box-shadow: var(--glass-highlight-soft);
     font-family: var(--font-body);
     font-size: 0.78rem;
     font-weight: 500;
@@ -205,13 +238,23 @@
     transition: background-color var(--dur-fast) var(--ease-out),
                 color var(--dur-fast) var(--ease-out),
                 border-color var(--dur-fast) var(--ease-out),
-                transform var(--dur-fast) var(--ease-out);
+                transform var(--dur-fast) var(--ease-out),
+                box-shadow var(--dur-fast) var(--ease-out);
+}
+
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .tx-filter-chip {
+        background: rgba(255, 255, 255, 0.52);
+        backdrop-filter: var(--glass-blur-sm);
+        -webkit-backdrop-filter: var(--glass-blur-sm);
+    }
 }
 
 .tx-filter-chip:hover {
     color: var(--ink);
-    border-color: var(--ink-faint);
-    background: var(--paper-warm);
+    border-color: var(--glass-border-strong);
+    background: rgba(255, 255, 255, 0.88);
+    box-shadow: var(--glass-highlight), var(--shadow-xs);
 }
 
 .tx-filter-chip:active {
@@ -227,6 +270,7 @@
     background: var(--accent);
     color: var(--paper-card);
     border-color: var(--accent);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 3px 10px rgba(26, 71, 42, 0.18);
 }
 
 .sort-dropdown {
@@ -237,11 +281,12 @@
     display: inline-flex;
     align-items: center;
     gap: 0.45rem;
-    background: var(--paper);
+    background: rgba(255, 255, 255, 0.76);
     color: var(--ink-soft);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    padding: 0.36rem 0.75rem;
+    border: 1px solid var(--glass-border-outer);
+    border-radius: 999px;
+    padding: 0.38rem 0.85rem;
+    box-shadow: var(--glass-highlight-soft);
     font-family: var(--font-body);
     font-size: 0.8rem;
     font-weight: 500;
@@ -249,13 +294,23 @@
     transition: border-color var(--dur-fast) var(--ease-out),
                 background-color var(--dur-fast) var(--ease-out),
                 color var(--dur-fast) var(--ease-out),
-                transform var(--dur-fast) var(--ease-out);
+                transform var(--dur-fast) var(--ease-out),
+                box-shadow var(--dur-fast) var(--ease-out);
+}
+
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .sort-trigger {
+        background: rgba(255, 255, 255, 0.56);
+        backdrop-filter: var(--glass-blur-sm);
+        -webkit-backdrop-filter: var(--glass-blur-sm);
+    }
 }
 
 .sort-trigger:hover {
-    border-color: var(--ink-muted);
-    background: var(--paper-card);
+    border-color: var(--glass-border-strong);
+    background: rgba(255, 255, 255, 0.92);
     color: var(--ink);
+    box-shadow: var(--glass-highlight), var(--shadow-xs);
 }
 
 .sort-trigger:active {
@@ -280,23 +335,31 @@
 
 .sort-menu {
     position: absolute;
-    top: calc(100% + 6px);
+    top: calc(100% + 8px);
     right: 0;
-    min-width: 185px;
-    background: var(--paper-card);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    box-shadow: var(--shadow-md);
-    padding: 0.35rem;
+    min-width: 192px;
+    background: rgba(255, 255, 255, 0.95);
+    border: 1px solid var(--glass-border-outer);
+    border-radius: 12px;
+    box-shadow: var(--glass-highlight), var(--shadow-md);
+    padding: 0.38rem;
     z-index: 40;
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
-    transform: translateY(-6px) scale(0.97);
+    transform: translateY(-6px) scale(0.96);
     transform-origin: top right;
     transition: opacity var(--dur-fast) var(--ease-out),
                 transform var(--dur-fast) var(--ease-out),
                 visibility var(--dur-fast) var(--ease-out);
+}
+
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .sort-menu {
+        background: rgba(255, 255, 255, 0.82);
+        backdrop-filter: var(--glass-blur);
+        -webkit-backdrop-filter: var(--glass-blur);
+    }
 }
 
 .sort-dropdown.is-open .sort-menu {
@@ -417,7 +480,7 @@
 }
 
 .profile-table tbody tr:hover {
-    background: var(--paper);
+    background: var(--glass-row-hover);
 }
 
 .profile-table tbody tr:hover td:first-child {
@@ -573,12 +636,14 @@
 }
 
 .category-item:hover {
-    background: var(--paper);
+    background: var(--glass-row-hover);
+    border-color: var(--glass-border-outer);
 }
 
 .category-item.is-active {
-    background: var(--paper);
-    border-color: var(--border);
+    background: var(--glass-bg-elevated);
+    border-color: var(--glass-border-strong);
+    box-shadow: var(--glass-highlight-soft), var(--shadow-xs);
 }
 
 .category-item:focus-visible {

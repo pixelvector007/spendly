@@ -24,15 +24,40 @@ def client(tmp_path, monkeypatch):
         yield test_client
 
 
-def test_profile_requires_authentication(client):
-    """GET /profile redirects unauthenticated requests to /login."""
-    resp = client.get("/profile", follow_redirects=False)
+def _insert_expense(user_id, amount, category, iso_date, description):
+    """Insert an expense directly into the active test database for isolation tests."""
+    conn = db.get_db()
+    try:
+        conn.execute(
+            """
+            INSERT INTO expenses (user_id, amount, category, date, description)
+            VALUES (?, ?, ?, ?, ?)
+            """,
+            (user_id, amount, category, iso_date, description),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "/profile",
+        "/api/profile/transactions",
+        "/api/profile/summary",
+        "/api/profile/categories",
+    ],
+)
+def test_profile_routes_require_authentication(client, path):
+    """Unauthenticated requests to /profile and profile APIs redirect to /login."""
+    resp = client.get(path, follow_redirects=False)
     assert resp.status_code == 302
     assert resp.headers["Location"].endswith("/login")
 
 
-def test_profile_renders_demo_user_and_synthetic_data(client):
-    """Authenticated user sees identity card, synthetic INR stats, and recent transactions."""
+def test_profile_renders_demo_user_seeded_database_data(client):
+    """Authenticated demo user sees identity card, real seeded INR stats, and 5 newest expenses."""
     client.post("/login", data={"email": "demo@spendly.com", "password": "demo123"})
 
     resp = client.get("/profile")
@@ -43,17 +68,16 @@ def test_profile_renders_demo_user_and_synthetic_data(client):
     assert "demo@spendly.com" in html
     assert "DU" in html
     assert "Member since " in html
-    assert "₹3,800.00" in html
+    assert "₹7,069.00" in html
     assert ">8<" in html
-    assert "Bills" in html
+    assert "Shopping" in html
     assert "Recent Transactions" in html
     assert "Category Breakdown" in html
-    assert "Apr 08, 2026" in html
-    assert "Lunch with colleagues" in html
-    assert "Miscellaneous" in html
-    assert "New earphones" in html
-    assert "Movie tickets" in html
-    assert "Pharmacy — vitamins" in html
+    assert "Weekly groceries" in html
+    assert "Courier and stationery" in html
+    assert "Casual shirt and essentials" in html
+    assert "Weekend movie tickets" in html
+    assert "Pharmacy and vitamins" in html
     assert "css/profile.css" in html
 
     demo_user = db.get_user_by_email("demo@spendly.com")
@@ -61,8 +85,8 @@ def test_profile_renders_demo_user_and_synthetic_data(client):
     assert demo_user["password_hash"] not in html
 
 
-def test_profile_renders_for_newly_registered_user(client):
-    """A newly registered user sees their own identity details alongside synthetic transactions."""
+def test_profile_renders_empty_state_for_newly_registered_user(client):
+    """A newly registered user with 0 expenses sees zeroed metrics and clean empty states."""
     reg_resp = client.post(
         "/register",
         data={
@@ -88,17 +112,133 @@ def test_profile_renders_for_newly_registered_user(client):
     assert "Nitish Singh" in html
     assert "nitish@spendly.com" in html
     assert "NS" in html
-    assert "₹3,800.00" in html
-    assert "Recent Transactions" in html
+    assert "₹0.00" in html
+    assert ">0<" in html
+    assert "No expenses yet" in html
+    assert "No expenses recorded yet." in html
+    assert "No category breakdown available yet." in html
 
 
-def test_profile_clears_stale_session_user(client):
-    """If session user_id no longer exists in DB, /profile clears session and redirects."""
+def test_profile_and_apis_enforce_per_user_isolation(client):
+    """Expenses belonging to User A are visible only to User A, never to Demo User."""
+    client.post(
+        "/register",
+        data={"name": "Asha Rao", "email": "asha@spendly.com", "password": "password123"},
+    )
+    asha = db.get_user_by_email("asha@spendly.com")
+    _insert_expense(asha["id"], 950.0, "Health", "2026-04-12", "Dental checkup")
+    _insert_expense(asha["id"], 150.0, "Food", "2026-04-10", "Masala chai")
+
+    client.post("/login", data={"email": "asha@spendly.com", "password": "password123"})
+    asha_html = client.get("/profile").get_data(as_text=True)
+    assert "₹1,100.00" in asha_html
+    assert ">2<" in asha_html
+    assert "Dental checkup" in asha_html
+    assert "Weekly groceries" not in asha_html
+
+    client.get("/logout")
+    client.post("/login", data={"email": "demo@spendly.com", "password": "demo123"})
+    demo_html = client.get("/profile").get_data(as_text=True)
+    assert "₹7,069.00" in demo_html
+    assert "Dental checkup" not in demo_html
+
+    demo_tx = client.get("/api/profile/transactions?limit=20").get_json()
+    assert demo_tx["count"] == 8
+    assert all(item["description"] != "Dental checkup" for item in demo_tx["transactions"])
+
+
+def test_profile_transactions_api_filters_sorts_and_limits(client):
+    """GET /api/profile/transactions supports limit clamping, category filtering, and sorting."""
+    client.post("/login", data={"email": "demo@spendly.com", "password": "demo123"})
+
+    default_resp = client.get("/api/profile/transactions")
+    assert default_resp.status_code == 200
+    default_data = default_resp.get_json()
+    assert default_data["count"] == 5
+    assert default_data["transactions"][0]["description"] == "Weekly groceries"
+
+    food_resp = client.get("/api/profile/transactions?category=food&sort=amount-asc")
+    assert food_resp.status_code == 200
+    food_data = food_resp.get_json()
+    assert food_data["count"] == 2
+    assert [item["amount"] for item in food_data["transactions"]] == [320.0, 780.0]
+
+    desc_resp = client.get("/api/profile/transactions?limit=2&sort=amount-desc")
+    assert desc_resp.status_code == 200
+    desc_data = desc_resp.get_json()
+    assert desc_data["count"] == 2
+    assert [item["category"] for item in desc_data["transactions"]] == ["Shopping", "Bills"]
+
+    invalid_sort_resp = client.get("/api/profile/transactions?limit=500&sort=DROP_TABLE")
+    assert invalid_sort_resp.status_code == 200
+    assert invalid_sort_resp.get_json()["count"] == 8
+
+
+def test_profile_summary_api_returns_metrics_for_demo_and_empty_user(client):
+    """GET /api/profile/summary returns accurate aggregate stats and handles 0 expenses."""
+    client.post("/login", data={"email": "demo@spendly.com", "password": "demo123"})
+    demo_summary = client.get("/api/profile/summary").get_json()
+    assert demo_summary == {
+        "expense_count": 8,
+        "total_spent": 7069.0,
+        "formatted_total_spent": "₹7,069.00",
+        "top_category_name": "Shopping",
+        "top_category_amount": 2150.0,
+        "formatted_top_category_amount": "₹2,150.00",
+    }
+
+    client.get("/logout")
+    client.post(
+        "/register",
+        data={"name": "Empty User", "email": "empty@spendly.com", "password": "password123"},
+    )
+    client.post("/login", data={"email": "empty@spendly.com", "password": "password123"})
+    empty_summary = client.get("/api/profile/summary").get_json()
+    assert empty_summary == {
+        "expense_count": 0,
+        "total_spent": 0.0,
+        "formatted_total_spent": "₹0.00",
+        "top_category_name": "No expenses yet",
+        "top_category_amount": 0.0,
+        "formatted_top_category_amount": "₹0.00",
+    }
+
+
+def test_profile_categories_api_returns_ordered_breakdown(client):
+    """GET /api/profile/categories returns sorted category totals and percentages."""
+    client.post("/login", data={"email": "demo@spendly.com", "password": "demo123"})
+    resp = client.get("/api/profile/categories")
+    assert resp.status_code == 200
+    data = resp.get_json()
+
+    assert data["total_spent"] == 7069.0
+    assert data["formatted_total_spent"] == "₹7,069.00"
+    assert len(data["categories"]) == 7
+    assert data["categories"][0]["category"] == "Shopping"
+    assert data["categories"][0]["total"] == 2150.0
+    assert data["categories"][0]["formatted_total"] == "₹2,150.00"
+
+    food_entry = next(item for item in data["categories"] if item["category"] == "Food")
+    assert food_entry["count"] == 2
+    assert food_entry["total"] == 1100.0
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "/profile",
+        "/api/profile/transactions",
+        "/api/profile/summary",
+        "/api/profile/categories",
+    ],
+)
+def test_profile_routes_clear_stale_session_user(client, path):
+    """If session user_id no longer exists in DB, profile routes clear session and redirect."""
     with client.session_transaction() as sess:
         sess["user_id"] = 999999
         sess["user_name"] = "Ghost User"
 
-    resp = client.get("/profile", follow_redirects=False)
+    resp = client.get(path, follow_redirects=False)
     assert resp.status_code == 302
     assert resp.headers["Location"].endswith("/login")
 

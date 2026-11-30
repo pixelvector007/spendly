@@ -4,14 +4,17 @@ import os
 import re
 import sqlite3
 
-from flask import Flask, redirect, render_template, request, session, url_for
+from flask import Flask, jsonify, redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from database.db import (
     create_user,
     get_db,
+    get_recent_expenses_by_user,
     get_user_by_email,
     get_user_by_id,
+    get_user_category_breakdown,
+    get_user_expense_summary,
     init_db,
     seed_db,
 )
@@ -28,17 +31,6 @@ MIN_PASSWORD_LENGTH = 8
 DUPLICATE_EMAIL_ERROR = "An account with this email already exists."
 INVALID_LOGIN_ERROR = "Invalid email or password."
 MISSING_LOGIN_FIELDS_ERROR = "Please enter your email and password."
-
-SYNTHETIC_PROFILE_EXPENSES = [
-    {"date": "2026-04-08", "description": "Lunch with colleagues", "category": "Food", "amount": 180.0},
-    {"date": "2026-04-08", "description": "Miscellaneous", "category": "Other", "amount": 200.0},
-    {"date": "2026-04-07", "description": "New earphones", "category": "Shopping", "amount": 800.0},
-    {"date": "2026-04-06", "description": "Movie tickets", "category": "Entertainment", "amount": 500.0},
-    {"date": "2026-04-05", "description": "Pharmacy — vitamins", "category": "Health", "amount": 350.0},
-    {"date": "2026-04-04", "description": "Electricity & broadband", "category": "Bills", "amount": 1150.0},
-    {"date": "2026-04-02", "description": "Mobile recharge", "category": "Bills", "amount": 399.0},
-    {"date": "2026-04-01", "description": "Metro & cab commute", "category": "Transport", "amount": 221.0},
-]
 
 
 def login_required(view):
@@ -108,47 +100,53 @@ def _format_inr(amount):
     return f"₹{amount:,.2f}"
 
 
-def _build_synthetic_profile_data():
-    """Build summary metrics, category breakdown, and recent rows from synthetic expenses."""
-    total_spent = sum(item["amount"] for item in SYNTHETIC_PROFILE_EXPENSES)
-    expense_count = len(SYNTHETIC_PROFILE_EXPENSES)
+def _format_transaction_row(row):
+    """Serialize a database expense row for profile rendering and JSON APIs."""
+    amount = float(row["amount"])
+    return {
+        "id": row["id"],
+        "date": _format_display_date(row["date"]),
+        "iso_date": row["date"],
+        "description": row["description"] or "",
+        "category": row["category"],
+        "amount": amount,
+        "formatted_amount": _format_inr(amount),
+    }
 
-    totals_by_category = {}
-    for item in SYNTHETIC_PROFILE_EXPENSES:
-        cat = item["category"]
-        entry = totals_by_category.setdefault(cat, {"category": cat, "count": 0, "total": 0.0})
-        entry["count"] += 1
-        entry["total"] += item["amount"]
 
+def _format_category_breakdown(rows):
+    """Build sorted category breakdown dicts with percentages from DB rows."""
+    total_spent = sum(float(row["total"]) for row in rows)
     categories = []
-    for entry in sorted(totals_by_category.values(), key=lambda c: (-c["total"], c["category"])):
-        pct = round((entry["total"] / total_spent) * 100, 1) if total_spent > 0 else 0.0
+    for row in rows:
+        amount = float(row["total"])
+        pct = round((amount / total_spent) * 100, 1) if total_spent > 0 else 0.0
         categories.append(
             {
-                "category": entry["category"],
-                "count": entry["count"],
-                "total": entry["total"],
+                "category": row["category"],
+                "count": int(row["count"]),
+                "total": amount,
                 "pct": pct,
-                "formatted_total": _format_inr(entry["total"]),
+                "formatted_total": _format_inr(amount),
             }
         )
+    return categories, total_spent
 
-    recent_expenses = [
-        {
-            "date": _format_display_date(item["date"]),
-            "description": item["description"],
-            "category": item["category"],
-            "formatted_amount": _format_inr(item["amount"]),
-        }
-        for item in SYNTHETIC_PROFILE_EXPENSES[:5]
-    ]
 
-    top_category = categories[0] if categories else None
+def _build_profile_data(user_id):
+    """Build summary metrics, category breakdown, and recent rows from SQLite."""
+    summary = get_user_expense_summary(user_id)
+    category_rows = get_user_category_breakdown(user_id)
+    recent_rows = get_recent_expenses_by_user(user_id, limit=5)
+
+    categories, _ = _format_category_breakdown(category_rows)
+    recent_expenses = [_format_transaction_row(row) for row in recent_rows]
+
     return {
-        "expense_count": expense_count,
-        "formatted_total_spent": _format_inr(total_spent),
-        "top_category_name": top_category["category"] if top_category else "No expenses yet",
-        "top_category_amount": top_category["formatted_total"] if top_category else _format_inr(0.0),
+        "expense_count": summary["expense_count"],
+        "formatted_total_spent": _format_inr(float(summary["total_spent"])),
+        "top_category_name": summary["top_category_name"] or "No expenses yet",
+        "top_category_amount": _format_inr(float(summary["top_category_amount"])),
         "categories": categories,
         "recent_expenses": recent_expenses,
     }
@@ -221,15 +219,23 @@ def logout():
     return redirect(url_for("login"))
 
 
-@app.route("/profile")
-@login_required
-def profile():
+def _get_authenticated_user():
+    """Return the active user row for session['user_id'], clearing stale sessions."""
     user = get_user_by_id(session["user_id"])
     if user is None:
         session.clear()
+        return None
+    return user
+
+
+@app.route("/profile")
+@login_required
+def profile():
+    user = _get_authenticated_user()
+    if user is None:
         return redirect(url_for("login"))
 
-    profile_data = _build_synthetic_profile_data()
+    profile_data = _build_profile_data(user["id"])
     return render_template(
         "profile.html",
         user=user,
@@ -241,6 +247,97 @@ def profile():
         top_category_amount=profile_data["top_category_amount"],
         categories=profile_data["categories"],
         recent_expenses=profile_data["recent_expenses"],
+    )
+
+
+# ------------------------------------------------------------------ #
+# Profile Transaction History Routes                                  #
+# ------------------------------------------------------------------ #
+
+
+@app.route("/api/profile/transactions")
+@login_required
+def profile_transactions():
+    """Return recent transactions for the authenticated user as JSON."""
+    user = _get_authenticated_user()
+    if user is None:
+        return redirect(url_for("login"))
+
+    limit = request.args.get("limit", default=5, type=int)
+    limit = max(1, min(limit if limit is not None else 5, 100))
+    category = request.args.get("category", default="", type=str).strip() or None
+    sort = request.args.get("sort", default="newest", type=str).strip().lower()
+
+    rows = get_recent_expenses_by_user(user["id"], limit=limit, category=category, sort=sort)
+    transactions = []
+    for row in rows:
+        serialized = _format_transaction_row(row)
+        transactions.append(
+            {
+                "id": serialized["id"],
+                "date": serialized["iso_date"],
+                "formatted_date": serialized["date"],
+                "description": serialized["description"],
+                "category": serialized["category"],
+                "amount": serialized["amount"],
+                "formatted_amount": serialized["formatted_amount"],
+            }
+        )
+
+    return jsonify({"transactions": transactions, "count": len(transactions)})
+
+
+# ------------------------------------------------------------------ #
+# Profile Summary Stats Routes                                        #
+# ------------------------------------------------------------------ #
+
+
+@app.route("/api/profile/summary")
+@login_required
+def profile_summary():
+    """Return spending summary metrics for the authenticated user as JSON."""
+    user = _get_authenticated_user()
+    if user is None:
+        return redirect(url_for("login"))
+
+    summary = get_user_expense_summary(user["id"])
+    total_spent = float(summary["total_spent"])
+    top_amount = float(summary["top_category_amount"])
+
+    return jsonify(
+        {
+            "expense_count": summary["expense_count"],
+            "total_spent": total_spent,
+            "formatted_total_spent": _format_inr(total_spent),
+            "top_category_name": summary["top_category_name"] or "No expenses yet",
+            "top_category_amount": top_amount,
+            "formatted_top_category_amount": _format_inr(top_amount),
+        }
+    )
+
+
+# ------------------------------------------------------------------ #
+# Profile Category Breakdown Routes                                   #
+# ------------------------------------------------------------------ #
+
+
+@app.route("/api/profile/categories")
+@login_required
+def profile_categories():
+    """Return per-category spending breakdown for the authenticated user as JSON."""
+    user = _get_authenticated_user()
+    if user is None:
+        return redirect(url_for("login"))
+
+    rows = get_user_category_breakdown(user["id"])
+    categories, total_spent = _format_category_breakdown(rows)
+
+    return jsonify(
+        {
+            "categories": categories,
+            "total_spent": total_spent,
+            "formatted_total_spent": _format_inr(total_spent),
+        }
     )
 
 

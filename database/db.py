@@ -149,3 +149,101 @@ def create_user(name, email, password_hash):
         return cursor.lastrowid
     finally:
         conn.close()
+
+
+# ------------------------------------------------------------------ #
+# Expense Queries (Profile)                                           #
+# ------------------------------------------------------------------ #
+
+EXPENSE_SORT_CLAUSES = {
+    "newest": "date DESC, id DESC",
+    "amount-desc": "amount DESC, id DESC",
+    "amount-asc": "amount ASC, id DESC",
+}
+
+
+def get_recent_expenses_by_user(user_id, limit=5, category=None, sort="newest"):
+    """Return recent expense rows for a user with optional category filter and sort order."""
+    safe_limit = max(1, min(int(limit), 100))
+    order_by = EXPENSE_SORT_CLAUSES.get((sort or "newest").strip().lower(), EXPENSE_SORT_CLAUSES["newest"])
+    clean_category = (category or "").strip().lower()
+
+    conn = get_db()
+    try:
+        if clean_category and clean_category != "all":
+            return conn.execute(
+                f"""
+                SELECT id, amount, category, date, description, created_at
+                FROM expenses
+                WHERE user_id = ? AND LOWER(category) = ?
+                ORDER BY {order_by}
+                LIMIT ?
+                """,
+                (user_id, clean_category, safe_limit),
+            ).fetchall()
+
+        return conn.execute(
+            f"""
+            SELECT id, amount, category, date, description, created_at
+            FROM expenses
+            WHERE user_id = ?
+            ORDER BY {order_by}
+            LIMIT ?
+            """,
+            (user_id, safe_limit),
+        ).fetchall()
+    finally:
+        conn.close()
+
+
+def get_user_expense_summary(user_id):
+    """Return total spent, transaction count, and top category summary for a user."""
+    conn = get_db()
+    try:
+        totals_row = conn.execute(
+            """
+            SELECT COUNT(*) AS expense_count, COALESCE(SUM(amount), 0.0) AS total_spent
+            FROM expenses
+            WHERE user_id = ?
+            """,
+            (user_id,),
+        ).fetchone()
+
+        top_row = conn.execute(
+            """
+            SELECT category, COALESCE(SUM(amount), 0.0) AS total
+            FROM expenses
+            WHERE user_id = ?
+            GROUP BY category
+            ORDER BY total DESC, category ASC
+            LIMIT 1
+            """,
+            (user_id,),
+        ).fetchone()
+
+        return {
+            "expense_count": int(totals_row["expense_count"]) if totals_row else 0,
+            "total_spent": float(totals_row["total_spent"]) if totals_row else 0.0,
+            "top_category_name": top_row["category"] if top_row else None,
+            "top_category_amount": float(top_row["total"]) if top_row else 0.0,
+        }
+    finally:
+        conn.close()
+
+
+def get_user_category_breakdown(user_id):
+    """Return per-category expense counts and totals for a user ordered by total descending."""
+    conn = get_db()
+    try:
+        return conn.execute(
+            """
+            SELECT category, COUNT(*) AS count, COALESCE(SUM(amount), 0.0) AS total
+            FROM expenses
+            WHERE user_id = ?
+            GROUP BY category
+            ORDER BY total DESC, category ASC
+            """,
+            (user_id,),
+        ).fetchall()
+    finally:
+        conn.close()

@@ -55,6 +55,7 @@
                 </div>
             </div>
 
+            {% if recent_expenses %}
             <div class="tx-filter-bar" role="group" aria-label="Filter transactions by category">
                 <button type="button" class="tx-filter-chip is-active" data-filter-category="all">All</button>
                 {% set seen_categories = [] %}
@@ -98,6 +99,9 @@
                 </table>
                 <p class="tx-empty-state" id="txEmptyState" hidden>No recent transactions match this category.</p>
             </div>
+            {% else %}
+            <p class="tx-empty-state">No expenses recorded yet.</p>
+            {% endif %}
         </section>
 
         <section class="profile-card reveal-delay-3" data-reveal aria-labelledby="category-breakdown-heading" id="categoryBreakdownSection">
@@ -105,6 +109,7 @@
                 <h2 id="category-breakdown-heading" class="profile-card-title">Category Breakdown</h2>
                 <span class="profile-card-meta profile-tabular">{{ categories|length }} categories</span>
             </div>
+            {% if categories %}
             <ul class="category-list">
                 {% for item in categories %}
                 <li class="category-item" tabindex="0" data-category-filter="{{ item.category|lower }}">
@@ -124,6 +129,9 @@
                 </li>
                 {% endfor %}
             </ul>
+            {% else %}
+            <p class="tx-empty-state">No category breakdown available yet.</p>
+            {% endif %}
         </section>
     </div>
 </section>
