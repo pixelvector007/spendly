@@ -54,6 +54,140 @@
         {% block content %}{% endblock %}
     </main>
 
+    <div class="liquid-dock-shell" id="liquidDockShell">
+        <nav class="liquid-dock" id="liquidDock" aria-label="Floating Liquid Glass navigation">
+            <div class="liquid-dock-glass" aria-hidden="true"></div>
+            <div class="liquid-dock-rim" aria-hidden="true"></div>
+
+            <div class="liquid-dock-track" id="liquidDockTrack">
+                <div class="liquid-dock-items" id="liquidDockItems">
+                    {% if "user_id" in session %}
+                    <a href="{{ url_for('landing') }}"
+                       class="liquid-dock-item{% if request.endpoint == 'landing' %} is-active{% endif %}"
+                       data-dock-index="0"
+                       data-dock-id="home"
+                       data-dock-path="{{ url_for('landing') }}"
+                       {% if request.endpoint == 'landing' %}aria-current="page"{% endif %}>
+                        <span class="liquid-dock-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V19a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9.5"/><path d="M9.5 21V14a2.5 2.5 0 0 1 5 0v7"/></svg>
+                        </span>
+                        <span class="liquid-dock-label">Home</span>
+                    </a>
+                    <a href="{{ url_for('profile') }}#spendingCardSection"
+                       class="liquid-dock-item"
+                       data-dock-index="1"
+                       data-dock-id="card"
+                       data-dock-path="{{ url_for('profile') }}"
+                       data-dock-hash="#spendingCardSection">
+                        <span class="liquid-dock-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20"/><path d="M6 15h4"/></svg>
+                        </span>
+                        <span class="liquid-dock-label">Card</span>
+                    </a>
+                    <a href="{{ url_for('profile') }}#recentTransactionsSection"
+                       class="liquid-dock-item"
+                       data-dock-index="2"
+                       data-dock-id="transactions"
+                       data-dock-path="{{ url_for('profile') }}"
+                       data-dock-hash="#recentTransactionsSection">
+                        <span class="liquid-dock-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M8 8h8"/><path d="M8 12h8"/><path d="M8 16h5"/></svg>
+                        </span>
+                        <span class="liquid-dock-label">Transactions</span>
+                    </a>
+                    <a href="{{ url_for('profile') }}#categoryBreakdownSection"
+                       class="liquid-dock-item"
+                       data-dock-index="3"
+                       data-dock-id="analytics"
+                       data-dock-path="{{ url_for('profile') }}"
+                       data-dock-hash="#categoryBreakdownSection">
+                        <span class="liquid-dock-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 16v-4"/><path d="M12 16V8"/><path d="M17 16v-6"/></svg>
+                        </span>
+                        <span class="liquid-dock-label">Analytics</span>
+                    </a>
+                    <a href="{{ url_for('profile') }}"
+                       class="liquid-dock-item{% if request.endpoint == 'profile' %} is-active{% endif %}"
+                       data-dock-index="4"
+                       data-dock-id="profile"
+                       data-dock-path="{{ url_for('profile') }}"
+                       {% if request.endpoint == 'profile' %}aria-current="page"{% endif %}>
+                        <span class="liquid-dock-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>
+                        </span>
+                        <span class="liquid-dock-label">Profile</span>
+                    </a>
+                    {% else %}
+                    <a href="{{ url_for('landing') }}"
+                       class="liquid-dock-item{% if request.endpoint == 'landing' %} is-active{% endif %}"
+                       data-dock-index="0"
+                       data-dock-id="home"
+                       data-dock-path="{{ url_for('landing') }}"
+                       {% if request.endpoint == 'landing' %}aria-current="page"{% endif %}>
+                        <span class="liquid-dock-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V19a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9.5"/><path d="M9.5 21V14a2.5 2.5 0 0 1 5 0v7"/></svg>
+                        </span>
+                        <span class="liquid-dock-label">Home</span>
+                    </a>
+                    <a href="{{ url_for('login') }}"
+                       class="liquid-dock-item{% if request.endpoint == 'login' %} is-active{% endif %}"
+                       data-dock-index="1"
+                       data-dock-id="login"
+                       data-dock-path="{{ url_for('login') }}"
+                       {% if request.endpoint == 'login' %}aria-current="page"{% endif %}>
+                        <span class="liquid-dock-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+                        </span>
+                        <span class="liquid-dock-label">Sign in</span>
+                    </a>
+                    <a href="{{ url_for('register') }}"
+                       class="liquid-dock-item{% if request.endpoint == 'register' %} is-active{% endif %}"
+                       data-dock-index="2"
+                       data-dock-id="register"
+                       data-dock-path="{{ url_for('register') }}"
+                       {% if request.endpoint == 'register' %}aria-current="page"{% endif %}>
+                        <span class="liquid-dock-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
+                        </span>
+                        <span class="liquid-dock-label">Join</span>
+                    </a>
+                    <a href="{{ url_for('terms') }}"
+                       class="liquid-dock-item{% if request.endpoint == 'terms' %} is-active{% endif %}"
+                       data-dock-index="3"
+                       data-dock-id="terms"
+                       data-dock-path="{{ url_for('terms') }}"
+                       {% if request.endpoint == 'terms' %}aria-current="page"{% endif %}>
+                        <span class="liquid-dock-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                        </span>
+                        <span class="liquid-dock-label">Terms</span>
+                    </a>
+                    <a href="{{ url_for('privacy') }}"
+                       class="liquid-dock-item{% if request.endpoint == 'privacy' %} is-active{% endif %}"
+                       data-dock-index="4"
+                       data-dock-id="privacy"
+                       data-dock-path="{{ url_for('privacy') }}"
+                       {% if request.endpoint == 'privacy' %}aria-current="page"{% endif %}>
+                        <span class="liquid-dock-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                        </span>
+                        <span class="liquid-dock-label">Privacy</span>
+                    </a>
+                    {% endif %}
+                </div>
+
+                <div class="liquid-droplet" id="liquidDroplet" role="presentation" aria-hidden="true">
+                    <div class="liquid-droplet-refract"></div>
+                    <div class="liquid-droplet-lens" id="liquidDropletLens">
+                        <div class="liquid-droplet-lens-strip" id="liquidDropletLensStrip"></div>
+                    </div>
+                    <div class="liquid-droplet-specular"></div>
+                    <div class="liquid-droplet-rim"></div>
+                </div>
+            </div>
+        </nav>
+    </div>
+
     <footer class="footer">
         <div class="footer-inner">
             <div class="footer-brand">
@@ -70,6 +204,7 @@
     </footer>
 
     <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/liquid_nav.js') }}"></script>
     {% block scripts %}{% endblock %}
 </body>
 </html>

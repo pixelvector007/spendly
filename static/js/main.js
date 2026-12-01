@@ -50,6 +50,7 @@
 
             const link = event.target.closest("a[href]");
             if (!link) return;
+            if (link.closest(".liquid-dock")) return;
             if (link.target === "_blank" || link.hasAttribute("download")) return;
 
             const rawHref = link.getAttribute("href") || "";

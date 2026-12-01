@@ -31,7 +31,7 @@
 {% block content %}
 <section class="profile-section" id="profileDashboard" data-active-period="{{ selected_period }}">
     <div class="profile-container">
-        <header class="profile-header-card glass-tinted" data-reveal>
+        <header class="profile-header-card glass-tinted" id="profileHeaderSection" data-reveal>
             <div class="profile-identity">
                 <div class="profile-avatar" aria-hidden="true">{{ initials }}</div>
                 <div class="profile-meta">
@@ -69,7 +69,7 @@
             </div>
         </div>
 
-        <section class="spending-card-showcase reveal-delay-1" data-reveal aria-labelledby="spendingCardHeading">
+        <section class="spending-card-showcase reveal-delay-1" id="spendingCardSection" data-reveal aria-labelledby="spendingCardHeading">
             <h2 id="spendingCardHeading" class="sr-only">Dynamic Spending Card</h2>
             <div class="spending-card-stage"
                  id="spendingCardStage"
@@ -182,7 +182,7 @@
             </article>
         </div>
 
-        <section class="profile-card glass-regular reveal-delay-2" data-reveal aria-labelledby="recent-transactions-heading">
+        <section class="profile-card glass-regular reveal-delay-2" id="recentTransactionsSection" data-reveal aria-labelledby="recent-transactions-heading">
             <div class="profile-card-header">
                 <div class="profile-card-title-group">
                     <h2 id="recent-transactions-heading" class="profile-card-title">Recent Transactions</h2>

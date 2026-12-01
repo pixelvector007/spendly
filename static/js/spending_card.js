@@ -384,6 +384,7 @@
             bindLegendListeners();
         }
 
+        void stage.offsetWidth;
         window.requestAnimationFrame(function () {
             stage.classList.add("is-animated");
         });

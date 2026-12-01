@@ -7,6 +7,13 @@
     padding: 2.25rem 1.5rem 4.5rem;
 }
 
+#profileHeaderSection,
+#spendingCardSection,
+#recentTransactionsSection,
+#categoryBreakdownSection {
+    scroll-margin-top: 5.25rem;
+}
+
 .profile-container {
     width: 100%;
     max-width: 960px;
