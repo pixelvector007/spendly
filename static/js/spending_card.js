@@ -286,7 +286,7 @@
             if (!legendEl) return;
             const list = Array.isArray(categories) ? categories : [];
             if (list.length === 0) {
-                legendEl.innerHTML = '<p class="spending-legend-empty">Your card adapts its colors naturally as you log expenses.</p>';
+                legendEl.innerHTML = '<p class="spending-legend-empty">Your spending atmosphere adapts its colors naturally as you log expenses.</p>';
                 return;
             }
 
@@ -359,8 +359,8 @@
             }
 
             const label = cardData.dominant_category_name
-                ? "Dynamic spending card for " + (cardData.period_label || "All time") + ": total " + totalText + ", led by " + cardData.dominant_category_name + " at " + cardData.dominant_category_share + "%"
-                : "Dynamic spending card for " + (cardData.period_label || "All time") + ": total " + totalText + ", no expenses yet";
+                ? "Dynamic spending visual for " + (cardData.period_label || "All time") + ": total " + totalText + ", led by " + cardData.dominant_category_name + " at " + cardData.dominant_category_share + "%"
+                : "Dynamic spending visual for " + (cardData.period_label || "All time") + ": total " + totalText + ", no expenses yet";
             card.setAttribute("aria-label", label);
 
             renderLegend(cardData.categories);

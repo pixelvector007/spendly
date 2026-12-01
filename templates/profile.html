@@ -33,24 +33,90 @@
     <div class="profile-container">
         <header class="profile-header-card glass-tinted" id="profileHeaderSection" data-reveal>
             <div class="profile-identity">
-                <div class="profile-avatar" aria-hidden="true">{{ initials }}</div>
+                <button type="button"
+                        class="profile-avatar-btn"
+                        id="profileAvatarTrigger"
+                        aria-label="Edit profile picture">
+                    <span class="profile-avatar" id="profileHeaderAvatar">
+                        <img src="{{ avatar_url or '' }}"
+                             alt="{{ user['name'] }}"
+                             class="profile-avatar-img"
+                             id="profileHeaderAvatarImg"
+                             {% if not avatar_url %}hidden{% endif %}>
+                        <span class="profile-avatar-initials"
+                              id="profileHeaderAvatarInitials"
+                              {% if avatar_url %}hidden{% endif %}>{{ initials }}</span>
+                    </span>
+                    <span class="profile-avatar-badge" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
+                    </span>
+                </button>
                 <div class="profile-meta">
-                    <h1 class="profile-name">{{ user["name"] }}</h1>
-                    <p class="profile-email">{{ user["email"] }}</p>
+                    <p class="profile-eyebrow">Personal Profile</p>
+                    <h1 class="profile-name" id="profileDisplayName">{{ user["name"] }}</h1>
+                    <p class="profile-email" id="profileDisplayEmail">{{ user["email"] }}</p>
                     <p class="profile-joined">Member since {{ member_since }}</p>
                 </div>
             </div>
-            <div class="profile-header-badge glass-subtle" id="dominantThemeBadge">
-                <span class="profile-header-badge-dot" aria-hidden="true"></span>
-                <span id="dominantThemeText">
-                    {% if dominant_category_name %}
-                    Theme: {{ dominant_category_name }} · {{ dominant_category_share }}%
-                    {% else %}
-                    Personal Ledger · INR
-                    {% endif %}
-                </span>
+            <div class="profile-header-actions">
+                <div class="profile-header-badge glass-subtle" id="dominantThemeBadge">
+                    <span class="profile-header-badge-dot" aria-hidden="true"></span>
+                    <span id="dominantThemeText">
+                        {% if dominant_category_name %}
+                        Theme: {{ dominant_category_name }} · {{ dominant_category_share }}%
+                        {% else %}
+                        Personal Ledger · INR
+                        {% endif %}
+                    </span>
+                </div>
+                <button type="button" class="profile-edit-btn glass-subtle" id="openEditProfileBtn">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                    <span>Edit Profile</span>
+                </button>
             </div>
         </header>
+
+        <div class="profile-status-toast glass-elevated" id="profileStatusToast" role="status" aria-live="polite" hidden></div>
+
+        <section class="profile-info-panel glass-regular reveal-delay-1" id="profileAccountSection" data-reveal aria-label="Personal and account information">
+            <div class="profile-info-grid">
+                <div class="profile-info-group">
+                    <h2 class="profile-info-heading">Personal Information</h2>
+                    <dl class="profile-info-list">
+                        <div class="profile-info-row">
+                            <dt>Full name</dt>
+                            <dd id="infoFullName">{{ user["name"] }}</dd>
+                        </div>
+                        <div class="profile-info-row">
+                            <dt>Email address</dt>
+                            <dd id="infoEmail">{{ user["email"] }}</dd>
+                        </div>
+                        <div class="profile-info-row">
+                            <dt>Profile photo</dt>
+                            <dd id="infoPhotoStatus">{{ 'Custom photo' if avatar_url else 'Initials monogram' }}</dd>
+                        </div>
+                    </dl>
+                </div>
+
+                <div class="profile-info-group">
+                    <h2 class="profile-info-heading">Account Information</h2>
+                    <dl class="profile-info-list">
+                        <div class="profile-info-row">
+                            <dt>Account created</dt>
+                            <dd id="infoCreatedDate">{{ account_created_date }}</dd>
+                        </div>
+                        <div class="profile-info-row">
+                            <dt>Account status</dt>
+                            <dd><span class="account-status-pill"><span class="account-status-dot" aria-hidden="true"></span>Active</span></dd>
+                        </div>
+                        <div class="profile-info-row">
+                            <dt>Ledger currency</dt>
+                            <dd>INR (₹)</dd>
+                        </div>
+                    </dl>
+                </div>
+            </div>
+        </section>
 
         <div class="period-toolbar" data-reveal>
             <div class="period-segmented glass-subtle" role="group" aria-label="Filter spending by time period" id="periodSelector">
@@ -70,53 +136,52 @@
         </div>
 
         <section class="spending-card-showcase reveal-delay-1" id="spendingCardSection" data-reveal aria-labelledby="spendingCardHeading">
-            <h2 id="spendingCardHeading" class="sr-only">Dynamic Spending Card</h2>
+            <h2 id="spendingCardHeading" class="sr-only">Dynamic Spending Visual</h2>
             <div class="spending-card-stage"
                  id="spendingCardStage"
                  data-dominant-category="{{ spending_card.dominant_category_key }}"
                  data-empty="{{ 'true' if spending_card.is_empty else 'false' }}">
                 <div class="spending-card-aura" aria-hidden="true"></div>
-                <article class="spending-card" id="dynamicSpendingCard" tabindex="0">
+                <article class="spending-card spending-visual" id="dynamicSpendingCard" tabindex="0">
                     <div class="spending-card-mesh" aria-hidden="true"></div>
                     <div class="spending-card-frost" aria-hidden="true"></div>
                     <div class="spending-card-sheen" aria-hidden="true"></div>
                     <div class="spending-card-edge" aria-hidden="true"></div>
 
-                    <div class="spending-card-content">
-                        <div class="spending-card-top">
-                            <div class="spending-card-brand">
-                                <span class="spending-card-brand-mark" aria-hidden="true">◈</span>
-                                <span class="spending-card-brand-name">Spendly</span>
+                    <div class="spending-visual-content">
+                        <div class="spending-visual-summary">
+                            <div class="spending-visual-top">
+                                <span class="spending-visual-kicker">
+                                    <span class="spending-visual-kicker-dot" aria-hidden="true"></span>
+                                    <span>Spending Atmosphere</span>
+                                </span>
+                                <span class="spending-card-period" id="spendingCardPeriod">{{ spending_card.period_label }}</span>
                             </div>
-                            <span class="spending-card-period" id="spendingCardPeriod">{{ spending_card.period_label }}</span>
-                        </div>
 
-                        <div class="spending-card-hardware" aria-hidden="true">
-                            <div class="spending-card-chip">
-                                <span class="spending-card-chip-grid"></span>
-                            </div>
-                            <svg class="spending-card-wave" viewBox="0 0 24 24">
-                                <path d="M6.5 15a5 5 0 0 0 0-6"/>
-                                <path d="M10 17.2a8.2 8.2 0 0 0 0-10.4"/>
-                                <path d="M13.5 19.4a11.4 11.4 0 0 0 0-14.8"/>
-                            </svg>
-                        </div>
-
-                        <div class="spending-card-bottom">
-                            <div class="spending-card-amount-wrap">
+                            <div class="spending-visual-metrics">
                                 <span class="spending-card-eyebrow">Total Spending</span>
                                 <p class="spending-card-total profile-tabular" id="spendingCardTotal">{{ spending_card.formatted_total_spent }}</p>
+                                <div class="spending-card-dominant" id="spendingCardDominant">
+                                    <span class="spending-card-dominant-dot" aria-hidden="true"></span>
+                                    <span class="spending-card-dominant-text" id="spendingCardDominantText">
+                                        {% if spending_card.dominant_category_name %}
+                                        {{ spending_card.dominant_category_name }} · {{ spending_card.dominant_category_share }}%
+                                        {% else %}
+                                        Neutral · Ready
+                                        {% endif %}
+                                    </span>
+                                </div>
                             </div>
-                            <div class="spending-card-dominant" id="spendingCardDominant">
-                                <span class="spending-card-dominant-dot" aria-hidden="true"></span>
-                                <span class="spending-card-dominant-text" id="spendingCardDominantText">
-                                    {% if spending_card.dominant_category_name %}
-                                    {{ spending_card.dominant_category_name }} · {{ spending_card.dominant_category_share }}%
-                                    {% else %}
-                                    Neutral · Ready
-                                    {% endif %}
-                                </span>
+                        </div>
+
+                        <div class="spending-visual-sculpture" aria-hidden="true">
+                            <div class="spending-orb-ring spending-orb-ring--outer"></div>
+                            <div class="spending-orb-ring spending-orb-ring--inner"></div>
+                            <div class="spending-orb-core">
+                                <span class="spending-orb-highlight"></span>
                             </div>
+                            <div class="spending-orb-satellite spending-orb-satellite--one"></div>
+                            <div class="spending-orb-satellite spending-orb-satellite--two"></div>
                         </div>
                     </div>
                 </article>
@@ -136,51 +201,54 @@
                     </button>
                     {% endfor %}
                 {% else %}
-                    <p class="spending-legend-empty">Your card adapts its colors naturally as you log expenses.</p>
+                    <p class="spending-legend-empty">Your spending visual shifts colors organically as you log expenses.</p>
                 {% endif %}
             </div>
         </section>
 
-        <div class="profile-stats-grid">
-            <article class="profile-stat-card profile-stat-card--primary glass-tinted reveal-delay-1" data-reveal>
-                <div class="profile-stat-top">
-                    <p class="profile-stat-label">Total Spent</p>
-                    <span class="profile-stat-icon" aria-hidden="true">
-                        <svg viewBox="0 0 24 24"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg>
-                    </span>
-                </div>
-                <p class="profile-stat-value profile-stat-value--hero profile-tabular" id="statTotalSpent" data-count-up data-count-delay="80">{{ formatted_total_spent }}</p>
-                <p class="profile-stat-caption" id="statPeriodCaption">{{ selected_period_label }} expenses</p>
-            </article>
+        <section class="profile-overview-section" id="financialOverviewSection" aria-labelledby="financialOverviewHeading">
+            <h2 id="financialOverviewHeading" class="profile-section-heading">Financial Overview</h2>
+            <div class="profile-stats-grid">
+                <article class="profile-stat-card profile-stat-card--primary glass-tinted reveal-delay-1" data-reveal>
+                    <div class="profile-stat-top">
+                        <p class="profile-stat-label">Total Expenses</p>
+                        <span class="profile-stat-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg>
+                        </span>
+                    </div>
+                    <p class="profile-stat-value profile-stat-value--hero profile-tabular" id="statTotalSpent" data-count-up data-count-delay="80">{{ formatted_total_spent }}</p>
+                    <p class="profile-stat-caption" id="statPeriodCaption">{{ selected_period_label }} expenses</p>
+                </article>
 
-            <article class="profile-stat-card glass-regular reveal-delay-2" data-reveal>
-                <div class="profile-stat-top">
-                    <p class="profile-stat-label">Transactions</p>
-                    <span class="profile-stat-icon" aria-hidden="true">
-                        <svg viewBox="0 0 24 24"><path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/></svg>
-                    </span>
-                </div>
-                <p class="profile-stat-value profile-tabular" id="statExpenseCount" data-count-up data-count-delay="140">{{ expense_count }}</p>
-                <p class="profile-stat-caption">Logged entries</p>
-            </article>
+                <article class="profile-stat-card glass-regular reveal-delay-2" data-reveal>
+                    <div class="profile-stat-top">
+                        <p class="profile-stat-label">Transactions</p>
+                        <span class="profile-stat-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24"><path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/></svg>
+                        </span>
+                    </div>
+                    <p class="profile-stat-value profile-stat-value--metric profile-tabular" id="statExpenseCount" data-count-up data-count-delay="140">{{ expense_count }}</p>
+                    <p class="profile-stat-caption">Logged entries</p>
+                </article>
 
-            <article class="profile-stat-card glass-regular reveal-delay-3" data-reveal>
-                <div class="profile-stat-top">
-                    <p class="profile-stat-label">Top Category</p>
-                    <span class="profile-stat-icon" aria-hidden="true">
-                        <svg viewBox="0 0 24 24"><path d="M12 2v10l8.5 5"/><circle cx="12" cy="12" r="10"/></svg>
-                    </span>
-                </div>
-                <p class="profile-stat-value" id="statTopCategory">{{ top_category_name }}</p>
-                <p class="profile-stat-caption" id="statTopShare">
-                    {% if dominant_category_name %}
-                    {{ dominant_category_share }}% of spending
-                    {% else %}
-                    Highest spend share
-                    {% endif %}
-                </p>
-            </article>
-        </div>
+                <article class="profile-stat-card glass-regular reveal-delay-3" data-reveal>
+                    <div class="profile-stat-top">
+                        <p class="profile-stat-label">Most-Used Category</p>
+                        <span class="profile-stat-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24"><path d="M12 2v10l8.5 5"/><circle cx="12" cy="12" r="10"/></svg>
+                        </span>
+                    </div>
+                    <p class="profile-stat-value" id="statTopCategory">{{ top_category_name }}</p>
+                    <p class="profile-stat-caption" id="statTopShare">
+                        {% if dominant_category_name %}
+                        {{ dominant_category_share }}% of spending
+                        {% else %}
+                        Highest spend share
+                        {% endif %}
+                    </p>
+                </article>
+            </div>
+        </section>
 
         <section class="profile-card glass-regular reveal-delay-2" id="recentTransactionsSection" data-reveal aria-labelledby="recent-transactions-heading">
             <div class="profile-card-header">
@@ -297,6 +365,103 @@
         </section>
     </div>
 </section>
+{% endblock %}
+
+{% block modals %}
+<div id="editProfileModal" class="spendly-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="editProfileModalTitle">
+    <div class="spendly-modal-dialog spendly-modal-dialog--wide">
+        <div class="spendly-modal-header">
+            <h2 id="editProfileModalTitle" class="spendly-modal-title">Edit Profile</h2>
+            <button type="button" class="spendly-modal-close" data-modal-close aria-label="Close edit profile modal">&times;</button>
+        </div>
+        <form id="editProfileForm" class="spendly-modal-body" novalidate>
+            <div class="auth-error" id="editProfileError" role="alert" hidden></div>
+
+            <div class="edit-avatar-section" id="avatarDropZone">
+                <div class="edit-avatar-preview" id="editAvatarPreview">
+                    <img src="{{ avatar_url or '' }}"
+                         alt="{{ user['name'] }}"
+                         class="edit-avatar-preview-img"
+                         id="editAvatarPreviewImg"
+                         {% if not avatar_url %}hidden{% endif %}>
+                    <span class="edit-avatar-preview-initials"
+                          id="editAvatarPreviewInitials"
+                          {% if avatar_url %}hidden{% endif %}>{{ initials }}</span>
+                </div>
+                <div class="edit-avatar-controls">
+                    <p class="edit-avatar-title">Profile Picture</p>
+                    <p class="edit-avatar-hint">JPEG, PNG, or WebP up to 5 MB. Drag to drop or choose an image.</p>
+                    <div class="edit-avatar-buttons">
+                        <input type="file"
+                               id="avatarFileInput"
+                               accept="image/jpeg,image/png,image/webp"
+                               hidden>
+                        <button type="button" class="btn-ghost edit-avatar-btn" id="chooseAvatarBtn">Upload photo</button>
+                        <button type="button"
+                                class="edit-avatar-remove-btn"
+                                id="removeAvatarBtn"
+                                {% if not avatar_url %}hidden{% endif %}>Remove photo</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="avatar-cropper-box" id="avatarCropperBox" hidden>
+                <div class="avatar-cropper-header">
+                    <span class="avatar-cropper-title">Crop &amp; Reposition</span>
+                    <span class="avatar-cropper-tip">Drag image to center</span>
+                </div>
+                <div class="avatar-crop-stage" id="avatarCropStage">
+                    <canvas id="avatarCropCanvas" class="avatar-crop-canvas" width="200" height="200"></canvas>
+                    <div class="avatar-crop-mask" aria-hidden="true"></div>
+                </div>
+                <div class="avatar-crop-controls">
+                    <button type="button" class="crop-zoom-btn" id="cropZoomOutBtn" aria-label="Zoom out">&minus;</button>
+                    <input type="range"
+                           id="cropZoomSlider"
+                           class="crop-zoom-slider"
+                           min="1"
+                           max="3"
+                           step="0.02"
+                           value="1"
+                           aria-label="Zoom level">
+                    <button type="button" class="crop-zoom-btn" id="cropZoomInBtn" aria-label="Zoom in">+</button>
+                    <span class="crop-zoom-readout profile-tabular" id="cropZoomReadout">1.0x</span>
+                </div>
+                <div class="avatar-crop-actions">
+                    <button type="button" class="btn-ghost crop-action-btn" id="cancelCropBtn">Discard crop</button>
+                    <button type="button" class="btn-primary crop-action-btn" id="applyCropBtn">Apply crop</button>
+                </div>
+            </div>
+
+            <div class="edit-profile-fields">
+                <div class="form-group">
+                    <label for="editNameInput">Full name</label>
+                    <input type="text"
+                           id="editNameInput"
+                           name="name"
+                           class="form-input"
+                           maxlength="100"
+                           value="{{ user['name'] }}"
+                           required>
+                </div>
+                <div class="form-group">
+                    <label for="editEmailInput">Email address</label>
+                    <input type="email"
+                           id="editEmailInput"
+                           name="email"
+                           class="form-input"
+                           value="{{ user['email'] }}"
+                           required>
+                </div>
+            </div>
+
+            <div class="edit-profile-footer">
+                <button type="button" class="btn-ghost" data-modal-close id="cancelEditProfileBtn">Cancel</button>
+                <button type="submit" class="btn-primary edit-save-btn" id="saveProfileBtn">Save Changes</button>
+            </div>
+        </form>
+    </div>
+</div>
 
 <div id="txDetailModal" class="spendly-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="txDetailModalTitle">
     <div class="spendly-modal-dialog">
@@ -331,6 +496,7 @@
 {% block scripts %}
 <script type="application/json" id="spendingCardInitialData">{{ spending_card | tojson }}</script>
 <script src="{{ url_for('static', filename='js/spending_card.js') }}"></script>
+<script src="{{ url_for('static', filename='js/profile_editor.js') }}"></script>
 <script>
 (function () {
     "use strict";

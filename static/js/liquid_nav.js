@@ -35,17 +35,20 @@
         if (!items.length) return;
 
         /* Build synchronized inert optical-lens mirror strip inside the droplet */
-        lensStrip.innerHTML = "";
-        items.forEach(function (item) {
-            const clone = document.createElement("div");
-            clone.className = "liquid-dock-lens-item";
-            clone.setAttribute("aria-hidden", "true");
-            const icon = item.querySelector(".liquid-dock-icon");
-            const label = item.querySelector(".liquid-dock-label");
-            if (icon) clone.appendChild(icon.cloneNode(true));
-            if (label) clone.appendChild(label.cloneNode(true));
-            lensStrip.appendChild(clone);
-        });
+        function rebuildLensStrip() {
+            lensStrip.innerHTML = "";
+            items.forEach(function (item) {
+                const clone = document.createElement("div");
+                clone.className = "liquid-dock-lens-item";
+                clone.setAttribute("aria-hidden", "true");
+                const icon = item.querySelector(".liquid-dock-icon");
+                const label = item.querySelector(".liquid-dock-label");
+                if (icon) clone.appendChild(icon.cloneNode(true));
+                if (label) clone.appendChild(label.cloneNode(true));
+                lensStrip.appendChild(clone);
+            });
+        }
+        rebuildLensStrip();
 
         let trackRect = null;
         let trackW = 0;
@@ -607,6 +610,10 @@
                 if (idx >= 0 && idx < items.length) {
                     navigateToItem(idx, true);
                 }
+            },
+            refreshLens: function () {
+                rebuildLensStrip();
+                measureGeometry(state.isDragging);
             },
             getState: function () {
                 return {

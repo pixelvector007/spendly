@@ -34,6 +34,7 @@ def init_db():
                 name TEXT NOT NULL,
                 email TEXT UNIQUE NOT NULL,
                 password_hash TEXT NOT NULL,
+                profile_picture TEXT DEFAULT NULL,
                 created_at TEXT DEFAULT (datetime('now'))
             );
 
@@ -49,6 +50,9 @@ def init_db():
             );
             """
         )
+        user_cols = {row["name"] for row in conn.execute("PRAGMA table_info(users)").fetchall()}
+        if "profile_picture" not in user_cols:
+            conn.execute("ALTER TABLE users ADD COLUMN profile_picture TEXT DEFAULT NULL")
         conn.commit()
     finally:
         conn.close()
@@ -106,7 +110,7 @@ def get_user_by_email(email):
     try:
         return conn.execute(
             """
-            SELECT id, name, email, password_hash, created_at
+            SELECT id, name, email, password_hash, profile_picture, created_at
             FROM users
             WHERE LOWER(email) = ?
             """,
@@ -122,7 +126,7 @@ def get_user_by_id(user_id):
     try:
         return conn.execute(
             """
-            SELECT id, name, email, created_at
+            SELECT id, name, email, profile_picture, created_at
             FROM users
             WHERE id = ?
             """,
@@ -147,6 +151,42 @@ def create_user(name, email, password_hash):
         )
         conn.commit()
         return cursor.lastrowid
+    finally:
+        conn.close()
+
+
+def update_user_profile(user_id, name, email):
+    """Update a user's display name and normalized email address."""
+    clean_name = name.strip()
+    normalized_email = email.strip().lower()
+    conn = get_db()
+    try:
+        conn.execute(
+            """
+            UPDATE users
+            SET name = ?, email = ?
+            WHERE id = ?
+            """,
+            (clean_name, normalized_email, user_id),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def update_user_profile_picture(user_id, profile_picture):
+    """Persist or clear the profile picture reference on a user record."""
+    conn = get_db()
+    try:
+        conn.execute(
+            """
+            UPDATE users
+            SET profile_picture = ?
+            WHERE id = ?
+            """,
+            (profile_picture, user_id),
+        )
+        conn.commit()
     finally:
         conn.close()
 

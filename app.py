@@ -4,11 +4,14 @@ from functools import wraps
 import os
 import re
 import sqlite3
+import struct
+import uuid
 
-from flask import Flask, jsonify, redirect, render_template, request, session, url_for
+from flask import Flask, abort, jsonify, redirect, render_template, request, send_from_directory, session, url_for
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from database.db import (
+    BASE_DIR,
     create_user,
     get_db,
     get_recent_expenses_by_user,
@@ -18,10 +21,19 @@ from database.db import (
     get_user_expense_summary,
     init_db,
     seed_db,
+    update_user_profile,
+    update_user_profile_picture,
 )
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY") or os.urandom(24)
+
+AVATAR_UPLOAD_DIR = os.path.join(BASE_DIR, "uploads", "avatars")
+MAX_AVATAR_BYTES = 5 * 1024 * 1024
+MAX_IMAGE_DIMENSION = 8192
+AVATAR_FILENAME_RE = re.compile(r"^avatar_\d+_[a-f0-9]{32}\.(?:png|jpg|webp)$")
+ALLOWED_AVATAR_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
+ALLOWED_AVATAR_MIMETYPES = {"image/jpeg", "image/jpg", "image/png", "image/webp", "application/octet-stream", ""}
 
 with app.app_context():
     init_db()
@@ -29,9 +41,11 @@ with app.app_context():
 
 EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 MIN_PASSWORD_LENGTH = 8
+MAX_NAME_LENGTH = 100
 DUPLICATE_EMAIL_ERROR = "An account with this email already exists."
 INVALID_LOGIN_ERROR = "Invalid email or password."
 MISSING_LOGIN_FIELDS_ERROR = "Please enter your email and password."
+INVALID_AVATAR_ERROR = "Please upload a valid JPEG, PNG, or WebP image (up to 5 MB)."
 
 
 def login_required(view):
@@ -86,6 +100,117 @@ def _format_member_since(created_at):
         except ValueError:
             continue
     return str(created_at)
+
+
+def _format_account_created_date(created_at):
+    """Format a SQLite timestamp string into a full human-readable date."""
+    if not created_at:
+        return "Recently"
+    for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d"):
+        try:
+            return datetime.strptime(created_at, fmt).strftime("%b %d, %Y")
+        except ValueError:
+            continue
+    return str(created_at)
+
+
+def _avatar_url_for(filename):
+    """Return the safe public URL for a stored profile picture, or None."""
+    if not filename or not AVATAR_FILENAME_RE.match(str(filename)):
+        return None
+    return url_for("serve_avatar", filename=filename)
+
+
+def _safe_remove_avatar_file(filename):
+    """Delete an obsolete avatar file strictly inside AVATAR_UPLOAD_DIR."""
+    if not filename or not AVATAR_FILENAME_RE.match(str(filename)):
+        return
+    base_dir = os.path.realpath(AVATAR_UPLOAD_DIR)
+    candidate = os.path.realpath(os.path.join(base_dir, os.path.basename(filename)))
+    if not candidate.startswith(base_dir + os.sep):
+        return
+    if os.path.isfile(candidate):
+        try:
+            os.remove(candidate)
+        except OSError:
+            pass
+
+
+def _validate_avatar_image(raw_bytes, mimetype="", filename=""):
+    """Validate uploaded bytes against real PNG, JPEG, or WebP headers and dimensions."""
+    if not raw_bytes:
+        raise ValueError("Please choose an image file to upload.")
+    if len(raw_bytes) > MAX_AVATAR_BYTES:
+        raise ValueError("Image size must be 5 MB or smaller.")
+
+    clean_mime = (mimetype or "").split(";")[0].strip().lower()
+    if clean_mime and clean_mime not in ALLOWED_AVATAR_MIMETYPES:
+        raise ValueError(INVALID_AVATAR_ERROR)
+
+    _, ext = os.path.splitext((filename or "").strip().lower())
+    if ext and ext not in ALLOWED_AVATAR_EXTENSIONS:
+        raise ValueError(INVALID_AVATAR_ERROR)
+
+    # PNG validation
+    if raw_bytes[:8] == b"\x89PNG\r\n\x1a\n" and len(raw_bytes) >= 33 and raw_bytes[12:16] == b"IHDR":
+        w, h = struct.unpack(">II", raw_bytes[16:24])
+        if 1 <= w <= MAX_IMAGE_DIMENSION and 1 <= h <= MAX_IMAGE_DIMENSION and b"IEND" in raw_bytes[24:]:
+            return "png", "image/png"
+        raise ValueError(INVALID_AVATAR_ERROR)
+
+    # JPEG validation
+    if raw_bytes[:3] == b"\xff\xd8\xff" and len(raw_bytes) >= 16:
+        pos = 2
+        sof_dims = None
+        has_sos = False
+        while pos < len(raw_bytes):
+            if raw_bytes[pos] != 0xFF:
+                break
+            while pos < len(raw_bytes) and raw_bytes[pos] == 0xFF:
+                pos += 1
+            if pos >= len(raw_bytes):
+                break
+            marker = raw_bytes[pos]
+            pos += 1
+            if marker == 0x00 or (0xD0 <= marker <= 0xD8):
+                continue
+            if marker == 0xD9:
+                break
+            if marker == 0xDA:
+                has_sos = True
+                break
+            if pos + 2 > len(raw_bytes):
+                break
+            seg_len = struct.unpack(">H", raw_bytes[pos : pos + 2])[0]
+            if seg_len < 2 or pos + seg_len > len(raw_bytes):
+                raise ValueError(INVALID_AVATAR_ERROR)
+            if marker in (0xC0, 0xC1, 0xC2, 0xC3, 0xC5, 0xC6, 0xC7, 0xC9, 0xCA, 0xCB, 0xCD, 0xCE, 0xCF) and seg_len >= 7:
+                h, w = struct.unpack(">HH", raw_bytes[pos + 3 : pos + 7])
+                sof_dims = (w, h)
+            pos += seg_len
+
+        if sof_dims and 1 <= sof_dims[0] <= MAX_IMAGE_DIMENSION and 1 <= sof_dims[1] <= MAX_IMAGE_DIMENSION and has_sos:
+            return "jpg", "image/jpeg"
+        raise ValueError(INVALID_AVATAR_ERROR)
+
+    # WebP validation (RIFF....WEBP + VP8 / VP8L / VP8X)
+    if raw_bytes[:4] == b"RIFF" and raw_bytes[8:12] == b"WEBP" and len(raw_bytes) >= 24:
+        chunk_type = raw_bytes[12:16]
+        w = h = 0
+        if chunk_type == b"VP8 " and len(raw_bytes) >= 30 and raw_bytes[23:26] == b"\x9d\x01\x2a":
+            w = struct.unpack("<H", raw_bytes[26:28])[0] & 0x3FFF
+            h = struct.unpack("<H", raw_bytes[28:30])[0] & 0x3FFF
+        elif chunk_type == b"VP8L" and len(raw_bytes) >= 25 and raw_bytes[20] == 0x2F:
+            b0, b1, b2, b3 = raw_bytes[21:25]
+            w = 1 + (((b1 & 0x3F) << 8) | b0)
+            h = 1 + (((b3 & 0x0F) << 10) | (b2 << 2) | ((b1 & 0xC0) >> 6))
+        elif chunk_type == b"VP8X" and len(raw_bytes) >= 30:
+            w = 1 + int.from_bytes(raw_bytes[24:27], "little")
+            h = 1 + int.from_bytes(raw_bytes[27:30], "little")
+        if 1 <= w <= MAX_IMAGE_DIMENSION and 1 <= h <= MAX_IMAGE_DIMENSION:
+            return "webp", "image/webp"
+
+    raise ValueError(INVALID_AVATAR_ERROR)
 
 
 def _format_display_date(iso_date):
@@ -467,12 +592,23 @@ def _build_profile_data(
 
 @app.context_processor
 def inject_dominant_theme():
-    """Expose the signed-in user's dominant spending category key to all templates."""
+    """Expose the signed-in user's dominant spending category key and avatar metadata to all templates."""
     user_id = session.get("user_id")
     if not user_id:
-        return {"dominant_category_key": "default"}
+        return {
+            "dominant_category_key": "default",
+            "current_user_avatar_url": None,
+            "current_user_initials": "U",
+        }
     summary = get_user_expense_summary(user_id)
-    return {"dominant_category_key": _normalize_category_key(summary["top_category_name"])}
+    user = get_user_by_id(user_id)
+    avatar_url = _avatar_url_for(user["profile_picture"]) if user else None
+    initials = _get_user_initials(user["name"] if user else session.get("user_name", "U"))
+    return {
+        "dominant_category_key": _normalize_category_key(summary["top_category_name"]),
+        "current_user_avatar_url": avatar_url,
+        "current_user_initials": initials,
+    }
 
 
 # ------------------------------------------------------------------ #
@@ -574,7 +710,9 @@ def profile():
         "profile.html",
         user=user,
         initials=_get_user_initials(user["name"]),
+        avatar_url=_avatar_url_for(user["profile_picture"]),
         member_since=_format_member_since(user["created_at"]),
+        account_created_date=_format_account_created_date(user["created_at"]),
         expense_count=profile_data["expense_count"],
         formatted_total_spent=profile_data["formatted_total_spent"],
         top_category_name=profile_data["top_category_name"],
@@ -589,6 +727,136 @@ def profile():
         categories=profile_data["categories"],
         recent_expenses=profile_data["recent_expenses"],
         spending_card=profile_data["spending_card"],
+    )
+
+
+# ------------------------------------------------------------------ #
+# Profile Editing & Avatar Storage Routes                             #
+# ------------------------------------------------------------------ #
+
+
+@app.route("/avatars/<path:filename>")
+def serve_avatar(filename):
+    """Serve validated user profile pictures safely from AVATAR_UPLOAD_DIR."""
+    clean_name = os.path.basename(filename or "")
+    if clean_name != filename or not AVATAR_FILENAME_RE.match(clean_name):
+        abort(404)
+    upload_dir = os.path.realpath(AVATAR_UPLOAD_DIR)
+    target_path = os.path.realpath(os.path.join(upload_dir, clean_name))
+    if not target_path.startswith(upload_dir + os.sep) or not os.path.isfile(target_path):
+        abort(404)
+    response = send_from_directory(upload_dir, clean_name, max_age=86400)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    return response
+
+
+@app.route("/api/profile", methods=["POST", "PATCH", "PUT"])
+@login_required
+def update_profile_details():
+    """Update authenticated user's editable profile fields (name, email)."""
+    user = _get_authenticated_user()
+    if user is None:
+        return redirect(url_for("login"))
+
+    payload = request.get_json(silent=True) if request.is_json else request.form
+    payload = payload or {}
+    name = str(payload.get("name", "")).strip()
+    email = str(payload.get("email", "")).strip().lower()
+
+    if not name:
+        return jsonify({"error": "Please enter your full name."}), 400
+    if len(name) > MAX_NAME_LENGTH:
+        return jsonify({"error": f"Full name must be {MAX_NAME_LENGTH} characters or fewer."}), 400
+    if not email or not EMAIL_PATTERN.match(email):
+        return jsonify({"error": "Please enter a valid email address."}), 400
+
+    existing = get_user_by_email(email)
+    if existing is not None and int(existing["id"]) != int(user["id"]):
+        return jsonify({"error": DUPLICATE_EMAIL_ERROR}), 400
+
+    try:
+        update_user_profile(user["id"], name, email)
+    except sqlite3.IntegrityError:
+        return jsonify({"error": DUPLICATE_EMAIL_ERROR}), 400
+
+    session["user_name"] = name
+    updated = get_user_by_id(user["id"])
+    return jsonify(
+        {
+            "message": "Profile updated successfully.",
+            "user": {
+                "name": updated["name"],
+                "email": updated["email"],
+                "initials": _get_user_initials(updated["name"]),
+                "avatar_url": _avatar_url_for(updated["profile_picture"]),
+                "member_since": _format_member_since(updated["created_at"]),
+                "account_created_date": _format_account_created_date(updated["created_at"]),
+            },
+        }
+    )
+
+
+@app.route("/api/profile/avatar", methods=["POST", "DELETE"])
+@login_required
+def manage_profile_avatar():
+    """Upload or remove the authenticated user's profile picture."""
+    user = _get_authenticated_user()
+    if user is None:
+        return redirect(url_for("login"))
+
+    if request.method == "DELETE":
+        old_filename = user["profile_picture"]
+        update_user_profile_picture(user["id"], None)
+        _safe_remove_avatar_file(old_filename)
+        return jsonify(
+            {
+                "message": "Profile picture removed.",
+                "profile_picture": None,
+                "avatar_url": None,
+                "initials": _get_user_initials(user["name"]),
+            }
+        )
+
+    if request.content_length and request.content_length > MAX_AVATAR_BYTES + 131072:
+        return jsonify({"error": "Image size must be 5 MB or smaller."}), 400
+
+    upload = request.files.get("avatar") or request.files.get("file")
+    if upload is None:
+        return jsonify({"error": "Please choose an image file to upload."}), 400
+
+    raw_bytes = upload.stream.read(MAX_AVATAR_BYTES + 1)
+    try:
+        ext, _content_type = _validate_avatar_image(
+            raw_bytes,
+            mimetype=upload.mimetype or "",
+            filename=upload.filename or "",
+        )
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+
+    upload_dir = os.path.realpath(AVATAR_UPLOAD_DIR)
+    os.makedirs(upload_dir, exist_ok=True)
+
+    new_filename = f"avatar_{user['id']}_{uuid.uuid4().hex}.{ext}"
+    dest_path = os.path.realpath(os.path.join(upload_dir, new_filename))
+    if not dest_path.startswith(upload_dir + os.sep):
+        return jsonify({"error": "Invalid upload destination."}), 400
+
+    with open(dest_path, "wb") as handle:
+        handle.write(raw_bytes)
+
+    old_filename = user["profile_picture"]
+    update_user_profile_picture(user["id"], new_filename)
+    if old_filename and old_filename != new_filename:
+        _safe_remove_avatar_file(old_filename)
+
+    return jsonify(
+        {
+            "message": "Profile picture updated.",
+            "profile_picture": new_filename,
+            "avatar_url": _avatar_url_for(new_filename),
+            "initials": _get_user_initials(user["name"]),
+        }
     )
 
 

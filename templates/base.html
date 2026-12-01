@@ -33,8 +33,14 @@
                     <a href="{{ url_for('profile') }}"
                        class="nav-link nav-user{% if request.endpoint == 'profile' %} is-active{% endif %}"
                        {% if request.endpoint == 'profile' %}aria-current="page"{% endif %}>
-                        <span class="nav-user-dot" aria-hidden="true"></span>
-                        <span>{{ session.get('user_name', 'Account') }}</span>
+                        <span class="nav-user-avatar" id="navUserAvatar" aria-hidden="true">
+                            {% if current_user_avatar_url %}
+                            <img src="{{ current_user_avatar_url }}" alt="" class="nav-user-avatar-img">
+                            {% else %}
+                            <span class="nav-user-avatar-initials">{{ current_user_initials }}</span>
+                            {% endif %}
+                        </span>
+                        <span id="navUserName">{{ session.get('user_name', 'Account') }}</span>
                     </a>
                     <a href="{{ url_for('logout') }}" class="nav-logout">Log out</a>
                     {% else %}
@@ -80,9 +86,9 @@
                        data-dock-path="{{ url_for('profile') }}"
                        data-dock-hash="#spendingCardSection">
                         <span class="liquid-dock-icon" aria-hidden="true">
-                            <svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20"/><path d="M6 15h4"/></svg>
+                            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 9 9"/><path d="M12 12 17.5 8"/></svg>
                         </span>
-                        <span class="liquid-dock-label">Card</span>
+                        <span class="liquid-dock-label">Spending</span>
                     </a>
                     <a href="{{ url_for('profile') }}#recentTransactionsSection"
                        class="liquid-dock-item"
@@ -112,8 +118,12 @@
                        data-dock-id="profile"
                        data-dock-path="{{ url_for('profile') }}"
                        {% if request.endpoint == 'profile' %}aria-current="page"{% endif %}>
-                        <span class="liquid-dock-icon" aria-hidden="true">
+                        <span class="liquid-dock-icon" id="dockProfileIcon" aria-hidden="true">
+                            {% if current_user_avatar_url %}
+                            <img src="{{ current_user_avatar_url }}" alt="" class="dock-user-avatar-img">
+                            {% else %}
                             <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>
+                            {% endif %}
                         </span>
                         <span class="liquid-dock-label">Profile</span>
                     </a>
@@ -202,6 +212,8 @@
             </div>
         </div>
     </footer>
+
+    {% block modals %}{% endblock %}
 
     <script src="{{ url_for('static', filename='js/main.js') }}"></script>
     <script src="{{ url_for('static', filename='js/liquid_nav.js') }}"></script>
