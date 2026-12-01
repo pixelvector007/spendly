@@ -151,7 +151,8 @@
             return spec.prefix + fixed + spec.suffix;
         }
         const parts = fixed.split(".");
-        parts[0] = Number(parts[0]).toLocaleString("en-US");
+        const locale = spec.prefix.indexOf("₹") !== -1 ? "en-IN" : "en-US";
+        parts[0] = Number(parts[0]).toLocaleString(locale);
         return spec.prefix + parts.join(".") + spec.suffix;
     }
 
@@ -167,13 +168,13 @@
             return;
         }
 
-        const duration = parseInt(el.getAttribute("data-count-duration") || "680", 10);
+        const duration = parseInt(el.getAttribute("data-count-duration") || "720", 10);
         const startTime = performance.now();
 
         function step(now) {
             const elapsed = now - startTime;
             const progress = Math.min(1, elapsed / duration);
-            const eased = 1 - Math.pow(1 - progress, 3);
+            const eased = 1 - Math.pow(1 - progress, 4);
             const current = spec.target * eased;
 
             if (progress < 1) {
@@ -316,9 +317,51 @@
         return { open: open, close: close };
     }
 
+    function animateTextValue(el, nextText) {
+        if (!el) return;
+        const spec = parseFormattedNumber(nextText);
+        if (!spec || prefersReducedMotion()) {
+            el.textContent = nextText;
+            return;
+        }
+
+        const currentSpec = parseFormattedNumber(el.textContent);
+        const startVal = currentSpec ? currentSpec.target : 0;
+        if (startVal === spec.target) {
+            el.textContent = spec.original;
+            return;
+        }
+
+        const duration = 520;
+        const startTime = performance.now();
+
+        function step(now) {
+            const elapsed = now - startTime;
+            const progress = Math.min(1, elapsed / duration);
+            const eased = 1 - Math.pow(1 - progress, 4);
+            const current = startVal + (spec.target - startVal) * eased;
+
+            if (progress < 1) {
+                el.textContent = formatAnimatedNumber(current, spec);
+                window.requestAnimationFrame(step);
+            } else {
+                el.textContent = spec.original;
+            }
+        }
+
+        window.requestAnimationFrame(step);
+    }
+
+    function setDominantCategory(categoryKey) {
+        if (!document.body) return;
+        document.body.setAttribute("data-dominant-category", categoryKey || "default");
+    }
+
     window.SpendlyMotion = {
         prefersReducedMotion: prefersReducedMotion,
         createModalController: createModalController,
+        animateTextValue: animateTextValue,
+        setDominantCategory: setDominantCategory,
     };
 
     document.addEventListener("DOMContentLoaded", function () {

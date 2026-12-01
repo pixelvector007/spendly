@@ -162,63 +162,89 @@ EXPENSE_SORT_CLAUSES = {
 }
 
 
-def get_recent_expenses_by_user(user_id, limit=5, category=None, sort="newest"):
-    """Return recent expense rows for a user with optional category filter and sort order."""
+def _build_expense_filters(user_id, category=None, start_date=None, end_date=None, exclude_income=False):
+    """Build a parameterized SQL WHERE clause and parameter list for expenses."""
+    clauses = ["user_id = ?"]
+    params = [user_id]
+
+    clean_category = (category or "").strip().lower()
+    if clean_category and clean_category != "all":
+        clauses.append("LOWER(category) = ?")
+        params.append(clean_category)
+
+    if exclude_income:
+        clauses.append("LOWER(TRIM(category)) != 'income'")
+        clauses.append("amount > 0")
+
+    if start_date:
+        clauses.append("date >= ?")
+        params.append(start_date)
+
+    if end_date:
+        clauses.append("date <= ?")
+        params.append(end_date)
+
+    return " AND ".join(clauses), params
+
+
+def get_recent_expenses_by_user(user_id, limit=5, category=None, sort="newest", start_date=None, end_date=None):
+    """Return recent expense rows for a user with optional category, date-range, and sort filters."""
     safe_limit = max(1, min(int(limit), 100))
     order_by = EXPENSE_SORT_CLAUSES.get((sort or "newest").strip().lower(), EXPENSE_SORT_CLAUSES["newest"])
-    clean_category = (category or "").strip().lower()
+    where_sql, params = _build_expense_filters(
+        user_id,
+        category=category,
+        start_date=start_date,
+        end_date=end_date,
+        exclude_income=False,
+    )
 
     conn = get_db()
     try:
-        if clean_category and clean_category != "all":
-            return conn.execute(
-                f"""
-                SELECT id, amount, category, date, description, created_at
-                FROM expenses
-                WHERE user_id = ? AND LOWER(category) = ?
-                ORDER BY {order_by}
-                LIMIT ?
-                """,
-                (user_id, clean_category, safe_limit),
-            ).fetchall()
-
         return conn.execute(
             f"""
             SELECT id, amount, category, date, description, created_at
             FROM expenses
-            WHERE user_id = ?
+            WHERE {where_sql}
             ORDER BY {order_by}
             LIMIT ?
             """,
-            (user_id, safe_limit),
+            (*params, safe_limit),
         ).fetchall()
     finally:
         conn.close()
 
 
-def get_user_expense_summary(user_id):
-    """Return total spent, transaction count, and top category summary for a user."""
+def get_user_expense_summary(user_id, start_date=None, end_date=None):
+    """Return total spent, transaction count, and dominant expense category for a user."""
+    where_sql, params = _build_expense_filters(
+        user_id,
+        start_date=start_date,
+        end_date=end_date,
+        exclude_income=True,
+    )
+
     conn = get_db()
     try:
         totals_row = conn.execute(
-            """
+            f"""
             SELECT COUNT(*) AS expense_count, COALESCE(SUM(amount), 0.0) AS total_spent
             FROM expenses
-            WHERE user_id = ?
+            WHERE {where_sql}
             """,
-            (user_id,),
+            params,
         ).fetchone()
 
         top_row = conn.execute(
-            """
+            f"""
             SELECT category, COALESCE(SUM(amount), 0.0) AS total
             FROM expenses
-            WHERE user_id = ?
+            WHERE {where_sql}
             GROUP BY category
             ORDER BY total DESC, category ASC
             LIMIT 1
             """,
-            (user_id,),
+            params,
         ).fetchone()
 
         return {
@@ -231,19 +257,26 @@ def get_user_expense_summary(user_id):
         conn.close()
 
 
-def get_user_category_breakdown(user_id):
+def get_user_category_breakdown(user_id, start_date=None, end_date=None):
     """Return per-category expense counts and totals for a user ordered by total descending."""
+    where_sql, params = _build_expense_filters(
+        user_id,
+        start_date=start_date,
+        end_date=end_date,
+        exclude_income=True,
+    )
+
     conn = get_db()
     try:
         return conn.execute(
-            """
+            f"""
             SELECT category, COUNT(*) AS count, COALESCE(SUM(amount), 0.0) AS total
             FROM expenses
-            WHERE user_id = ?
+            WHERE {where_sql}
             GROUP BY category
             ORDER BY total DESC, category ASC
             """,
-            (user_id,),
+            params,
         ).fetchall()
     finally:
         conn.close()

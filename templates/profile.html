@@ -6,36 +6,183 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='css/profile.css') }}">
 {% endblock %}
 
+{% macro category_icon(cat_key) -%}
+{% if cat_key == "food" %}
+<svg viewBox="0 0 24 24"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>
+{% elif cat_key == "transport" %}
+<svg viewBox="0 0 24 24"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg>
+{% elif cat_key == "bills" %}
+<svg viewBox="0 0 24 24"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M8 7h8"/><path d="M8 11h8"/><path d="M8 15h5"/></svg>
+{% elif cat_key == "health" %}
+<svg viewBox="0 0 24 24"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
+{% elif cat_key == "entertainment" %}
+<svg viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="15" rx="2"/><polyline points="17 2 12 7 7 2"/></svg>
+{% elif cat_key == "shopping" %}
+<svg viewBox="0 0 24 24"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+{% elif cat_key == "education" %}
+<svg viewBox="0 0 24 24"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+{% elif cat_key == "travel" %}
+<svg viewBox="0 0 24 24"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg>
+{% else %}
+<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg>
+{% endif %}
+{%- endmacro %}
+
 {% block content %}
-<section class="profile-section">
+<section class="profile-section" id="profileDashboard" data-active-period="{{ selected_period }}">
     <div class="profile-container">
-        <header class="profile-header-card" data-reveal>
-            <div class="profile-avatar" aria-hidden="true">{{ initials }}</div>
-            <div class="profile-meta">
-                <h1 class="profile-name">{{ user["name"] }}</h1>
-                <p class="profile-email">{{ user["email"] }}</p>
-                <p class="profile-joined">Member since {{ member_since }}</p>
+        <header class="profile-header-card glass-tinted" data-reveal>
+            <div class="profile-identity">
+                <div class="profile-avatar" aria-hidden="true">{{ initials }}</div>
+                <div class="profile-meta">
+                    <h1 class="profile-name">{{ user["name"] }}</h1>
+                    <p class="profile-email">{{ user["email"] }}</p>
+                    <p class="profile-joined">Member since {{ member_since }}</p>
+                </div>
+            </div>
+            <div class="profile-header-badge glass-subtle" id="dominantThemeBadge">
+                <span class="profile-header-badge-dot" aria-hidden="true"></span>
+                <span id="dominantThemeText">
+                    {% if dominant_category_name %}
+                    Theme: {{ dominant_category_name }} · {{ dominant_category_share }}%
+                    {% else %}
+                    Personal Ledger · INR
+                    {% endif %}
+                </span>
             </div>
         </header>
 
+        <div class="period-toolbar" data-reveal>
+            <div class="period-segmented glass-subtle" role="group" aria-label="Filter spending by time period" id="periodSelector">
+                <button type="button" class="period-pill{% if selected_period == 'all' %} is-active{% endif %}" data-period="all" aria-pressed="{{ 'true' if selected_period == 'all' else 'false' }}">All time</button>
+                <button type="button" class="period-pill{% if selected_period == 'this-week' %} is-active{% endif %}" data-period="this-week" aria-pressed="{{ 'true' if selected_period == 'this-week' else 'false' }}">This week</button>
+                <button type="button" class="period-pill{% if selected_period == 'this-month' %} is-active{% endif %}" data-period="this-month" aria-pressed="{{ 'true' if selected_period == 'this-month' else 'false' }}">This month</button>
+                <button type="button" class="period-pill{% if selected_period == 'last-month' %} is-active{% endif %}" data-period="last-month" aria-pressed="{{ 'true' if selected_period == 'last-month' else 'false' }}">Last month</button>
+                <button type="button" class="period-pill{% if selected_period == 'custom' %} is-active{% endif %}" data-period="custom" aria-pressed="{{ 'true' if selected_period == 'custom' else 'false' }}">Custom</button>
+            </div>
+
+            <div class="period-custom-range glass-subtle" id="customPeriodForm" {% if selected_period != 'custom' %}hidden{% endif %}>
+                <input type="date" id="periodStartInput" class="period-date-input" aria-label="Start date" value="{{ selected_start_date }}">
+                <span class="period-date-sep" aria-hidden="true">to</span>
+                <input type="date" id="periodEndInput" class="period-date-input" aria-label="End date" value="{{ selected_end_date }}">
+                <button type="button" id="applyCustomPeriodBtn" class="period-apply-btn">Apply</button>
+            </div>
+        </div>
+
+        <section class="spending-card-showcase reveal-delay-1" data-reveal aria-labelledby="spendingCardHeading">
+            <h2 id="spendingCardHeading" class="sr-only">Dynamic Spending Card</h2>
+            <div class="spending-card-stage"
+                 id="spendingCardStage"
+                 data-dominant-category="{{ spending_card.dominant_category_key }}"
+                 data-empty="{{ 'true' if spending_card.is_empty else 'false' }}">
+                <div class="spending-card-aura" aria-hidden="true"></div>
+                <article class="spending-card" id="dynamicSpendingCard" tabindex="0">
+                    <div class="spending-card-mesh" aria-hidden="true"></div>
+                    <div class="spending-card-frost" aria-hidden="true"></div>
+                    <div class="spending-card-sheen" aria-hidden="true"></div>
+                    <div class="spending-card-edge" aria-hidden="true"></div>
+
+                    <div class="spending-card-content">
+                        <div class="spending-card-top">
+                            <div class="spending-card-brand">
+                                <span class="spending-card-brand-mark" aria-hidden="true">◈</span>
+                                <span class="spending-card-brand-name">Spendly</span>
+                            </div>
+                            <span class="spending-card-period" id="spendingCardPeriod">{{ spending_card.period_label }}</span>
+                        </div>
+
+                        <div class="spending-card-hardware" aria-hidden="true">
+                            <div class="spending-card-chip">
+                                <span class="spending-card-chip-grid"></span>
+                            </div>
+                            <svg class="spending-card-wave" viewBox="0 0 24 24">
+                                <path d="M6.5 15a5 5 0 0 0 0-6"/>
+                                <path d="M10 17.2a8.2 8.2 0 0 0 0-10.4"/>
+                                <path d="M13.5 19.4a11.4 11.4 0 0 0 0-14.8"/>
+                            </svg>
+                        </div>
+
+                        <div class="spending-card-bottom">
+                            <div class="spending-card-amount-wrap">
+                                <span class="spending-card-eyebrow">Total Spending</span>
+                                <p class="spending-card-total profile-tabular" id="spendingCardTotal">{{ spending_card.formatted_total_spent }}</p>
+                            </div>
+                            <div class="spending-card-dominant" id="spendingCardDominant">
+                                <span class="spending-card-dominant-dot" aria-hidden="true"></span>
+                                <span class="spending-card-dominant-text" id="spendingCardDominantText">
+                                    {% if spending_card.dominant_category_name %}
+                                    {{ spending_card.dominant_category_name }} · {{ spending_card.dominant_category_share }}%
+                                    {% else %}
+                                    Neutral · Ready
+                                    {% endif %}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </article>
+            </div>
+
+            <div class="spending-card-legend" id="spendingCardLegend" aria-label="Spending distribution breakdown">
+                {% if spending_card.categories %}
+                    {% for item in spending_card.categories %}
+                    <button type="button"
+                            class="spending-legend-pill"
+                            data-category-filter="{{ item.key }}"
+                            aria-pressed="false"
+                            title="Filter transactions by {{ item.category }}">
+                        <span class="spending-legend-dot category-dot-{{ item.key }}" aria-hidden="true"></span>
+                        <span class="spending-legend-name">{{ item.category }}</span>
+                        <span class="spending-legend-pct profile-tabular">{{ item.pct }}%</span>
+                    </button>
+                    {% endfor %}
+                {% else %}
+                    <p class="spending-legend-empty">Your card adapts its colors naturally as you log expenses.</p>
+                {% endif %}
+            </div>
+        </section>
+
         <div class="profile-stats-grid">
-            <article class="profile-stat-card reveal-delay-1" data-reveal>
-                <p class="profile-stat-value profile-tabular" data-count-up data-count-delay="80">{{ formatted_total_spent }}</p>
-                <p class="profile-stat-label">Total Spent</p>
+            <article class="profile-stat-card profile-stat-card--primary glass-tinted reveal-delay-1" data-reveal>
+                <div class="profile-stat-top">
+                    <p class="profile-stat-label">Total Spent</p>
+                    <span class="profile-stat-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg>
+                    </span>
+                </div>
+                <p class="profile-stat-value profile-stat-value--hero profile-tabular" id="statTotalSpent" data-count-up data-count-delay="80">{{ formatted_total_spent }}</p>
+                <p class="profile-stat-caption" id="statPeriodCaption">{{ selected_period_label }} expenses</p>
             </article>
 
-            <article class="profile-stat-card reveal-delay-2" data-reveal>
-                <p class="profile-stat-value profile-tabular" data-count-up data-count-delay="140">{{ expense_count }}</p>
-                <p class="profile-stat-label">Transactions</p>
+            <article class="profile-stat-card glass-regular reveal-delay-2" data-reveal>
+                <div class="profile-stat-top">
+                    <p class="profile-stat-label">Transactions</p>
+                    <span class="profile-stat-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/></svg>
+                    </span>
+                </div>
+                <p class="profile-stat-value profile-tabular" id="statExpenseCount" data-count-up data-count-delay="140">{{ expense_count }}</p>
+                <p class="profile-stat-caption">Logged entries</p>
             </article>
 
-            <article class="profile-stat-card reveal-delay-3" data-reveal>
-                <p class="profile-stat-value">{{ top_category_name }}</p>
-                <p class="profile-stat-label">Top Category</p>
+            <article class="profile-stat-card glass-regular reveal-delay-3" data-reveal>
+                <div class="profile-stat-top">
+                    <p class="profile-stat-label">Top Category</p>
+                    <span class="profile-stat-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><path d="M12 2v10l8.5 5"/><circle cx="12" cy="12" r="10"/></svg>
+                    </span>
+                </div>
+                <p class="profile-stat-value" id="statTopCategory">{{ top_category_name }}</p>
+                <p class="profile-stat-caption" id="statTopShare">
+                    {% if dominant_category_name %}
+                    {{ dominant_category_share }}% of spending
+                    {% else %}
+                    Highest spend share
+                    {% endif %}
+                </p>
             </article>
         </div>
 
-        <section class="profile-card reveal-delay-2" data-reveal aria-labelledby="recent-transactions-heading">
+        <section class="profile-card glass-regular reveal-delay-2" data-reveal aria-labelledby="recent-transactions-heading">
             <div class="profile-card-header">
                 <div class="profile-card-title-group">
                     <h2 id="recent-transactions-heading" class="profile-card-title">Recent Transactions</h2>
@@ -43,11 +190,11 @@
                 </div>
 
                 <div class="sort-dropdown" id="txSortDropdown">
-                    <button type="button" class="sort-trigger" id="txSortTrigger" aria-haspopup="listbox" aria-expanded="false">
+                    <button type="button" class="sort-trigger glass-subtle" id="txSortTrigger" aria-haspopup="listbox" aria-expanded="false">
                         <span id="txSortLabel">Sort: Newest</span>
                         <span class="sort-chevron" aria-hidden="true">▾</span>
                     </button>
-                    <div class="sort-menu" id="txSortMenu" role="listbox" aria-label="Sort transactions">
+                    <div class="sort-menu glass-elevated" id="txSortMenu" role="listbox" aria-label="Sort transactions">
                         <button type="button" class="sort-option is-selected" role="option" aria-selected="true" data-sort="newest">Newest first</button>
                         <button type="button" class="sort-option" role="option" aria-selected="false" data-sort="amount-desc">Highest amount</button>
                         <button type="button" class="sort-option" role="option" aria-selected="false" data-sort="amount-asc">Lowest amount</button>
@@ -55,19 +202,18 @@
                 </div>
             </div>
 
-            {% if recent_expenses %}
-            <div class="tx-filter-bar" role="group" aria-label="Filter transactions by category">
+            <div class="tx-filter-bar" id="txFilterBar" role="group" aria-label="Filter transactions by category" {% if not recent_expenses %}hidden{% endif %}>
                 <button type="button" class="tx-filter-chip is-active" data-filter-category="all">All</button>
                 {% set seen_categories = [] %}
                 {% for expense in recent_expenses %}
                     {% if expense.category not in seen_categories %}
                         {% set _ = seen_categories.append(expense.category) %}
-                        <button type="button" class="tx-filter-chip" data-filter-category="{{ expense.category|lower }}">{{ expense.category }}</button>
+                        <button type="button" class="tx-filter-chip" data-filter-category="{{ expense.category_key }}">{{ expense.category }}</button>
                     {% endif %}
                 {% endfor %}
             </div>
 
-            <div class="profile-table-wrap">
+            <div class="profile-table-wrap" id="txTableWrap" {% if not recent_expenses %}hidden{% endif %}>
                 <table class="profile-table" id="txTable">
                     <thead>
                         <tr>
@@ -85,37 +231,55 @@
                             data-date="{{ expense.date }}"
                             data-description="{{ expense.description }}"
                             data-category="{{ expense.category }}"
-                            data-category-key="{{ expense.category|lower }}"
+                            data-category-key="{{ expense.category_key }}"
                             data-amount="{{ expense.formatted_amount }}">
                             <td class="profile-td-date">{{ expense.date }}</td>
-                            <td class="profile-td-desc">{{ expense.description }}</td>
+                            <td class="profile-td-desc">
+                                <span class="tx-desc-wrap">
+                                    <span class="tx-cat-dot category-dot-{{ expense.category_key }}" aria-hidden="true"></span>
+                                    <span>{{ expense.description }}</span>
+                                </span>
+                            </td>
                             <td>
-                                <span class="category-badge category-{{ expense.category|lower }}">{{ expense.category }}</span>
+                                <span class="category-badge category-{{ expense.category_key }}">{{ expense.category }}</span>
                             </td>
                             <td class="profile-td-amount is-right profile-tabular">{{ expense.formatted_amount }}</td>
                         </tr>
                         {% endfor %}
                     </tbody>
                 </table>
-                <p class="tx-empty-state" id="txEmptyState" hidden>No recent transactions match this category.</p>
             </div>
-            {% else %}
-            <p class="tx-empty-state">No expenses recorded yet.</p>
-            {% endif %}
+            <p class="tx-empty-state" id="txEmptyState" {% if recent_expenses %}hidden{% endif %}>No expenses recorded yet.</p>
         </section>
 
-        <section class="profile-card reveal-delay-3" data-reveal aria-labelledby="category-breakdown-heading" id="categoryBreakdownSection">
+        <section class="profile-card glass-regular reveal-delay-3" data-reveal aria-labelledby="category-breakdown-heading" id="categoryBreakdownSection">
             <div class="profile-card-header">
                 <h2 id="category-breakdown-heading" class="profile-card-title">Category Breakdown</h2>
-                <span class="profile-card-meta profile-tabular">{{ categories|length }} categories</span>
+                <span class="profile-card-meta profile-tabular" id="categoryCountMeta">{{ categories|length }} categories</span>
             </div>
-            {% if categories %}
-            <ul class="category-list">
+
+            <div class="category-chart-wrap" id="categoryChartWrap" {% if not categories %}hidden{% endif %}>
+                <div class="category-chart-header">
+                    <span>Spending distribution</span>
+                    <span>Each category uses its signature color</span>
+                </div>
+                <div class="category-chart-bar" id="categoryChartBar" role="img" aria-label="Category spending distribution chart">
+                    {% for item in categories %}
+                    <div class="category-chart-segment category-fill-{{ item.key }}"
+                         data-pct="{{ item.pct }}"
+                         data-category-filter="{{ item.key }}"
+                         title="{{ item.category }}: {{ item.pct }}%"></div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <ul class="category-list" id="categoryList" {% if not categories %}hidden{% endif %}>
                 {% for item in categories %}
-                <li class="category-item" tabindex="0" data-category-filter="{{ item.category|lower }}">
+                <li class="category-item" tabindex="0" data-category-filter="{{ item.key }}">
                     <div class="category-item-row">
                         <div class="category-item-left">
-                            <span class="category-badge category-{{ item.category|lower }}">{{ item.category }}</span>
+                            <span class="category-icon-tile category-icon-{{ item.key }}" aria-hidden="true">{{ category_icon(item.key) }}</span>
+                            <span class="category-badge category-{{ item.key }}">{{ item.category }}</span>
                             <span class="category-count">{{ item.count }} {{ 'item' if item.count == 1 else 'items' }}</span>
                         </div>
                         <div class="category-item-right profile-tabular">
@@ -124,14 +288,12 @@
                         </div>
                     </div>
                     <div class="category-bar-track">
-                        <div class="category-bar-fill category-fill-{{ item.category|lower }}" data-pct="{{ item.pct }}"></div>
+                        <div class="category-bar-fill category-fill-{{ item.key }}" data-pct="{{ item.pct }}"></div>
                     </div>
                 </li>
                 {% endfor %}
             </ul>
-            {% else %}
-            <p class="tx-empty-state">No category breakdown available yet.</p>
-            {% endif %}
+            <p class="tx-empty-state" id="categoryEmptyState" {% if categories %}hidden{% endif %}>No category breakdown available yet.</p>
         </section>
     </div>
 </section>
@@ -143,7 +305,10 @@
             <button type="button" class="spendly-modal-close" data-modal-close aria-label="Close transaction details">&times;</button>
         </div>
         <div class="spendly-modal-body">
-            <p class="tx-detail-amount profile-tabular" id="txDetailAmount"></p>
+            <div class="tx-detail-hero">
+                <span class="tx-detail-eyebrow">Amount</span>
+                <p class="tx-detail-amount profile-tabular" id="txDetailAmount"></p>
+            </div>
             <div class="tx-detail-list">
                 <div class="tx-detail-row">
                     <span class="tx-detail-label">Description</span>
@@ -164,30 +329,50 @@
 {% endblock %}
 
 {% block scripts %}
+<script type="application/json" id="spendingCardInitialData">{{ spending_card | tojson }}</script>
+<script src="{{ url_for('static', filename='js/spending_card.js') }}"></script>
 <script>
 (function () {
     "use strict";
 
     const reducedMotion = window.SpendlyMotion && window.SpendlyMotion.prefersReducedMotion();
 
+    const CATEGORY_SVGS = {
+        food: '<svg viewBox="0 0 24 24"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>',
+        transport: '<svg viewBox="0 0 24 24"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg>',
+        bills: '<svg viewBox="0 0 24 24"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M8 7h8"/><path d="M8 11h8"/><path d="M8 15h5"/></svg>',
+        health: '<svg viewBox="0 0 24 24"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>',
+        entertainment: '<svg viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="15" rx="2"/><polyline points="17 2 12 7 7 2"/></svg>',
+        shopping: '<svg viewBox="0 0 24 24"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>',
+        education: '<svg viewBox="0 0 24 24"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>',
+        travel: '<svg viewBox="0 0 24 24"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg>',
+        other: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg>'
+    };
+
+    function escapeHtml(text) {
+        const div = document.createElement("div");
+        div.textContent = text == null ? "" : String(text);
+        return div.innerHTML;
+    }
+
     /* ------------------------------------------------------------------ */
-    /* Category progress bars reveal                                      */
+    /* Category progress bars & distribution chart reveal                 */
     /* ------------------------------------------------------------------ */
 
-    const bars = document.querySelectorAll(".category-bar-fill[data-pct]");
     const breakdownSection = document.getElementById("categoryBreakdownSection");
 
-    function fillCategoryBars() {
+    function fillCategoryBars(immediate) {
+        const bars = document.querySelectorAll(".category-bar-fill[data-pct], .category-chart-segment[data-pct]");
         bars.forEach(function (bar, idx) {
             const pct = parseFloat(bar.getAttribute("data-pct"));
             if (Number.isNaN(pct)) return;
             const widthVal = Math.max(0, Math.min(100, pct)) + "%";
-            if (reducedMotion) {
+            if (reducedMotion || immediate) {
                 bar.style.width = widthVal;
             } else {
                 window.setTimeout(function () {
                     bar.style.width = widthVal;
-                }, 90 + idx * 55);
+                }, 80 + idx * 45);
             }
         });
     }
@@ -197,30 +382,41 @@
             function (entries, obs) {
                 entries.forEach(function (entry) {
                     if (!entry.isIntersecting) return;
-                    fillCategoryBars();
+                    fillCategoryBars(false);
                     obs.unobserve(entry.target);
                 });
             },
-            { threshold: 0.15 }
+            { threshold: 0.12 }
         );
         barObserver.observe(breakdownSection);
     } else {
-        fillCategoryBars();
+        fillCategoryBars(true);
     }
 
     /* ------------------------------------------------------------------ */
-    /* Transaction filtering & sorting                                    */
+    /* Transaction filtering, sorting & modal wiring                      */
     /* ------------------------------------------------------------------ */
 
     const tbody = document.getElementById("txTableBody");
+    const txTableWrap = document.getElementById("txTableWrap");
+    const txFilterBar = document.getElementById("txFilterBar");
     const visibleCountEl = document.getElementById("txVisibleCount");
     const emptyStateEl = document.getElementById("txEmptyState");
-    const filterChips = Array.from(document.querySelectorAll(".tx-filter-chip[data-filter-category]"));
-    const categoryItems = Array.from(document.querySelectorAll(".category-item[data-category-filter]"));
-    const rows = tbody ? Array.from(tbody.querySelectorAll("tr.tx-row")) : [];
 
     let activeCategory = "all";
     let activeSort = "newest";
+
+    function getRows() {
+        return tbody ? Array.from(tbody.querySelectorAll("tr.tx-row")) : [];
+    }
+
+    function getFilterChips() {
+        return Array.from(document.querySelectorAll(".tx-filter-chip[data-filter-category]"));
+    }
+
+    function getCategoryItems() {
+        return Array.from(document.querySelectorAll(".category-item[data-category-filter]"));
+    }
 
     function parseAmount(row) {
         const raw = row.getAttribute("data-amount") || "0";
@@ -231,6 +427,7 @@
     function applyFilterAndSort() {
         if (!tbody) return;
 
+        const rows = getRows();
         const sorted = rows.slice().sort(function (a, b) {
             if (activeSort === "amount-desc") {
                 return parseAmount(b) - parseAmount(a);
@@ -265,54 +462,64 @@
         }
         if (emptyStateEl) {
             emptyStateEl.hidden = visibleCount > 0;
+            if (visibleCount === 0 && rows.length > 0) {
+                emptyStateEl.textContent = "No recent transactions match this category.";
+            } else if (rows.length === 0) {
+                emptyStateEl.textContent = "No expenses recorded yet.";
+            }
         }
     }
 
     function setCategoryFilter(categoryKey) {
-        const hasChip = filterChips.some(function (chip) {
-            return chip.getAttribute("data-filter-category") === categoryKey;
-        });
+        activeCategory = categoryKey;
 
-        if (categoryKey !== "all" && !hasChip) {
-            activeCategory = categoryKey;
-        } else {
-            activeCategory = categoryKey;
-        }
-
-        filterChips.forEach(function (chip) {
+        getFilterChips().forEach(function (chip) {
             const isMatch = chip.getAttribute("data-filter-category") === activeCategory;
             chip.classList.toggle("is-active", isMatch);
             chip.setAttribute("aria-pressed", isMatch ? "true" : "false");
         });
 
-        categoryItems.forEach(function (item) {
+        getCategoryItems().forEach(function (item) {
             const isMatch = item.getAttribute("data-category-filter") === activeCategory;
             item.classList.toggle("is-active", isMatch);
         });
 
+        if (window.SpendlySpendingCard && typeof window.SpendlySpendingCard.syncActiveFilter === "function") {
+            window.SpendlySpendingCard.syncActiveFilter(activeCategory);
+        }
+
         applyFilterAndSort();
     }
 
-    filterChips.forEach(function (chip) {
-        chip.addEventListener("click", function () {
-            setCategoryFilter(chip.getAttribute("data-filter-category") || "all");
+    function bindFilterAndCategoryListeners() {
+        getFilterChips().forEach(function (chip) {
+            chip.addEventListener("click", function () {
+                setCategoryFilter(chip.getAttribute("data-filter-category") || "all");
+            });
         });
-    });
 
-    categoryItems.forEach(function (item) {
-        function toggleCategory() {
-            const cat = item.getAttribute("data-category-filter") || "all";
-            setCategoryFilter(activeCategory === cat ? "all" : cat);
-        }
-
-        item.addEventListener("click", toggleCategory);
-        item.addEventListener("keydown", function (event) {
-            if (event.key === "Enter" || event.key === " ") {
-                event.preventDefault();
-                toggleCategory();
+        getCategoryItems().forEach(function (item) {
+            function toggleCategory() {
+                const cat = item.getAttribute("data-category-filter") || "all";
+                setCategoryFilter(activeCategory === cat ? "all" : cat);
             }
+
+            item.addEventListener("click", toggleCategory);
+            item.addEventListener("keydown", function (event) {
+                if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    toggleCategory();
+                }
+            });
         });
-    });
+
+        document.querySelectorAll(".category-chart-segment[data-category-filter]").forEach(function (seg) {
+            seg.addEventListener("click", function () {
+                const cat = seg.getAttribute("data-category-filter") || "all";
+                setCategoryFilter(activeCategory === cat ? "all" : cat);
+            });
+        });
+    }
 
     /* ------------------------------------------------------------------ */
     /* Sort dropdown                                                      */
@@ -398,17 +605,284 @@
         detailController.open();
     }
 
-    rows.forEach(function (row) {
-        row.addEventListener("click", function () {
-            openRowDetails(row);
-        });
-        row.addEventListener("keydown", function (event) {
-            if (event.key === "Enter" || event.key === " ") {
-                event.preventDefault();
+    function bindRowListeners() {
+        getRows().forEach(function (row) {
+            row.addEventListener("click", function () {
                 openRowDetails(row);
+            });
+            row.addEventListener("keydown", function (event) {
+                if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    openRowDetails(row);
+                }
+            });
+        });
+    }
+
+    bindFilterAndCategoryListeners();
+    bindRowListeners();
+
+    if (window.SpendlySpendingCard && typeof window.SpendlySpendingCard.setFilterHandler === "function") {
+        window.SpendlySpendingCard.setFilterHandler(function (catKey) {
+            setCategoryFilter(activeCategory === catKey ? "all" : catKey);
+        });
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* Time-based period switching & dynamic color theme updates          */
+    /* ------------------------------------------------------------------ */
+
+    const dashboardSection = document.getElementById("profileDashboard");
+    const periodSelector = document.getElementById("periodSelector");
+    const periodPills = periodSelector ? Array.from(periodSelector.querySelectorAll(".period-pill[data-period]")) : [];
+    const customRangeBox = document.getElementById("customPeriodForm");
+    const startInput = document.getElementById("periodStartInput");
+    const endInput = document.getElementById("periodEndInput");
+    const applyCustomBtn = document.getElementById("applyCustomPeriodBtn");
+
+    let activePeriod = (dashboardSection && dashboardSection.getAttribute("data-active-period")) || "all";
+    let activeStartDate = startInput ? startInput.value : "";
+    let activeEndDate = endInput ? endInput.value : "";
+
+    const statTotalSpent = document.getElementById("statTotalSpent");
+    const statPeriodCaption = document.getElementById("statPeriodCaption");
+    const statExpenseCount = document.getElementById("statExpenseCount");
+    const statTopCategory = document.getElementById("statTopCategory");
+    const statTopShare = document.getElementById("statTopShare");
+    const dominantThemeText = document.getElementById("dominantThemeText");
+    const categoryCountMeta = document.getElementById("categoryCountMeta");
+    const categoryChartWrap = document.getElementById("categoryChartWrap");
+    const categoryChartBar = document.getElementById("categoryChartBar");
+    const categoryList = document.getElementById("categoryList");
+    const categoryEmptyState = document.getElementById("categoryEmptyState");
+
+    function renderOverview(data) {
+        if (!data) return;
+
+        if (window.SpendlyMotion && typeof window.SpendlyMotion.setDominantCategory === "function") {
+            window.SpendlyMotion.setDominantCategory(data.dominant_category_key || "default");
+        } else {
+            document.body.setAttribute("data-dominant-category", data.dominant_category_key || "default");
+        }
+
+        if (window.SpendlySpendingCard && typeof window.SpendlySpendingCard.update === "function") {
+            window.SpendlySpendingCard.update(data.spending_card || data, true);
+        }
+
+        if (dominantThemeText) {
+            if (data.dominant_category_name) {
+                dominantThemeText.textContent = "Theme: " + data.dominant_category_name + " · " + data.dominant_category_share + "%";
+            } else {
+                dominantThemeText.textContent = "Personal Ledger · INR";
             }
+        }
+
+        const summary = data.summary || {};
+        if (statTotalSpent) {
+            if (window.SpendlyMotion && typeof window.SpendlyMotion.animateTextValue === "function") {
+                window.SpendlyMotion.animateTextValue(statTotalSpent, summary.formatted_total_spent || "₹0.00");
+            } else {
+                statTotalSpent.textContent = summary.formatted_total_spent || "₹0.00";
+            }
+        }
+        if (statPeriodCaption) {
+            statPeriodCaption.textContent = (data.period_label || "All time") + " expenses";
+        }
+        if (statExpenseCount) {
+            if (window.SpendlyMotion && typeof window.SpendlyMotion.animateTextValue === "function") {
+                window.SpendlyMotion.animateTextValue(statExpenseCount, String(summary.expense_count || 0));
+            } else {
+                statExpenseCount.textContent = String(summary.expense_count || 0);
+            }
+        }
+        if (statTopCategory) {
+            statTopCategory.textContent = summary.top_category_name || "No expenses yet";
+        }
+        if (statTopShare) {
+            statTopShare.textContent = data.dominant_category_name
+                ? data.dominant_category_share + "% of spending"
+                : "Highest spend share";
+        }
+
+        const categories = Array.isArray(data.categories) ? data.categories : [];
+        if (categoryCountMeta) {
+            categoryCountMeta.textContent = categories.length + " categories";
+        }
+        if (categoryChartBar && categoryList && categoryChartWrap && categoryEmptyState) {
+            if (categories.length === 0) {
+                categoryChartWrap.hidden = true;
+                categoryList.hidden = true;
+                categoryEmptyState.hidden = false;
+                categoryChartBar.innerHTML = "";
+                categoryList.innerHTML = "";
+            } else {
+                categoryChartWrap.hidden = false;
+                categoryList.hidden = false;
+                categoryEmptyState.hidden = true;
+
+                categoryChartBar.innerHTML = categories.map(function (item) {
+                    const key = escapeHtml(item.key || "other");
+                    const catName = escapeHtml(item.category);
+                    return '<div class="category-chart-segment category-fill-' + key + '" data-pct="' + Number(item.pct || 0) + '" data-category-filter="' + key + '" title="' + catName + ": " + Number(item.pct || 0) + '%"></div>';
+                }).join("");
+
+                categoryList.innerHTML = categories.map(function (item) {
+                    const key = escapeHtml(item.key || "other");
+                    const catName = escapeHtml(item.category);
+                    const iconSvg = CATEGORY_SVGS[item.key] || CATEGORY_SVGS.other;
+                    const countLabel = Number(item.count) === 1 ? "1 item" : Number(item.count) + " items";
+                    return (
+                        '<li class="category-item" tabindex="0" data-category-filter="' + key + '">' +
+                            '<div class="category-item-row">' +
+                                '<div class="category-item-left">' +
+                                    '<span class="category-icon-tile category-icon-' + key + '" aria-hidden="true">' + iconSvg + "</span>" +
+                                    '<span class="category-badge category-' + key + '">' + catName + "</span>" +
+                                    '<span class="category-count">' + escapeHtml(countLabel) + "</span>" +
+                                "</div>" +
+                                '<div class="category-item-right profile-tabular">' +
+                                    '<span class="category-amount">' + escapeHtml(item.formatted_total) + "</span>" +
+                                    '<span class="category-pct">' + Number(item.pct || 0) + "%</span>" +
+                                "</div>" +
+                            "</div>" +
+                            '<div class="category-bar-track">' +
+                                '<div class="category-bar-fill category-fill-' + key + '" data-pct="' + Number(item.pct || 0) + '"></div>' +
+                            "</div>" +
+                        "</li>"
+                    );
+                }).join("");
+
+                window.requestAnimationFrame(function () {
+                    fillCategoryBars(false);
+                });
+            }
+        }
+
+        const transactions = Array.isArray(data.transactions) ? data.transactions : [];
+        activeCategory = "all";
+
+        if (txFilterBar && txTableWrap && tbody) {
+            if (transactions.length === 0) {
+                txFilterBar.hidden = true;
+                txTableWrap.hidden = true;
+                tbody.innerHTML = "";
+            } else {
+                txFilterBar.hidden = false;
+                txTableWrap.hidden = false;
+
+                const seen = {};
+                const chipsHtml = ['<button type="button" class="tx-filter-chip is-active" data-filter-category="all">All</button>'];
+                transactions.forEach(function (tx) {
+                    const key = tx.category_key || "other";
+                    if (!seen[key]) {
+                        seen[key] = true;
+                        chipsHtml.push(
+                            '<button type="button" class="tx-filter-chip" data-filter-category="' + escapeHtml(key) + '">' + escapeHtml(tx.category) + "</button>"
+                        );
+                    }
+                });
+                txFilterBar.innerHTML = chipsHtml.join("");
+
+                tbody.innerHTML = transactions.map(function (tx, index) {
+                    const key = escapeHtml(tx.category_key || "other");
+                    return (
+                        '<tr class="tx-row" tabindex="0" data-index="' + index + '" data-date="' + escapeHtml(tx.date) + '" data-description="' + escapeHtml(tx.description) + '" data-category="' + escapeHtml(tx.category) + '" data-category-key="' + key + '" data-amount="' + escapeHtml(tx.formatted_amount) + '">' +
+                            '<td class="profile-td-date">' + escapeHtml(tx.date) + "</td>" +
+                            '<td class="profile-td-desc"><span class="tx-desc-wrap"><span class="tx-cat-dot category-dot-' + key + '" aria-hidden="true"></span><span>' + escapeHtml(tx.description) + "</span></span></td>" +
+                            '<td><span class="category-badge category-' + key + '">' + escapeHtml(tx.category) + "</span></td>" +
+                            '<td class="profile-td-amount is-right profile-tabular">' + escapeHtml(tx.formatted_amount) + "</td>" +
+                        "</tr>"
+                    );
+                }).join("");
+            }
+        }
+
+        bindFilterAndCategoryListeners();
+        bindRowListeners();
+        applyFilterAndSort();
+
+        if (window.SpendlySpendingCard && typeof window.SpendlySpendingCard.syncActiveFilter === "function") {
+            window.SpendlySpendingCard.syncActiveFilter(activeCategory);
+        }
+    }
+
+    function loadPeriodOverview(period, startDate, endDate) {
+        activePeriod = period || "all";
+        activeStartDate = startDate || "";
+        activeEndDate = endDate || "";
+
+        if (dashboardSection) {
+            dashboardSection.setAttribute("data-active-period", activePeriod);
+        }
+
+        const params = new URLSearchParams();
+        params.set("period", activePeriod);
+        if (activePeriod === "custom") {
+            if (activeStartDate) params.set("start_date", activeStartDate);
+            if (activeEndDate) params.set("end_date", activeEndDate);
+        }
+
+        return fetch("/api/profile/overview?" + params.toString(), {
+            headers: { "Accept": "application/json" }
+        })
+            .then(function (resp) {
+                if (!resp.ok) throw new Error("Failed to load period overview");
+                return resp.json();
+            })
+            .then(function (data) {
+                renderOverview(data);
+            })
+            .catch(function () {
+                /* Preserve current view cleanly on transient errors */
+            });
+    }
+
+    window.SpendlyDashboard = {
+        refreshOverview: function () {
+            return loadPeriodOverview(activePeriod, activeStartDate, activeEndDate);
+        }
+    };
+
+    document.addEventListener("spendly:expenses-changed", function () {
+        loadPeriodOverview(activePeriod, activeStartDate, activeEndDate);
+    });
+
+    window.addEventListener("pageshow", function (event) {
+        if (event.persisted) {
+            loadPeriodOverview(activePeriod, activeStartDate, activeEndDate);
+        }
+    });
+
+    periodPills.forEach(function (pill) {
+        pill.addEventListener("click", function () {
+            const period = pill.getAttribute("data-period") || "all";
+            periodPills.forEach(function (btn) {
+                const active = btn === pill;
+                btn.classList.toggle("is-active", active);
+                btn.setAttribute("aria-pressed", active ? "true" : "false");
+            });
+
+            if (customRangeBox) {
+                customRangeBox.hidden = period !== "custom";
+            }
+
+            if (period === "custom") {
+                if (startInput && endInput && (startInput.value || endInput.value)) {
+                    loadPeriodOverview("custom", startInput.value, endInput.value);
+                }
+                return;
+            }
+
+            loadPeriodOverview(period);
         });
     });
+
+    if (applyCustomBtn) {
+        applyCustomBtn.addEventListener("click", function () {
+            const startVal = startInput ? startInput.value : "";
+            const endVal = endInput ? endInput.value : "";
+            loadPeriodOverview("custom", startVal, endVal);
+        });
+    }
 })();
 </script>
 {% endblock %}

@@ -6,7 +6,7 @@
     <title>{% block title %}Spendly{% endblock %}</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <script>
         if (!window.matchMedia || !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
             document.documentElement.classList.add('js-motion');
@@ -15,25 +15,40 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
     {% block head %}{% endblock %}
 </head>
-<body>
+<body data-dominant-category="{{ dominant_category_key | default('default') }}">
 
-    <nav class="navbar">
-        <div class="nav-inner">
-            <a href="{{ url_for('landing') }}" class="nav-brand">
-                <span class="brand-icon">◈</span>
-                <span class="brand-name">Spendly</span>
-            </a>
-            <div class="nav-links">
-                {% if "user_id" in session %}
-                <a href="{{ url_for('profile') }}" class="nav-user">{{ session.get('user_name', 'Account') }}</a>
-                <a href="{{ url_for('logout') }}" class="nav-logout">Log out</a>
-                {% else %}
-                <a href="{{ url_for('login') }}">Sign in</a>
-                <a href="{{ url_for('register') }}" class="nav-cta">Get started</a>
-                {% endif %}
+    <div class="ambient-backdrop" aria-hidden="true"></div>
+
+    <header class="nav-shell">
+        <nav class="navbar glass-elevated" aria-label="Primary navigation">
+            <div class="nav-inner">
+                <a href="{{ url_for('landing') }}" class="nav-brand">
+                    <span class="brand-mark" aria-hidden="true">
+                        <span class="brand-icon">◈</span>
+                    </span>
+                    <span class="brand-name">Spendly</span>
+                </a>
+                <div class="nav-links">
+                    {% if "user_id" in session %}
+                    <a href="{{ url_for('profile') }}"
+                       class="nav-link nav-user{% if request.endpoint == 'profile' %} is-active{% endif %}"
+                       {% if request.endpoint == 'profile' %}aria-current="page"{% endif %}>
+                        <span class="nav-user-dot" aria-hidden="true"></span>
+                        <span>{{ session.get('user_name', 'Account') }}</span>
+                    </a>
+                    <a href="{{ url_for('logout') }}" class="nav-logout">Log out</a>
+                    {% else %}
+                    <a href="{{ url_for('login') }}"
+                       class="nav-link{% if request.endpoint == 'login' %} is-active{% endif %}"
+                       {% if request.endpoint == 'login' %}aria-current="page"{% endif %}>Sign in</a>
+                    <a href="{{ url_for('register') }}"
+                       class="nav-cta{% if request.endpoint == 'register' %} is-active{% endif %}"
+                       {% if request.endpoint == 'register' %}aria-current="page"{% endif %}>Get started</a>
+                    {% endif %}
+                </div>
             </div>
-        </div>
-    </nav>
+        </nav>
+    </header>
 
     <main class="main-content">
         {% block content %}{% endblock %}
@@ -41,12 +56,16 @@
 
     <footer class="footer">
         <div class="footer-inner">
-            <span class="brand-icon">◈</span>
-            <span class="footer-name">Spendly</span>
+            <div class="footer-brand">
+                <span class="brand-icon" aria-hidden="true">◈</span>
+                <span class="footer-name">Spendly</span>
+            </div>
             <p class="footer-copy">Track every rupee. Own your finances.</p>
-            <a href="/terms">Terms and Conditions</a>
-            <a href="/privacy">Privacy Policy</a>
-
+            <div class="footer-links">
+                <a href="/terms">Terms and Conditions</a>
+                <span class="footer-sep" aria-hidden="true">·</span>
+                <a href="/privacy">Privacy Policy</a>
+            </div>
         </div>
     </footer>
 
