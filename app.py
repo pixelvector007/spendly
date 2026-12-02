@@ -1,6 +1,7 @@
 import calendar
 from datetime import date, datetime, timedelta
 from functools import wraps
+import math
 import os
 import re
 import sqlite3
@@ -12,15 +13,21 @@ from werkzeug.security import check_password_hash, generate_password_hash
 
 from database.db import (
     BASE_DIR,
+    create_expense as db_create_expense,
     create_user,
+    delete_expense as db_delete_expense,
     get_db,
+    get_expense_by_id as db_get_expense_by_id,
     get_recent_expenses_by_user,
     get_user_by_email,
     get_user_by_id,
     get_user_category_breakdown,
     get_user_expense_summary,
+    get_user_largest_expense,
+    get_user_spending_timeline,
     init_db,
     seed_db,
+    update_expense as db_update_expense,
     update_user_profile,
     update_user_profile_picture,
 )
@@ -533,6 +540,147 @@ def _build_spending_card_data(categories, total_spent, period="all", period_labe
     }
 
 
+def _format_spending_timeline(rows):
+    """Build chronological daily spending points for interactive dashboard charts."""
+    points = []
+    for row in rows:
+        amount = float(row["total"])
+        iso_date = row["date"]
+        try:
+            short_label = datetime.strptime(iso_date, "%Y-%m-%d").strftime("%b %d")
+        except (TypeError, ValueError):
+            short_label = str(iso_date)
+        points.append(
+            {
+                "date": iso_date,
+                "label": short_label,
+                "formatted_date": _format_display_date(iso_date),
+                "total": round(amount, 2),
+                "formatted_total": _format_inr(amount),
+                "count": int(row["count"]),
+            }
+        )
+    return points
+
+
+def _build_spending_insights(
+    user_id,
+    *,
+    period,
+    start_date,
+    end_date,
+    total_spent,
+    expense_count,
+    categories,
+    timeline,
+    largest_row,
+):
+    """Build concise, period-aware spending insights for the dashboard."""
+    insights = []
+
+    if expense_count <= 0 or total_spent <= 0:
+        return insights
+
+    # 1. Daily pace insight across the active date span
+    today_date = date.today()
+    start_d = _parse_iso_date(start_date) if start_date else None
+    end_d = _parse_iso_date(end_date) if end_date else None
+    if not start_d and timeline:
+        start_d = _parse_iso_date(timeline[0].get("date"))
+    if not end_d and timeline:
+        end_d = _parse_iso_date(timeline[-1].get("date"))
+
+    if start_d and end_d:
+        effective_end = min(end_d, today_date) if start_d <= today_date else end_d
+        span_days = max(1, (effective_end - start_d).days + 1)
+    else:
+        span_days = max(1, len(timeline))
+
+    daily_avg = total_spent / span_days
+    active_days = len(timeline)
+    insights.append(
+        {
+            "id": "daily_pace",
+            "label": "Daily pace",
+            "value": f"{_format_inr(daily_avg)} / day",
+            "detail": f"Across {span_days} day{'s' if span_days != 1 else ''} · {active_days} active",
+            "tone": "neutral",
+            "action": "focus_trend",
+        }
+    )
+
+    # 2. Largest single expense in the selected period
+    if largest_row is not None:
+        largest_amount = float(largest_row["amount"])
+        largest_desc = (largest_row["description"] or "").strip() or largest_row["category"]
+        insights.append(
+            {
+                "id": "largest_expense",
+                "label": "Largest expense",
+                "value": _format_inr(largest_amount),
+                "detail": f"{largest_desc} · {_format_display_date(largest_row['date'])}",
+                "tone": "accent",
+                "action": "filter_day",
+                "iso_date": largest_row["date"],
+                "category": largest_row["category"],
+                "category_key": _normalize_category_key(largest_row["category"]),
+                "expense_id": largest_row["id"],
+            }
+        )
+
+    # 3. Period comparison (this-month vs last-month) or top category concentration
+    if period == "this-month":
+        _, prev_start, prev_end, _ = _resolve_period_range("last-month")
+        prev_summary = get_user_expense_summary(user_id, start_date=prev_start, end_date=prev_end)
+        prev_total = float(prev_summary["total_spent"])
+        if prev_total > 0:
+            delta_pct = round(((total_spent - prev_total) / prev_total) * 100, 1)
+            sign = "+" if delta_pct > 0 else ""
+            tone = "warn" if delta_pct > 10 else ("good" if delta_pct < -5 else "neutral")
+            insights.append(
+                {
+                    "id": "period_delta",
+                    "label": "Vs last month",
+                    "value": f"{sign}{delta_pct}%",
+                    "detail": f"Compared to {_format_inr(prev_total)} last month",
+                    "tone": tone,
+                    "action": "switch_period",
+                    "target_period": "last-month",
+                }
+            )
+            return insights
+
+    if len(categories) >= 2:
+        top2_pct = round(categories[0]["pct"] + categories[1]["pct"], 1)
+        insights.append(
+            {
+                "id": "top_concentration",
+                "label": "Top 2 share",
+                "value": f"{top2_pct}%",
+                "detail": f"{categories[0]['category']} + {categories[1]['category']}",
+                "tone": "neutral",
+                "action": "filter_category",
+                "category": categories[0]["category"],
+                "category_key": categories[0]["key"],
+            }
+        )
+    elif len(categories) == 1:
+        insights.append(
+            {
+                "id": "top_concentration",
+                "label": "Focus category",
+                "value": f"{categories[0]['pct']}%",
+                "detail": f"All tracked spending in {categories[0]['category']}",
+                "tone": "neutral",
+                "action": "filter_category",
+                "category": categories[0]["category"],
+                "category_key": categories[0]["key"],
+            }
+        )
+
+    return insights
+
+
 def _build_profile_data(
     user_id,
     start_date=None,
@@ -542,10 +690,14 @@ def _build_profile_data(
     sort="newest",
     period="all",
     period_label="All time",
+    search=None,
+    exact_date=None,
 ):
-    """Build summary metrics, dominant theme, spending card data, category breakdown, and recent rows from SQLite."""
+    """Build summary metrics, dominant theme, spending card data, category breakdown, timeline, insights, and recent rows from SQLite."""
     summary = get_user_expense_summary(user_id, start_date=start_date, end_date=end_date)
     category_rows = get_user_category_breakdown(user_id, start_date=start_date, end_date=end_date)
+    timeline_rows = get_user_spending_timeline(user_id, start_date=start_date, end_date=end_date)
+    largest_row = get_user_largest_expense(user_id, start_date=start_date, end_date=end_date)
     recent_rows = get_recent_expenses_by_user(
         user_id,
         limit=limit,
@@ -553,10 +705,24 @@ def _build_profile_data(
         sort=sort,
         start_date=start_date,
         end_date=end_date,
+        search=search,
+        exact_date=exact_date,
     )
 
     categories, total_category_spent = _format_category_breakdown(category_rows)
     recent_expenses = [_format_transaction_row(row) for row in recent_rows]
+    timeline = _format_spending_timeline(timeline_rows)
+    insights = _build_spending_insights(
+        user_id,
+        period=period,
+        start_date=start_date,
+        end_date=end_date,
+        total_spent=float(summary["total_spent"]),
+        expense_count=summary["expense_count"],
+        categories=categories,
+        timeline=timeline,
+        largest_row=largest_row,
+    )
 
     dominant_name = summary["top_category_name"]
     dominant_key = _normalize_category_key(dominant_name)
@@ -585,6 +751,8 @@ def _build_profile_data(
         "dominant_category_key": dominant_key,
         "dominant_category_share": dominant_share,
         "categories": categories,
+        "timeline": timeline,
+        "insights": insights,
         "recent_expenses": recent_expenses,
         "spending_card": spending_card,
     }
@@ -725,8 +893,11 @@ def profile():
         selected_start_date=start_date or "",
         selected_end_date=end_date or "",
         categories=profile_data["categories"],
+        spending_timeline=profile_data["timeline"],
+        spending_insights=profile_data["insights"],
         recent_expenses=profile_data["recent_expenses"],
         spending_card=profile_data["spending_card"],
+        default_expense_date=date.today().isoformat(),
     )
 
 
@@ -877,6 +1048,9 @@ def profile_transactions():
     limit = max(1, min(limit if limit is not None else 5, 100))
     category = request.args.get("category", default="", type=str).strip() or None
     sort = request.args.get("sort", default="newest", type=str).strip().lower()
+    search = request.args.get("q", default="", type=str).strip() or None
+    exact_date_obj = _parse_iso_date(request.args.get("date"))
+    exact_date = exact_date_obj.isoformat() if exact_date_obj else None
     _, start_date, end_date, _ = _resolve_period_range(
         request.args.get("period", "all"),
         request.args.get("start_date"),
@@ -890,6 +1064,8 @@ def profile_transactions():
         sort=sort,
         start_date=start_date,
         end_date=end_date,
+        search=search,
+        exact_date=exact_date,
     )
     transactions = []
     for row in rows:
@@ -995,6 +1171,9 @@ def profile_overview():
     limit = request.args.get("limit", default=5, type=int)
     limit = max(1, min(limit if limit is not None else 5, 100))
     sort = request.args.get("sort", default="newest", type=str).strip().lower()
+    search = request.args.get("q", default="", type=str).strip() or None
+    exact_date_obj = _parse_iso_date(request.args.get("date"))
+    exact_date = exact_date_obj.isoformat() if exact_date_obj else None
 
     data = _build_profile_data(
         user["id"],
@@ -1004,6 +1183,8 @@ def profile_overview():
         sort=sort,
         period=period,
         period_label=period_label,
+        search=search,
+        exact_date=exact_date,
     )
 
     return jsonify(
@@ -1012,6 +1193,7 @@ def profile_overview():
             "period_label": period_label,
             "start_date": start_date,
             "end_date": end_date,
+            "exact_date": exact_date,
             "dominant_category_name": data["dominant_category_name"],
             "dominant_category_key": data["dominant_category_key"],
             "dominant_category_share": data["dominant_category_share"],
@@ -1024,8 +1206,117 @@ def profile_overview():
                 "formatted_top_category_amount": data["formatted_top_category_amount"],
             },
             "categories": data["categories"],
+            "timeline": data["timeline"],
+            "insights": data["insights"],
             "transactions": data["recent_expenses"],
             "spending_card": data["spending_card"],
+        }
+    )
+
+
+# ------------------------------------------------------------------ #
+# Interactive Expense CRUD JSON API Routes                            #
+# ------------------------------------------------------------------ #
+
+MAX_EXPENSE_AMOUNT = 100_000_000.0
+MAX_EXPENSE_CATEGORY_LENGTH = 40
+MAX_EXPENSE_DESCRIPTION_LENGTH = 160
+
+
+def _validate_expense_payload(payload):
+    """Validate and normalize expense creation/update payload, or raise ValueError."""
+    raw_amount = payload.get("amount")
+    try:
+        amount = float(raw_amount)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("Please enter a valid expense amount.") from exc
+
+    if not math.isfinite(amount) or amount <= 0:
+        raise ValueError("Amount must be greater than ₹0.")
+    if amount > MAX_EXPENSE_AMOUNT:
+        raise ValueError("Amount is too large.")
+
+    category = str(payload.get("category", "")).strip()
+    if not category:
+        raise ValueError("Please select a category.")
+    if len(category) > MAX_EXPENSE_CATEGORY_LENGTH:
+        raise ValueError(f"Category must be {MAX_EXPENSE_CATEGORY_LENGTH} characters or fewer.")
+
+    iso_date_obj = _parse_iso_date(str(payload.get("date", "")))
+    if iso_date_obj is None:
+        raise ValueError("Please choose a valid date.")
+
+    description = str(payload.get("description", "")).strip()
+    if not description:
+        description = category
+    if len(description) > MAX_EXPENSE_DESCRIPTION_LENGTH:
+        raise ValueError(f"Description must be {MAX_EXPENSE_DESCRIPTION_LENGTH} characters or fewer.")
+
+    return round(amount, 2), category, iso_date_obj.isoformat(), description
+
+
+@app.route("/api/expenses", methods=["POST"])
+@login_required
+def api_create_expense():
+    """Create a new expense for the authenticated user."""
+    user = _get_authenticated_user()
+    if user is None:
+        return redirect(url_for("login"))
+
+    payload = request.get_json(silent=True) if request.is_json else request.form
+    payload = payload or {}
+    try:
+        amount, category, iso_date, description = _validate_expense_payload(payload)
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+
+    row = db_create_expense(user["id"], amount, category, iso_date, description)
+    return jsonify(
+        {
+            "message": "Expense added.",
+            "expense": _format_transaction_row(row),
+        }
+    ), 201
+
+
+@app.route("/api/expenses/<int:expense_id>", methods=["PUT", "PATCH", "DELETE"])
+@login_required
+def api_manage_expense(expense_id):
+    """Update or delete an existing expense owned by the authenticated user."""
+    user = _get_authenticated_user()
+    if user is None:
+        return redirect(url_for("login"))
+
+    existing = db_get_expense_by_id(expense_id, user["id"])
+    if existing is None:
+        return jsonify({"error": "Expense not found."}), 404
+
+    if request.method == "DELETE":
+        deleted_snapshot = _format_transaction_row(existing)
+        db_delete_expense(expense_id, user["id"])
+        return jsonify(
+            {
+                "message": "Expense deleted.",
+                "deleted_id": expense_id,
+                "deleted_expense": deleted_snapshot,
+            }
+        )
+
+    payload = request.get_json(silent=True) if request.is_json else request.form
+    payload = payload or {}
+    try:
+        amount, category, iso_date, description = _validate_expense_payload(payload)
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+
+    updated = db_update_expense(expense_id, user["id"], amount, category, iso_date, description)
+    if updated is None:
+        return jsonify({"error": "Expense not found."}), 404
+
+    return jsonify(
+        {
+            "message": "Expense updated.",
+            "expense": _format_transaction_row(updated),
         }
     )
 

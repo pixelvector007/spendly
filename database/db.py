@@ -202,7 +202,15 @@ EXPENSE_SORT_CLAUSES = {
 }
 
 
-def _build_expense_filters(user_id, category=None, start_date=None, end_date=None, exclude_income=False):
+def _build_expense_filters(
+    user_id,
+    category=None,
+    start_date=None,
+    end_date=None,
+    exclude_income=False,
+    search=None,
+    exact_date=None,
+):
     """Build a parameterized SQL WHERE clause and parameter list for expenses."""
     clauses = ["user_id = ?"]
     params = [user_id]
@@ -224,11 +232,33 @@ def _build_expense_filters(user_id, category=None, start_date=None, end_date=Non
         clauses.append("date <= ?")
         params.append(end_date)
 
+    if exact_date:
+        clauses.append("date = ?")
+        params.append(exact_date)
+
+    clean_search = (search or "").strip().lower()
+    if clean_search:
+        escaped = clean_search.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        like_pattern = f"%{escaped}%"
+        clauses.append(
+            "(LOWER(COALESCE(description, '')) LIKE ? ESCAPE '\\' OR LOWER(category) LIKE ? ESCAPE '\\')"
+        )
+        params.extend([like_pattern, like_pattern])
+
     return " AND ".join(clauses), params
 
 
-def get_recent_expenses_by_user(user_id, limit=5, category=None, sort="newest", start_date=None, end_date=None):
-    """Return recent expense rows for a user with optional category, date-range, and sort filters."""
+def get_recent_expenses_by_user(
+    user_id,
+    limit=5,
+    category=None,
+    sort="newest",
+    start_date=None,
+    end_date=None,
+    search=None,
+    exact_date=None,
+):
+    """Return recent expense rows for a user with optional category, date-range, search, exact date, and sort filters."""
     safe_limit = max(1, min(int(limit), 100))
     order_by = EXPENSE_SORT_CLAUSES.get((sort or "newest").strip().lower(), EXPENSE_SORT_CLAUSES["newest"])
     where_sql, params = _build_expense_filters(
@@ -237,6 +267,8 @@ def get_recent_expenses_by_user(user_id, limit=5, category=None, sort="newest", 
         start_date=start_date,
         end_date=end_date,
         exclude_income=False,
+        search=search,
+        exact_date=exact_date,
     )
 
     conn = get_db()
@@ -318,5 +350,142 @@ def get_user_category_breakdown(user_id, start_date=None, end_date=None):
             """,
             params,
         ).fetchall()
+    finally:
+        conn.close()
+
+
+def get_user_spending_timeline(user_id, start_date=None, end_date=None, limit=60):
+    """Return chronological daily spending aggregates for a user, excluding income."""
+    safe_limit = max(1, min(int(limit), 180))
+    where_sql, params = _build_expense_filters(
+        user_id,
+        start_date=start_date,
+        end_date=end_date,
+        exclude_income=True,
+    )
+
+    conn = get_db()
+    try:
+        rows = conn.execute(
+            f"""
+            SELECT date, COUNT(*) AS count, COALESCE(SUM(amount), 0.0) AS total
+            FROM expenses
+            WHERE {where_sql}
+            GROUP BY date
+            ORDER BY date DESC
+            LIMIT ?
+            """,
+            (*params, safe_limit),
+        ).fetchall()
+        return list(reversed(rows))
+    finally:
+        conn.close()
+
+
+def get_user_largest_expense(user_id, start_date=None, end_date=None):
+    """Return the highest single non-income expense row for a user within optional date bounds."""
+    where_sql, params = _build_expense_filters(
+        user_id,
+        start_date=start_date,
+        end_date=end_date,
+        exclude_income=True,
+    )
+    conn = get_db()
+    try:
+        return conn.execute(
+            f"""
+            SELECT id, amount, category, date, description
+            FROM expenses
+            WHERE {where_sql}
+            ORDER BY amount DESC, id DESC
+            LIMIT 1
+            """,
+            params,
+        ).fetchone()
+    finally:
+        conn.close()
+
+
+def get_expense_by_id(expense_id, user_id):
+    """Return a single expense row owned by user_id, or None."""
+    conn = get_db()
+    try:
+        return conn.execute(
+            """
+            SELECT id, user_id, amount, category, date, description, created_at
+            FROM expenses
+            WHERE id = ? AND user_id = ?
+            """,
+            (expense_id, user_id),
+        ).fetchone()
+    finally:
+        conn.close()
+
+
+def create_expense(user_id, amount, category, iso_date, description):
+    """Insert a new expense record for user_id and return the created row."""
+    conn = get_db()
+    try:
+        cursor = conn.execute(
+            """
+            INSERT INTO expenses (user_id, amount, category, date, description)
+            VALUES (?, ?, ?, ?, ?)
+            """,
+            (user_id, float(amount), category.strip(), iso_date, (description or "").strip()),
+        )
+        conn.commit()
+        expense_id = cursor.lastrowid
+        return conn.execute(
+            """
+            SELECT id, user_id, amount, category, date, description, created_at
+            FROM expenses
+            WHERE id = ? AND user_id = ?
+            """,
+            (expense_id, user_id),
+        ).fetchone()
+    finally:
+        conn.close()
+
+
+def update_expense(expense_id, user_id, amount, category, iso_date, description):
+    """Update an existing expense owned by user_id and return the updated row, or None."""
+    conn = get_db()
+    try:
+        cursor = conn.execute(
+            """
+            UPDATE expenses
+            SET amount = ?, category = ?, date = ?, description = ?
+            WHERE id = ? AND user_id = ?
+            """,
+            (float(amount), category.strip(), iso_date, (description or "").strip(), expense_id, user_id),
+        )
+        conn.commit()
+        if cursor.rowcount == 0:
+            return None
+        return conn.execute(
+            """
+            SELECT id, user_id, amount, category, date, description, created_at
+            FROM expenses
+            WHERE id = ? AND user_id = ?
+            """,
+            (expense_id, user_id),
+        ).fetchone()
+    finally:
+        conn.close()
+
+
+def delete_expense(expense_id, user_id):
+    """Delete an expense owned by user_id and return True if deleted."""
+    conn = get_db()
+    try:
+        cursor = conn.execute(
+            """
+            DELETE FROM expenses
+            WHERE id = ? AND user_id = ?
+            """,
+            (expense_id, user_id),
+        )
+        conn.commit()
+        return cursor.rowcount > 0
     finally:
         conn.close()

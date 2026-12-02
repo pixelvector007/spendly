@@ -31,12 +31,13 @@
 {% block content %}
 <section class="profile-section" id="profileDashboard" data-active-period="{{ selected_period }}">
     <div class="profile-container">
-        <header class="profile-header-card glass-tinted" id="profileHeaderSection" data-reveal>
+        <header class="profile-header-card glass-tinted" id="profileHeaderSection" data-reveal="scale">
             <div class="profile-identity">
                 <button type="button"
                         class="profile-avatar-btn"
                         id="profileAvatarTrigger"
-                        aria-label="Edit profile picture">
+                        aria-label="Edit profile picture"
+                        title="Update profile photo">
                     <span class="profile-avatar" id="profileHeaderAvatar">
                         <img src="{{ avatar_url or '' }}"
                              alt="{{ user['name'] }}"
@@ -69,18 +70,24 @@
                         {% endif %}
                     </span>
                 </div>
-                <button type="button" class="profile-edit-btn glass-subtle" id="openEditProfileBtn">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
-                    <span>Edit Profile</span>
-                </button>
+                <div class="profile-header-buttons">
+                    <button type="button" class="profile-edit-btn glass-subtle" id="openEditProfileBtn">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                        <span>Edit Profile</span>
+                    </button>
+                    <button type="button" class="btn-primary profile-add-expense-btn" id="openAddExpenseBtn">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+                        <span>Add Expense</span>
+                    </button>
+                </div>
             </div>
         </header>
 
         <div class="profile-status-toast glass-elevated" id="profileStatusToast" role="status" aria-live="polite" hidden></div>
 
-        <section class="profile-info-panel glass-regular reveal-delay-1" id="profileAccountSection" data-reveal aria-label="Personal and account information">
+        <section class="profile-info-panel glass-regular" id="profileAccountSection" data-reveal="perspective" aria-label="Personal and account information">
             <div class="profile-info-grid">
-                <div class="profile-info-group">
+                <div class="profile-info-group" data-reveal="left">
                     <h2 class="profile-info-heading">Personal Information</h2>
                     <dl class="profile-info-list">
                         <div class="profile-info-row">
@@ -98,7 +105,7 @@
                     </dl>
                 </div>
 
-                <div class="profile-info-group">
+                <div class="profile-info-group" data-reveal="right">
                     <h2 class="profile-info-heading">Account Information</h2>
                     <dl class="profile-info-list">
                         <div class="profile-info-row">
@@ -120,6 +127,7 @@
 
         <div class="period-toolbar" data-reveal>
             <div class="period-segmented glass-subtle" role="group" aria-label="Filter spending by time period" id="periodSelector">
+                <span class="period-active-pill" id="periodActivePill" aria-hidden="true"></span>
                 <button type="button" class="period-pill{% if selected_period == 'all' %} is-active{% endif %}" data-period="all" aria-pressed="{{ 'true' if selected_period == 'all' else 'false' }}">All time</button>
                 <button type="button" class="period-pill{% if selected_period == 'this-week' %} is-active{% endif %}" data-period="this-week" aria-pressed="{{ 'true' if selected_period == 'this-week' else 'false' }}">This week</button>
                 <button type="button" class="period-pill{% if selected_period == 'this-month' %} is-active{% endif %}" data-period="this-month" aria-pressed="{{ 'true' if selected_period == 'this-month' else 'false' }}">This month</button>
@@ -127,7 +135,7 @@
                 <button type="button" class="period-pill{% if selected_period == 'custom' %} is-active{% endif %}" data-period="custom" aria-pressed="{{ 'true' if selected_period == 'custom' else 'false' }}">Custom</button>
             </div>
 
-            <div class="period-custom-range glass-subtle" id="customPeriodForm" {% if selected_period != 'custom' %}hidden{% endif %}>
+            <div class="period-custom-range glass-subtle{% if selected_period == 'custom' %} is-open{% endif %}" id="customPeriodForm" {% if selected_period != 'custom' %}hidden{% endif %}>
                 <input type="date" id="periodStartInput" class="period-date-input" aria-label="Start date" value="{{ selected_start_date }}">
                 <span class="period-date-sep" aria-hidden="true">to</span>
                 <input type="date" id="periodEndInput" class="period-date-input" aria-label="End date" value="{{ selected_end_date }}">
@@ -135,7 +143,7 @@
             </div>
         </div>
 
-        <section class="spending-card-showcase reveal-delay-1" id="spendingCardSection" data-reveal aria-labelledby="spendingCardHeading">
+        <section class="spending-card-showcase" id="spendingCardSection" data-reveal="mask" data-scroll-scrub aria-labelledby="spendingCardHeading">
             <h2 id="spendingCardHeading" class="sr-only">Dynamic Spending Visual</h2>
             <div class="spending-card-stage"
                  id="spendingCardStage"
@@ -160,7 +168,7 @@
 
                             <div class="spending-visual-metrics">
                                 <span class="spending-card-eyebrow">Total Spending</span>
-                                <p class="spending-card-total profile-tabular" id="spendingCardTotal">{{ spending_card.formatted_total_spent }}</p>
+                                <p class="spending-card-total profile-tabular" id="spendingCardTotal" data-count-up data-count-delay="60">{{ spending_card.formatted_total_spent }}</p>
                                 <div class="spending-card-dominant" id="spendingCardDominant">
                                     <span class="spending-card-dominant-dot" aria-hidden="true"></span>
                                     <span class="spending-card-dominant-text" id="spendingCardDominantText">
@@ -187,11 +195,12 @@
                 </article>
             </div>
 
-            <div class="spending-card-legend" id="spendingCardLegend" aria-label="Spending distribution breakdown">
+            <div class="spending-card-legend" id="spendingCardLegend" data-stagger-group aria-label="Spending distribution breakdown">
                 {% if spending_card.categories %}
                     {% for item in spending_card.categories %}
                     <button type="button"
                             class="spending-legend-pill"
+                            data-stagger-item
                             data-category-filter="{{ item.key }}"
                             aria-pressed="false"
                             title="Filter transactions by {{ item.category }}">
@@ -207,9 +216,9 @@
         </section>
 
         <section class="profile-overview-section" id="financialOverviewSection" aria-labelledby="financialOverviewHeading">
-            <h2 id="financialOverviewHeading" class="profile-section-heading">Financial Overview</h2>
-            <div class="profile-stats-grid">
-                <article class="profile-stat-card profile-stat-card--primary glass-tinted reveal-delay-1" data-reveal>
+            <h2 id="financialOverviewHeading" class="profile-section-heading" data-reveal-words data-scroll-heading data-scroll-scrub>Financial Overview</h2>
+            <div class="profile-stats-grid" data-stagger-group>
+                <article class="profile-stat-card profile-stat-card--primary glass-tinted" data-stagger-item>
                     <div class="profile-stat-top">
                         <p class="profile-stat-label">Total Expenses</p>
                         <span class="profile-stat-icon" aria-hidden="true">
@@ -220,7 +229,7 @@
                     <p class="profile-stat-caption" id="statPeriodCaption">{{ selected_period_label }} expenses</p>
                 </article>
 
-                <article class="profile-stat-card glass-regular reveal-delay-2" data-reveal>
+                <article class="profile-stat-card glass-regular" data-stagger-item>
                     <div class="profile-stat-top">
                         <p class="profile-stat-label">Transactions</p>
                         <span class="profile-stat-icon" aria-hidden="true">
@@ -231,7 +240,7 @@
                     <p class="profile-stat-caption">Logged entries</p>
                 </article>
 
-                <article class="profile-stat-card glass-regular reveal-delay-3" data-reveal>
+                <article class="profile-stat-card glass-regular" data-stagger-item>
                     <div class="profile-stat-top">
                         <p class="profile-stat-label">Most-Used Category</p>
                         <span class="profile-stat-icon" aria-hidden="true">
@@ -248,25 +257,67 @@
                     </p>
                 </article>
             </div>
+
+            <div class="spending-insights-grid"
+                 id="spendingInsightsGrid"
+                 data-stagger-group
+                 aria-label="Actionable spending insights"
+                 {% if not spending_insights %}hidden{% endif %}>
+                {% for insight in spending_insights %}
+                <button type="button"
+                        class="insight-pill insight-pill--{{ insight.tone }} glass-subtle"
+                        data-stagger-item
+                        data-insight-action="{{ insight.action }}"
+                        {% if insight.iso_date %}data-insight-date="{{ insight.iso_date }}"{% endif %}
+                        {% if insight.category %}data-insight-category="{{ insight.category }}"{% endif %}
+                        {% if insight.category_key %}data-insight-category-key="{{ insight.category_key }}"{% endif %}
+                        {% if insight.target_period %}data-insight-period="{{ insight.target_period }}"{% endif %}>
+                    <span class="insight-pill-head">
+                        <span class="insight-pill-label">{{ insight.label }}</span>
+                        <span class="insight-pill-dot" aria-hidden="true"></span>
+                    </span>
+                    <span class="insight-pill-value profile-tabular">{{ insight.value }}</span>
+                    <span class="insight-pill-detail">{{ insight.detail }}</span>
+                </button>
+                {% endfor %}
+            </div>
         </section>
 
-        <section class="profile-card glass-regular reveal-delay-2" id="recentTransactionsSection" data-reveal aria-labelledby="recent-transactions-heading">
+        <section class="profile-card glass-regular" id="recentTransactionsSection" data-reveal="perspective" aria-labelledby="recent-transactions-heading">
             <div class="profile-card-header">
                 <div class="profile-card-title-group">
                     <h2 id="recent-transactions-heading" class="profile-card-title">Recent Transactions</h2>
                     <span class="profile-card-meta profile-tabular" id="txVisibleCount">{{ recent_expenses|length }} shown</span>
                 </div>
 
-                <div class="sort-dropdown" id="txSortDropdown">
-                    <button type="button" class="sort-trigger glass-subtle" id="txSortTrigger" aria-haspopup="listbox" aria-expanded="false">
-                        <span id="txSortLabel">Sort: Newest</span>
-                        <span class="sort-chevron" aria-hidden="true">▾</span>
-                    </button>
-                    <div class="sort-menu glass-elevated" id="txSortMenu" role="listbox" aria-label="Sort transactions">
-                        <button type="button" class="sort-option is-selected" role="option" aria-selected="true" data-sort="newest">Newest first</button>
-                        <button type="button" class="sort-option" role="option" aria-selected="false" data-sort="amount-desc">Highest amount</button>
-                        <button type="button" class="sort-option" role="option" aria-selected="false" data-sort="amount-asc">Lowest amount</button>
+                <div class="tx-toolbar-controls">
+                    <div class="tx-search-box glass-subtle">
+                        <svg class="tx-search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                        <input type="search"
+                               id="txSearchInput"
+                               class="tx-search-input"
+                               placeholder="Search expenses..."
+                               aria-label="Search transactions"
+                               autocomplete="off">
+                        <button type="button" class="tx-search-clear" id="txSearchClearBtn" aria-label="Clear search" hidden>&times;</button>
                     </div>
+
+                    <div class="sort-dropdown" id="txSortDropdown">
+                        <button type="button" class="sort-trigger glass-subtle" id="txSortTrigger" aria-haspopup="listbox" aria-expanded="false">
+                            <span id="txSortLabel">Sort: Newest</span>
+                            <span class="sort-chevron" aria-hidden="true">▾</span>
+                        </button>
+                        <div class="sort-menu glass-elevated" id="txSortMenu" role="listbox" aria-label="Sort transactions">
+                            <button type="button" class="sort-option is-selected" role="option" aria-selected="true" data-sort="newest">Newest first</button>
+                            <button type="button" class="sort-option" role="option" aria-selected="false" data-sort="amount-desc">Highest amount</button>
+                            <button type="button" class="sort-option" role="option" aria-selected="false" data-sort="amount-asc">Lowest amount</button>
+                        </div>
+                    </div>
+
+                    <button type="button" class="tx-add-inline-btn glass-subtle" id="txAddExpenseBtn">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+                        <span>Add</span>
+                    </button>
                 </div>
             </div>
 
@@ -279,6 +330,21 @@
                         <button type="button" class="tx-filter-chip" data-filter-category="{{ expense.category_key }}">{{ expense.category }}</button>
                     {% endif %}
                 {% endfor %}
+            </div>
+
+            <div class="tx-active-filters" id="txActiveFilters" hidden>
+                <button type="button" class="tx-day-filter-pill" id="txDayFilterPill" hidden>
+                    <span class="tx-day-filter-dot" aria-hidden="true"></span>
+                    <span id="txDayFilterLabel"></span>
+                    <span class="tx-day-filter-x" aria-hidden="true">&times;</span>
+                </button>
+            </div>
+
+            <div class="tx-skeleton-list" id="txSkeletonLoader" hidden aria-hidden="true">
+                <div class="skeleton-row"><span class="skeleton-line skeleton-line--sm"></span><span class="skeleton-line skeleton-line--lg"></span><span class="skeleton-pill"></span><span class="skeleton-line skeleton-line--md"></span></div>
+                <div class="skeleton-row"><span class="skeleton-line skeleton-line--sm"></span><span class="skeleton-line skeleton-line--md"></span><span class="skeleton-pill"></span><span class="skeleton-line skeleton-line--md"></span></div>
+                <div class="skeleton-row"><span class="skeleton-line skeleton-line--sm"></span><span class="skeleton-line skeleton-line--lg"></span><span class="skeleton-pill"></span><span class="skeleton-line skeleton-line--md"></span></div>
+                <div class="skeleton-row"><span class="skeleton-line skeleton-line--sm"></span><span class="skeleton-line skeleton-line--md"></span><span class="skeleton-pill"></span><span class="skeleton-line skeleton-line--md"></span></div>
             </div>
 
             <div class="profile-table-wrap" id="txTableWrap" {% if not recent_expenses %}hidden{% endif %}>
@@ -296,10 +362,13 @@
                         <tr class="tx-row"
                             tabindex="0"
                             data-index="{{ loop.index0 }}"
+                            data-id="{{ expense.id }}"
+                            data-iso-date="{{ expense.iso_date }}"
                             data-date="{{ expense.date }}"
                             data-description="{{ expense.description }}"
                             data-category="{{ expense.category }}"
                             data-category-key="{{ expense.category_key }}"
+                            data-raw-amount="{{ expense.amount }}"
                             data-amount="{{ expense.formatted_amount }}">
                             <td class="profile-td-date">{{ expense.date }}</td>
                             <td class="profile-td-desc">
@@ -311,25 +380,100 @@
                             <td>
                                 <span class="category-badge category-{{ expense.category_key }}">{{ expense.category }}</span>
                             </td>
-                            <td class="profile-td-amount is-right profile-tabular">{{ expense.formatted_amount }}</td>
+                            <td class="profile-td-amount is-right profile-tabular">
+                                <span class="tx-amount-cell">
+                                    <span class="tx-amount-value">{{ expense.formatted_amount }}</span>
+                                    <span class="tx-row-actions">
+                                        <button type="button" class="tx-row-action-btn" data-row-action="edit" aria-label="Edit {{ expense.description }}" title="Edit expense">
+                                            <svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                                        </button>
+                                        <button type="button" class="tx-row-action-btn tx-row-action-btn--danger" data-row-action="delete" aria-label="Delete {{ expense.description }}" title="Delete expense">
+                                            <svg viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                                        </button>
+                                    </span>
+                                </span>
+                            </td>
                         </tr>
                         {% endfor %}
                     </tbody>
                 </table>
             </div>
-            <p class="tx-empty-state" id="txEmptyState" {% if recent_expenses %}hidden{% endif %}>No expenses recorded yet.</p>
+
+            <div class="tx-footer-bar">
+                <button type="button" class="tx-limit-toggle-btn" id="txLimitToggleBtn" hidden>Show all</button>
+            </div>
+
+            <div class="empty-state-panel" id="txEmptyState" {% if recent_expenses %}hidden{% endif %}>
+                <div class="empty-state-icon" aria-hidden="true">
+                    <svg viewBox="0 0 48 48">
+                        <rect x="10" y="6" width="28" height="36" rx="5"/>
+                        <path d="M17 16h14"/>
+                        <path d="M17 23h14"/>
+                        <path d="M17 30h8"/>
+                    </svg>
+                </div>
+                <p class="empty-state-title" id="txEmptyStateTitle">No expenses recorded yet.</p>
+                <p class="empty-state-sub" id="txEmptyStateSub">Log your first expense to bring your Spending Atmosphere and charts to life.</p>
+                <div class="empty-state-actions">
+                    <button type="button" class="btn-primary empty-state-cta" id="txEmptyAddBtn">Add your first expense</button>
+                    <button type="button" class="btn-ghost empty-state-cta" id="txEmptyResetBtn" hidden>Clear filters</button>
+                </div>
+            </div>
         </section>
 
-        <section class="profile-card glass-regular reveal-delay-3" data-reveal aria-labelledby="category-breakdown-heading" id="categoryBreakdownSection">
+        <section class="profile-card glass-regular" data-reveal="perspective" aria-labelledby="category-breakdown-heading" id="categoryBreakdownSection">
             <div class="profile-card-header">
-                <h2 id="category-breakdown-heading" class="profile-card-title">Category Breakdown</h2>
+                <h2 id="category-breakdown-heading" class="profile-card-title" data-reveal-words data-scroll-heading data-scroll-scrub>Category Breakdown</h2>
                 <span class="profile-card-meta profile-tabular" id="categoryCountMeta">{{ categories|length }} categories</span>
             </div>
 
+            <div class="category-skeleton-wrap" id="categorySkeletonLoader" hidden aria-hidden="true">
+                <div class="category-skeleton-charts">
+                    <div class="skeleton-circle"></div>
+                    <div class="skeleton-bars">
+                        <span class="skeleton-line skeleton-line--lg"></span>
+                        <span class="skeleton-line skeleton-line--md"></span>
+                        <span class="skeleton-line skeleton-line--lg"></span>
+                    </div>
+                </div>
+                <div class="skeleton-row"><span class="skeleton-pill"></span><span class="skeleton-line skeleton-line--lg"></span><span class="skeleton-line skeleton-line--sm"></span></div>
+                <div class="skeleton-row"><span class="skeleton-pill"></span><span class="skeleton-line skeleton-line--md"></span><span class="skeleton-line skeleton-line--sm"></span></div>
+            </div>
+
             <div class="category-chart-wrap" id="categoryChartWrap" {% if not categories %}hidden{% endif %}>
+                <div class="analytics-charts-grid" data-stagger-group>
+                    <div class="analytics-chart-panel" data-stagger-item>
+                        <div class="analytics-panel-head">
+                            <span class="analytics-panel-title">Spending Mix</span>
+                            <span class="analytics-panel-hint">Hover or tap slice</span>
+                        </div>
+                        <div class="donut-chart-box">
+                            <svg id="categoryDonutSvg" class="donut-chart-svg" viewBox="0 0 180 180" role="img" aria-label="Category spending donut chart">
+                                <circle cx="90" cy="90" r="60" fill="none" stroke-width="18" class="donut-track-ring"/>
+                                <g id="categoryDonutSlices"></g>
+                            </svg>
+                            <div class="donut-center" aria-hidden="true">
+                                <span class="donut-center-label" id="donutCenterLabel">Total spent</span>
+                                <span class="donut-center-total profile-tabular" id="donutCenterTotal">{{ formatted_total_spent }}</span>
+                                <span class="donut-center-sub" id="donutCenterSub">{{ categories|length }} categories</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="analytics-chart-panel" data-stagger-item>
+                        <div class="analytics-panel-head">
+                            <span class="analytics-panel-title">Daily Trend</span>
+                            <span class="analytics-panel-hint" id="spendingTrendMeta">{{ spending_timeline|length }} active days</span>
+                        </div>
+                        <div class="trend-chart-box">
+                            <svg id="spendingTrendSvg" class="trend-chart-svg" viewBox="0 0 360 160" role="img" aria-label="Daily spending trend chart"></svg>
+                        </div>
+                    </div>
+                </div>
+
                 <div class="category-chart-header">
-                    <span>Spending distribution</span>
-                    <span>Each category uses its signature color</span>
+                    <span>Proportional distribution</span>
+                    <span>Click any slice or bar to filter</span>
                 </div>
                 <div class="category-chart-bar" id="categoryChartBar" role="img" aria-label="Category spending distribution chart">
                     {% for item in categories %}
@@ -339,11 +483,20 @@
                          title="{{ item.category }}: {{ item.pct }}%"></div>
                     {% endfor %}
                 </div>
+
+                <div class="chart-tooltip glass-elevated" id="chartTooltip" role="tooltip" aria-hidden="true">
+                    <div class="chart-tooltip-top">
+                        <span class="chart-tooltip-dot" id="chartTooltipDot" aria-hidden="true"></span>
+                        <span class="chart-tooltip-title" id="chartTooltipTitle"></span>
+                    </div>
+                    <p class="chart-tooltip-value profile-tabular" id="chartTooltipValue"></p>
+                    <p class="chart-tooltip-meta" id="chartTooltipMeta"></p>
+                </div>
             </div>
 
-            <ul class="category-list" id="categoryList" {% if not categories %}hidden{% endif %}>
+            <ul class="category-list" id="categoryList" data-stagger-group {% if not categories %}hidden{% endif %}>
                 {% for item in categories %}
-                <li class="category-item" tabindex="0" data-category-filter="{{ item.key }}">
+                <li class="category-item" tabindex="0" data-stagger-item data-category-filter="{{ item.key }}">
                     <div class="category-item-row">
                         <div class="category-item-left">
                             <span class="category-icon-tile category-icon-{{ item.key }}" aria-hidden="true">{{ category_icon(item.key) }}</span>
@@ -361,7 +514,20 @@
                 </li>
                 {% endfor %}
             </ul>
-            <p class="tx-empty-state" id="categoryEmptyState" {% if categories %}hidden{% endif %}>No category breakdown available yet.</p>
+
+            <div class="empty-state-panel" id="categoryEmptyState" {% if categories %}hidden{% endif %}>
+                <div class="empty-state-icon" aria-hidden="true">
+                    <svg viewBox="0 0 48 48">
+                        <circle cx="24" cy="24" r="16"/>
+                        <path d="M24 8v16l11 9"/>
+                    </svg>
+                </div>
+                <p class="empty-state-title" id="categoryEmptyStateTitle">No category breakdown available yet.</p>
+                <p class="empty-state-sub">Categories appear automatically once you log expenses.</p>
+                <div class="empty-state-actions">
+                    <button type="button" class="btn-ghost empty-state-cta" id="categoryEmptyAddBtn">Log an expense</button>
+                </div>
+            </div>
         </section>
     </div>
 </section>
@@ -384,9 +550,11 @@
                          class="edit-avatar-preview-img"
                          id="editAvatarPreviewImg"
                          {% if not avatar_url %}hidden{% endif %}>
+                    <canvas id="editAvatarLiveCanvas" class="edit-avatar-live-canvas" width="72" height="72" hidden></canvas>
                     <span class="edit-avatar-preview-initials"
                           id="editAvatarPreviewInitials"
                           {% if avatar_url %}hidden{% endif %}>{{ initials }}</span>
+                    <span class="edit-avatar-upload-ring" aria-hidden="true"></span>
                 </div>
                 <div class="edit-avatar-controls">
                     <p class="edit-avatar-title">Profile Picture</p>
@@ -403,14 +571,15 @@
                                 {% if not avatar_url %}hidden{% endif %}>Remove photo</button>
                     </div>
                 </div>
+                <span class="avatar-drop-badge" aria-hidden="true">Drop image to crop</span>
             </div>
 
             <div class="avatar-cropper-box" id="avatarCropperBox" hidden>
                 <div class="avatar-cropper-header">
                     <span class="avatar-cropper-title">Crop &amp; Reposition</span>
-                    <span class="avatar-cropper-tip">Drag image to center</span>
+                    <span class="avatar-cropper-tip">Drag or arrow keys to align</span>
                 </div>
-                <div class="avatar-crop-stage" id="avatarCropStage">
+                <div class="avatar-crop-stage" id="avatarCropStage" tabindex="0" aria-label="Image crop area, drag or use arrow keys to reposition">
                     <canvas id="avatarCropCanvas" class="avatar-crop-canvas" width="200" height="200"></canvas>
                     <div class="avatar-crop-mask" aria-hidden="true"></div>
                 </div>
@@ -428,6 +597,7 @@
                     <span class="crop-zoom-readout profile-tabular" id="cropZoomReadout">1.0x</span>
                 </div>
                 <div class="avatar-crop-actions">
+                    <button type="button" class="btn-ghost crop-action-btn" id="resetCropBtn">Center</button>
                     <button type="button" class="btn-ghost crop-action-btn" id="cancelCropBtn">Discard crop</button>
                     <button type="button" class="btn-primary crop-action-btn" id="applyCropBtn">Apply crop</button>
                 </div>
@@ -488,567 +658,130 @@
                     <span class="tx-detail-value" id="txDetailDate"></span>
                 </div>
             </div>
+
+            <div class="tx-detail-footer">
+                <div class="tx-detail-actions" id="txDetailActions">
+                    <button type="button" class="tx-delete-trigger-btn" id="txDetailDeleteBtn">Delete</button>
+                    <button type="button" class="btn-primary tx-detail-edit-btn" id="txDetailEditBtn">Edit Expense</button>
+                </div>
+
+                <div class="tx-delete-confirm-bar" id="txDeleteConfirmBar" hidden>
+                    <p class="tx-delete-confirm-text" id="txDeleteConfirmText">Delete this expense?</p>
+                    <div class="tx-delete-confirm-buttons">
+                        <button type="button" class="btn-ghost crop-action-btn" id="txDeleteCancelBtn">Keep</button>
+                        <button type="button" class="tx-delete-confirm-btn" id="txDeleteProceedBtn">Confirm delete</button>
+                    </div>
+                </div>
+            </div>
         </div>
+    </div>
+</div>
+
+<div id="expenseFormModal" class="spendly-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="expenseFormModalTitle">
+    <div class="spendly-modal-dialog spendly-modal-dialog--wide">
+        <div class="spendly-modal-header">
+            <h2 id="expenseFormModalTitle" class="spendly-modal-title">Add Expense</h2>
+            <button type="button" class="spendly-modal-close" data-modal-close aria-label="Close expense modal">&times;</button>
+        </div>
+        <form id="expenseForm" class="spendly-modal-body" novalidate>
+            <div class="auth-error" id="expenseFormError" role="alert" hidden></div>
+
+            <div class="form-group">
+                <label for="expenseAmountInput">Amount (INR)</label>
+                <div class="expense-amount-wrap">
+                    <span class="expense-currency-prefix" aria-hidden="true">₹</span>
+                    <input type="number"
+                           id="expenseAmountInput"
+                           name="amount"
+                           inputmode="decimal"
+                           class="form-input expense-amount-input profile-tabular"
+                           placeholder="0.00"
+                           min="0.01"
+                           step="0.01"
+                           required
+                           data-modal-initial-focus>
+                </div>
+                <div class="amount-presets" aria-label="Quick amount additions">
+                    <button type="button" class="amount-preset-chip" data-amount-add="100">+₹100</button>
+                    <button type="button" class="amount-preset-chip" data-amount-add="500">+₹500</button>
+                    <button type="button" class="amount-preset-chip" data-amount-add="1000">+₹1,000</button>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label id="expenseCategoryLabel">Category</label>
+                <input type="hidden" id="expenseCategoryInput" name="category" value="Food">
+                <div class="expense-category-grid" id="expenseCategoryGrid" role="radiogroup" aria-labelledby="expenseCategoryLabel">
+                    {% for cat_key, cat_name in [
+                        ("food", "Food"),
+                        ("transport", "Transport"),
+                        ("bills", "Bills"),
+                        ("health", "Health"),
+                        ("entertainment", "Entertainment"),
+                        ("shopping", "Shopping"),
+                        ("education", "Education"),
+                        ("travel", "Travel"),
+                        ("other", "Other")
+                    ] %}
+                    <button type="button"
+                            class="expense-cat-pill{% if loop.first %} is-selected{% endif %}"
+                            role="radio"
+                            aria-checked="{{ 'true' if loop.first else 'false' }}"
+                            data-category-value="{{ cat_name }}">
+                        <span class="expense-cat-dot category-dot-{{ cat_key }}" aria-hidden="true"></span>
+                        <span>{{ cat_name }}</span>
+                    </button>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="expense-two-col">
+                <div class="form-group">
+                    <label for="expenseDateInput">Date</label>
+                    <input type="date"
+                           id="expenseDateInput"
+                           name="date"
+                           class="form-input"
+                           value="{{ default_expense_date }}"
+                           required>
+                    <div class="expense-date-presets" aria-label="Quick date selection">
+                        <button type="button" class="amount-preset-chip" data-date-preset="today">Today</button>
+                        <button type="button" class="amount-preset-chip" data-date-preset="yesterday">Yesterday</button>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <div class="expense-label-row">
+                        <label for="expenseDescriptionInput">Description</label>
+                        <span class="expense-desc-counter profile-tabular" id="expenseDescCounter">0 / 160</span>
+                    </div>
+                    <input type="text"
+                           id="expenseDescriptionInput"
+                           name="description"
+                           class="form-input"
+                           maxlength="160"
+                           placeholder="e.g. Lunch with team">
+                </div>
+            </div>
+
+            <div class="edit-profile-footer">
+                <button type="button" class="btn-ghost" data-modal-close>Cancel</button>
+                <button type="submit" class="btn-primary expense-submit-btn" id="expenseSubmitBtn">
+                    <span class="expense-submit-check" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5 9.5-9.5"/></svg>
+                    </span>
+                    <span id="expenseSubmitLabel">Add Expense</span>
+                </button>
+            </div>
+        </form>
     </div>
 </div>
 {% endblock %}
 
 {% block scripts %}
 <script type="application/json" id="spendingCardInitialData">{{ spending_card | tojson }}</script>
+<script type="application/json" id="dashboardAnalyticsInitialData">{{ {"categories": categories, "timeline": spending_timeline, "insights": spending_insights, "formatted_total_spent": formatted_total_spent} | tojson }}</script>
 <script src="{{ url_for('static', filename='js/spending_card.js') }}"></script>
+<script src="{{ url_for('static', filename='js/dashboard_charts.js') }}"></script>
 <script src="{{ url_for('static', filename='js/profile_editor.js') }}"></script>
-<script>
-(function () {
-    "use strict";
-
-    const reducedMotion = window.SpendlyMotion && window.SpendlyMotion.prefersReducedMotion();
-
-    const CATEGORY_SVGS = {
-        food: '<svg viewBox="0 0 24 24"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>',
-        transport: '<svg viewBox="0 0 24 24"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg>',
-        bills: '<svg viewBox="0 0 24 24"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M8 7h8"/><path d="M8 11h8"/><path d="M8 15h5"/></svg>',
-        health: '<svg viewBox="0 0 24 24"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>',
-        entertainment: '<svg viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="15" rx="2"/><polyline points="17 2 12 7 7 2"/></svg>',
-        shopping: '<svg viewBox="0 0 24 24"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>',
-        education: '<svg viewBox="0 0 24 24"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>',
-        travel: '<svg viewBox="0 0 24 24"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg>',
-        other: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg>'
-    };
-
-    function escapeHtml(text) {
-        const div = document.createElement("div");
-        div.textContent = text == null ? "" : String(text);
-        return div.innerHTML;
-    }
-
-    /* ------------------------------------------------------------------ */
-    /* Category progress bars & distribution chart reveal                 */
-    /* ------------------------------------------------------------------ */
-
-    const breakdownSection = document.getElementById("categoryBreakdownSection");
-
-    function fillCategoryBars(immediate) {
-        const bars = document.querySelectorAll(".category-bar-fill[data-pct], .category-chart-segment[data-pct]");
-        bars.forEach(function (bar, idx) {
-            const pct = parseFloat(bar.getAttribute("data-pct"));
-            if (Number.isNaN(pct)) return;
-            const widthVal = Math.max(0, Math.min(100, pct)) + "%";
-            if (reducedMotion || immediate) {
-                bar.style.width = widthVal;
-            } else {
-                window.setTimeout(function () {
-                    bar.style.width = widthVal;
-                }, 80 + idx * 45);
-            }
-        });
-    }
-
-    if (breakdownSection && "IntersectionObserver" in window && !reducedMotion) {
-        const barObserver = new IntersectionObserver(
-            function (entries, obs) {
-                entries.forEach(function (entry) {
-                    if (!entry.isIntersecting) return;
-                    fillCategoryBars(false);
-                    obs.unobserve(entry.target);
-                });
-            },
-            { threshold: 0.12 }
-        );
-        barObserver.observe(breakdownSection);
-    } else {
-        fillCategoryBars(true);
-    }
-
-    /* ------------------------------------------------------------------ */
-    /* Transaction filtering, sorting & modal wiring                      */
-    /* ------------------------------------------------------------------ */
-
-    const tbody = document.getElementById("txTableBody");
-    const txTableWrap = document.getElementById("txTableWrap");
-    const txFilterBar = document.getElementById("txFilterBar");
-    const visibleCountEl = document.getElementById("txVisibleCount");
-    const emptyStateEl = document.getElementById("txEmptyState");
-
-    let activeCategory = "all";
-    let activeSort = "newest";
-
-    function getRows() {
-        return tbody ? Array.from(tbody.querySelectorAll("tr.tx-row")) : [];
-    }
-
-    function getFilterChips() {
-        return Array.from(document.querySelectorAll(".tx-filter-chip[data-filter-category]"));
-    }
-
-    function getCategoryItems() {
-        return Array.from(document.querySelectorAll(".category-item[data-category-filter]"));
-    }
-
-    function parseAmount(row) {
-        const raw = row.getAttribute("data-amount") || "0";
-        const num = parseFloat(raw.replace(/[^0-9.\-]/g, ""));
-        return Number.isNaN(num) ? 0 : num;
-    }
-
-    function applyFilterAndSort() {
-        if (!tbody) return;
-
-        const rows = getRows();
-        const sorted = rows.slice().sort(function (a, b) {
-            if (activeSort === "amount-desc") {
-                return parseAmount(b) - parseAmount(a);
-            }
-            if (activeSort === "amount-asc") {
-                return parseAmount(a) - parseAmount(b);
-            }
-            return Number(a.getAttribute("data-index")) - Number(b.getAttribute("data-index"));
-        });
-
-        let visibleCount = 0;
-        sorted.forEach(function (row) {
-            tbody.appendChild(row);
-            const rowCat = row.getAttribute("data-category-key") || "";
-            const matches = activeCategory === "all" || rowCat === activeCategory;
-
-            row.classList.remove("tx-row-enter", "tx-row-exit");
-            if (matches) {
-                row.classList.remove("is-hidden-row");
-                if (!reducedMotion) {
-                    void row.offsetWidth;
-                    row.classList.add("tx-row-enter");
-                }
-                visibleCount += 1;
-            } else {
-                row.classList.add("is-hidden-row");
-            }
-        });
-
-        if (visibleCountEl) {
-            visibleCountEl.textContent = visibleCount + " shown";
-        }
-        if (emptyStateEl) {
-            emptyStateEl.hidden = visibleCount > 0;
-            if (visibleCount === 0 && rows.length > 0) {
-                emptyStateEl.textContent = "No recent transactions match this category.";
-            } else if (rows.length === 0) {
-                emptyStateEl.textContent = "No expenses recorded yet.";
-            }
-        }
-    }
-
-    function setCategoryFilter(categoryKey) {
-        activeCategory = categoryKey;
-
-        getFilterChips().forEach(function (chip) {
-            const isMatch = chip.getAttribute("data-filter-category") === activeCategory;
-            chip.classList.toggle("is-active", isMatch);
-            chip.setAttribute("aria-pressed", isMatch ? "true" : "false");
-        });
-
-        getCategoryItems().forEach(function (item) {
-            const isMatch = item.getAttribute("data-category-filter") === activeCategory;
-            item.classList.toggle("is-active", isMatch);
-        });
-
-        if (window.SpendlySpendingCard && typeof window.SpendlySpendingCard.syncActiveFilter === "function") {
-            window.SpendlySpendingCard.syncActiveFilter(activeCategory);
-        }
-
-        applyFilterAndSort();
-    }
-
-    function bindFilterAndCategoryListeners() {
-        getFilterChips().forEach(function (chip) {
-            chip.addEventListener("click", function () {
-                setCategoryFilter(chip.getAttribute("data-filter-category") || "all");
-            });
-        });
-
-        getCategoryItems().forEach(function (item) {
-            function toggleCategory() {
-                const cat = item.getAttribute("data-category-filter") || "all";
-                setCategoryFilter(activeCategory === cat ? "all" : cat);
-            }
-
-            item.addEventListener("click", toggleCategory);
-            item.addEventListener("keydown", function (event) {
-                if (event.key === "Enter" || event.key === " ") {
-                    event.preventDefault();
-                    toggleCategory();
-                }
-            });
-        });
-
-        document.querySelectorAll(".category-chart-segment[data-category-filter]").forEach(function (seg) {
-            seg.addEventListener("click", function () {
-                const cat = seg.getAttribute("data-category-filter") || "all";
-                setCategoryFilter(activeCategory === cat ? "all" : cat);
-            });
-        });
-    }
-
-    /* ------------------------------------------------------------------ */
-    /* Sort dropdown                                                      */
-    /* ------------------------------------------------------------------ */
-
-    const sortDropdown = document.getElementById("txSortDropdown");
-    const sortTrigger = document.getElementById("txSortTrigger");
-    const sortLabel = document.getElementById("txSortLabel");
-    const sortOptions = Array.from(document.querySelectorAll(".sort-option[data-sort]"));
-
-    function setDropdownOpen(isOpen) {
-        if (!sortDropdown || !sortTrigger) return;
-        sortDropdown.classList.toggle("is-open", isOpen);
-        sortTrigger.setAttribute("aria-expanded", isOpen ? "true" : "false");
-    }
-
-    if (sortTrigger && sortDropdown) {
-        sortTrigger.addEventListener("click", function (event) {
-            event.stopPropagation();
-            setDropdownOpen(!sortDropdown.classList.contains("is-open"));
-        });
-
-        sortOptions.forEach(function (option) {
-            option.addEventListener("click", function () {
-                activeSort = option.getAttribute("data-sort") || "newest";
-                sortOptions.forEach(function (opt) {
-                    const selected = opt === option;
-                    opt.classList.toggle("is-selected", selected);
-                    opt.setAttribute("aria-selected", selected ? "true" : "false");
-                });
-                if (sortLabel) {
-                    const labelMap = {
-                        "newest": "Sort: Newest",
-                        "amount-desc": "Sort: Highest",
-                        "amount-asc": "Sort: Lowest"
-                    };
-                    sortLabel.textContent = labelMap[activeSort] || "Sort: Newest";
-                }
-                setDropdownOpen(false);
-                applyFilterAndSort();
-            });
-        });
-
-        document.addEventListener("click", function (event) {
-            if (!sortDropdown.contains(event.target)) {
-                setDropdownOpen(false);
-            }
-        });
-
-        document.addEventListener("keydown", function (event) {
-            if (event.key === "Escape" && sortDropdown.classList.contains("is-open")) {
-                setDropdownOpen(false);
-                sortTrigger.focus();
-            }
-        });
-    }
-
-    /* ------------------------------------------------------------------ */
-    /* Transaction detail modal                                           */
-    /* ------------------------------------------------------------------ */
-
-    const detailModalEl = document.getElementById("txDetailModal");
-    const detailController = window.SpendlyMotion && detailModalEl
-        ? window.SpendlyMotion.createModalController(detailModalEl)
-        : null;
-    const detailAmount = document.getElementById("txDetailAmount");
-    const detailDesc = document.getElementById("txDetailDesc");
-    const detailCat = document.getElementById("txDetailCat");
-    const detailDate = document.getElementById("txDetailDate");
-
-    function openRowDetails(row) {
-        if (!detailController) return;
-        const cat = row.getAttribute("data-category") || "";
-        const catKey = row.getAttribute("data-category-key") || "";
-
-        if (detailAmount) detailAmount.textContent = row.getAttribute("data-amount") || "";
-        if (detailDesc) detailDesc.textContent = row.getAttribute("data-description") || "";
-        if (detailDate) detailDate.textContent = row.getAttribute("data-date") || "";
-        if (detailCat) {
-            detailCat.textContent = cat;
-            detailCat.className = "category-badge category-" + catKey;
-        }
-        detailController.open();
-    }
-
-    function bindRowListeners() {
-        getRows().forEach(function (row) {
-            row.addEventListener("click", function () {
-                openRowDetails(row);
-            });
-            row.addEventListener("keydown", function (event) {
-                if (event.key === "Enter" || event.key === " ") {
-                    event.preventDefault();
-                    openRowDetails(row);
-                }
-            });
-        });
-    }
-
-    bindFilterAndCategoryListeners();
-    bindRowListeners();
-
-    if (window.SpendlySpendingCard && typeof window.SpendlySpendingCard.setFilterHandler === "function") {
-        window.SpendlySpendingCard.setFilterHandler(function (catKey) {
-            setCategoryFilter(activeCategory === catKey ? "all" : catKey);
-        });
-    }
-
-    /* ------------------------------------------------------------------ */
-    /* Time-based period switching & dynamic color theme updates          */
-    /* ------------------------------------------------------------------ */
-
-    const dashboardSection = document.getElementById("profileDashboard");
-    const periodSelector = document.getElementById("periodSelector");
-    const periodPills = periodSelector ? Array.from(periodSelector.querySelectorAll(".period-pill[data-period]")) : [];
-    const customRangeBox = document.getElementById("customPeriodForm");
-    const startInput = document.getElementById("periodStartInput");
-    const endInput = document.getElementById("periodEndInput");
-    const applyCustomBtn = document.getElementById("applyCustomPeriodBtn");
-
-    let activePeriod = (dashboardSection && dashboardSection.getAttribute("data-active-period")) || "all";
-    let activeStartDate = startInput ? startInput.value : "";
-    let activeEndDate = endInput ? endInput.value : "";
-
-    const statTotalSpent = document.getElementById("statTotalSpent");
-    const statPeriodCaption = document.getElementById("statPeriodCaption");
-    const statExpenseCount = document.getElementById("statExpenseCount");
-    const statTopCategory = document.getElementById("statTopCategory");
-    const statTopShare = document.getElementById("statTopShare");
-    const dominantThemeText = document.getElementById("dominantThemeText");
-    const categoryCountMeta = document.getElementById("categoryCountMeta");
-    const categoryChartWrap = document.getElementById("categoryChartWrap");
-    const categoryChartBar = document.getElementById("categoryChartBar");
-    const categoryList = document.getElementById("categoryList");
-    const categoryEmptyState = document.getElementById("categoryEmptyState");
-
-    function renderOverview(data) {
-        if (!data) return;
-
-        if (window.SpendlyMotion && typeof window.SpendlyMotion.setDominantCategory === "function") {
-            window.SpendlyMotion.setDominantCategory(data.dominant_category_key || "default");
-        } else {
-            document.body.setAttribute("data-dominant-category", data.dominant_category_key || "default");
-        }
-
-        if (window.SpendlySpendingCard && typeof window.SpendlySpendingCard.update === "function") {
-            window.SpendlySpendingCard.update(data.spending_card || data, true);
-        }
-
-        if (dominantThemeText) {
-            if (data.dominant_category_name) {
-                dominantThemeText.textContent = "Theme: " + data.dominant_category_name + " · " + data.dominant_category_share + "%";
-            } else {
-                dominantThemeText.textContent = "Personal Ledger · INR";
-            }
-        }
-
-        const summary = data.summary || {};
-        if (statTotalSpent) {
-            if (window.SpendlyMotion && typeof window.SpendlyMotion.animateTextValue === "function") {
-                window.SpendlyMotion.animateTextValue(statTotalSpent, summary.formatted_total_spent || "₹0.00");
-            } else {
-                statTotalSpent.textContent = summary.formatted_total_spent || "₹0.00";
-            }
-        }
-        if (statPeriodCaption) {
-            statPeriodCaption.textContent = (data.period_label || "All time") + " expenses";
-        }
-        if (statExpenseCount) {
-            if (window.SpendlyMotion && typeof window.SpendlyMotion.animateTextValue === "function") {
-                window.SpendlyMotion.animateTextValue(statExpenseCount, String(summary.expense_count || 0));
-            } else {
-                statExpenseCount.textContent = String(summary.expense_count || 0);
-            }
-        }
-        if (statTopCategory) {
-            statTopCategory.textContent = summary.top_category_name || "No expenses yet";
-        }
-        if (statTopShare) {
-            statTopShare.textContent = data.dominant_category_name
-                ? data.dominant_category_share + "% of spending"
-                : "Highest spend share";
-        }
-
-        const categories = Array.isArray(data.categories) ? data.categories : [];
-        if (categoryCountMeta) {
-            categoryCountMeta.textContent = categories.length + " categories";
-        }
-        if (categoryChartBar && categoryList && categoryChartWrap && categoryEmptyState) {
-            if (categories.length === 0) {
-                categoryChartWrap.hidden = true;
-                categoryList.hidden = true;
-                categoryEmptyState.hidden = false;
-                categoryChartBar.innerHTML = "";
-                categoryList.innerHTML = "";
-            } else {
-                categoryChartWrap.hidden = false;
-                categoryList.hidden = false;
-                categoryEmptyState.hidden = true;
-
-                categoryChartBar.innerHTML = categories.map(function (item) {
-                    const key = escapeHtml(item.key || "other");
-                    const catName = escapeHtml(item.category);
-                    return '<div class="category-chart-segment category-fill-' + key + '" data-pct="' + Number(item.pct || 0) + '" data-category-filter="' + key + '" title="' + catName + ": " + Number(item.pct || 0) + '%"></div>';
-                }).join("");
-
-                categoryList.innerHTML = categories.map(function (item) {
-                    const key = escapeHtml(item.key || "other");
-                    const catName = escapeHtml(item.category);
-                    const iconSvg = CATEGORY_SVGS[item.key] || CATEGORY_SVGS.other;
-                    const countLabel = Number(item.count) === 1 ? "1 item" : Number(item.count) + " items";
-                    return (
-                        '<li class="category-item" tabindex="0" data-category-filter="' + key + '">' +
-                            '<div class="category-item-row">' +
-                                '<div class="category-item-left">' +
-                                    '<span class="category-icon-tile category-icon-' + key + '" aria-hidden="true">' + iconSvg + "</span>" +
-                                    '<span class="category-badge category-' + key + '">' + catName + "</span>" +
-                                    '<span class="category-count">' + escapeHtml(countLabel) + "</span>" +
-                                "</div>" +
-                                '<div class="category-item-right profile-tabular">' +
-                                    '<span class="category-amount">' + escapeHtml(item.formatted_total) + "</span>" +
-                                    '<span class="category-pct">' + Number(item.pct || 0) + "%</span>" +
-                                "</div>" +
-                            "</div>" +
-                            '<div class="category-bar-track">' +
-                                '<div class="category-bar-fill category-fill-' + key + '" data-pct="' + Number(item.pct || 0) + '"></div>' +
-                            "</div>" +
-                        "</li>"
-                    );
-                }).join("");
-
-                window.requestAnimationFrame(function () {
-                    fillCategoryBars(false);
-                });
-            }
-        }
-
-        const transactions = Array.isArray(data.transactions) ? data.transactions : [];
-        activeCategory = "all";
-
-        if (txFilterBar && txTableWrap && tbody) {
-            if (transactions.length === 0) {
-                txFilterBar.hidden = true;
-                txTableWrap.hidden = true;
-                tbody.innerHTML = "";
-            } else {
-                txFilterBar.hidden = false;
-                txTableWrap.hidden = false;
-
-                const seen = {};
-                const chipsHtml = ['<button type="button" class="tx-filter-chip is-active" data-filter-category="all">All</button>'];
-                transactions.forEach(function (tx) {
-                    const key = tx.category_key || "other";
-                    if (!seen[key]) {
-                        seen[key] = true;
-                        chipsHtml.push(
-                            '<button type="button" class="tx-filter-chip" data-filter-category="' + escapeHtml(key) + '">' + escapeHtml(tx.category) + "</button>"
-                        );
-                    }
-                });
-                txFilterBar.innerHTML = chipsHtml.join("");
-
-                tbody.innerHTML = transactions.map(function (tx, index) {
-                    const key = escapeHtml(tx.category_key || "other");
-                    return (
-                        '<tr class="tx-row" tabindex="0" data-index="' + index + '" data-date="' + escapeHtml(tx.date) + '" data-description="' + escapeHtml(tx.description) + '" data-category="' + escapeHtml(tx.category) + '" data-category-key="' + key + '" data-amount="' + escapeHtml(tx.formatted_amount) + '">' +
-                            '<td class="profile-td-date">' + escapeHtml(tx.date) + "</td>" +
-                            '<td class="profile-td-desc"><span class="tx-desc-wrap"><span class="tx-cat-dot category-dot-' + key + '" aria-hidden="true"></span><span>' + escapeHtml(tx.description) + "</span></span></td>" +
-                            '<td><span class="category-badge category-' + key + '">' + escapeHtml(tx.category) + "</span></td>" +
-                            '<td class="profile-td-amount is-right profile-tabular">' + escapeHtml(tx.formatted_amount) + "</td>" +
-                        "</tr>"
-                    );
-                }).join("");
-            }
-        }
-
-        bindFilterAndCategoryListeners();
-        bindRowListeners();
-        applyFilterAndSort();
-
-        if (window.SpendlySpendingCard && typeof window.SpendlySpendingCard.syncActiveFilter === "function") {
-            window.SpendlySpendingCard.syncActiveFilter(activeCategory);
-        }
-    }
-
-    function loadPeriodOverview(period, startDate, endDate) {
-        activePeriod = period || "all";
-        activeStartDate = startDate || "";
-        activeEndDate = endDate || "";
-
-        if (dashboardSection) {
-            dashboardSection.setAttribute("data-active-period", activePeriod);
-        }
-
-        const params = new URLSearchParams();
-        params.set("period", activePeriod);
-        if (activePeriod === "custom") {
-            if (activeStartDate) params.set("start_date", activeStartDate);
-            if (activeEndDate) params.set("end_date", activeEndDate);
-        }
-
-        return fetch("/api/profile/overview?" + params.toString(), {
-            headers: { "Accept": "application/json" }
-        })
-            .then(function (resp) {
-                if (!resp.ok) throw new Error("Failed to load period overview");
-                return resp.json();
-            })
-            .then(function (data) {
-                renderOverview(data);
-            })
-            .catch(function () {
-                /* Preserve current view cleanly on transient errors */
-            });
-    }
-
-    window.SpendlyDashboard = {
-        refreshOverview: function () {
-            return loadPeriodOverview(activePeriod, activeStartDate, activeEndDate);
-        }
-    };
-
-    document.addEventListener("spendly:expenses-changed", function () {
-        loadPeriodOverview(activePeriod, activeStartDate, activeEndDate);
-    });
-
-    window.addEventListener("pageshow", function (event) {
-        if (event.persisted) {
-            loadPeriodOverview(activePeriod, activeStartDate, activeEndDate);
-        }
-    });
-
-    periodPills.forEach(function (pill) {
-        pill.addEventListener("click", function () {
-            const period = pill.getAttribute("data-period") || "all";
-            periodPills.forEach(function (btn) {
-                const active = btn === pill;
-                btn.classList.toggle("is-active", active);
-                btn.setAttribute("aria-pressed", active ? "true" : "false");
-            });
-
-            if (customRangeBox) {
-                customRangeBox.hidden = period !== "custom";
-            }
-
-            if (period === "custom") {
-                if (startInput && endInput && (startInput.value || endInput.value)) {
-                    loadPeriodOverview("custom", startInput.value, endInput.value);
-                }
-                return;
-            }
-
-            loadPeriodOverview(period);
-        });
-    });
-
-    if (applyCustomBtn) {
-        applyCustomBtn.addEventListener("click", function () {
-            const startVal = startInput ? startInput.value : "";
-            const endVal = endInput ? endInput.value : "";
-            loadPeriodOverview("custom", startVal, endVal);
-        });
-    }
-})();
-</script>
+<script src="{{ url_for('static', filename='js/expenses_manager.js') }}"></script>
 {% endblock %}

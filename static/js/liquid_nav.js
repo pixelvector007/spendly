@@ -605,12 +605,28 @@
             }
         });
 
+        function setVisualActiveId(dockId) {
+            if (!dockId || state.isDragging || performance.now() < (state.ignoreScrollUntil || 0)) {
+                return;
+            }
+            const targetIdx = items.findIndex(function (el) {
+                return (el.getAttribute("data-dock-id") || "") === dockId;
+            });
+            if (targetIdx === -1 || targetIdx === activeIdx) return;
+            syncActiveClasses(targetIdx);
+            if (slots[targetIdx]) {
+                state.targetX = slots[targetIdx].centerX;
+                ensurePhysicsLoop();
+            }
+        }
+
         window.SpendlyLiquidNav = {
             selectIndex: function (idx) {
                 if (idx >= 0 && idx < items.length) {
                     navigateToItem(idx, true);
                 }
             },
+            setVisualActiveId: setVisualActiveId,
             refreshLens: function () {
                 rebuildLensStrip();
                 measureGeometry(state.isDragging);

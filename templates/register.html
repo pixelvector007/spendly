@@ -7,12 +7,12 @@
 <section class="auth-section">
     <div class="auth-container">
 
-        <div class="auth-header" data-reveal>
-            <h1 class="auth-title">Create your account</h1>
+        <div class="auth-header" data-reveal="up">
+            <h1 class="auth-title" data-reveal-words data-reveal-immediate>Create your account</h1>
             <p class="auth-subtitle">Start tracking your expenses today</p>
         </div>
 
-        <div class="auth-card" data-reveal="scale">
+        <div class="auth-card" data-reveal="perspective">
             {% if error %}
             <div class="auth-error" role="alert">{{ error }}</div>
             {% endif %}
@@ -22,24 +22,37 @@
                     <label for="name">Full name</label>
                     <input type="text" id="name" name="name"
                            class="form-input" placeholder="Nitish Kumar"
+                           data-hint-target="registerNameHint"
                            value="{{ name | default('') }}"
                            required autofocus>
+                    <p class="field-hint-error" id="registerNameHint" hidden></p>
                 </div>
                 <div class="form-group">
                     <label for="email">Email address</label>
                     <input type="email" id="email" name="email"
                            class="form-input" placeholder="nitish@example.com"
+                           data-hint-target="registerEmailHint"
                            value="{{ email | default('') }}"
                            required>
+                    <p class="field-hint-error" id="registerEmailHint" hidden></p>
                 </div>
                 <div class="form-group">
                     <label for="password">Password</label>
                     <div class="input-wrap">
                         <input type="password" id="password" name="password"
                                class="form-input form-input--password" placeholder="Min. 8 characters"
+                               data-password-strength="registerPasswordStrength"
+                               data-hint-target="registerPasswordHint"
                                required>
                         <button type="button" class="password-toggle" data-target="password" aria-label="Show password" aria-pressed="false">Show</button>
                     </div>
+                    <div class="password-strength" id="registerPasswordStrength" data-level="empty" hidden>
+                        <div class="password-strength-track">
+                            <span class="password-strength-fill" data-strength-fill></span>
+                        </div>
+                        <span class="password-strength-label" data-strength-label></span>
+                    </div>
+                    <p class="field-hint-error" id="registerPasswordHint" hidden></p>
                 </div>
                 <button type="submit" class="btn-submit" data-loading-text="Creating account...">Create account</button>
             </form>

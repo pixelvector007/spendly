@@ -35,8 +35,10 @@
     const dockProfileIconEl = document.getElementById("dockProfileIcon");
 
     const dropZone = document.getElementById("avatarDropZone");
+    const previewWrap = document.getElementById("editAvatarPreview");
     const previewImg = document.getElementById("editAvatarPreviewImg");
     const previewInitials = document.getElementById("editAvatarPreviewInitials");
+    const livePreviewCanvas = document.getElementById("editAvatarLiveCanvas");
     const fileInput = document.getElementById("avatarFileInput");
     const chooseAvatarBtn = document.getElementById("chooseAvatarBtn");
     const removeAvatarBtn = document.getElementById("removeAvatarBtn");
@@ -48,6 +50,7 @@
     const zoomSlider = document.getElementById("cropZoomSlider");
     const zoomInBtn = document.getElementById("cropZoomInBtn");
     const zoomReadout = document.getElementById("cropZoomReadout");
+    const resetCropBtn = document.getElementById("resetCropBtn");
     const cancelCropBtn = document.getElementById("cancelCropBtn");
     const applyCropBtn = document.getElementById("applyCropBtn");
 
@@ -122,16 +125,21 @@
     }
 
     function showToast(message) {
-        if (!statusToastEl) return;
-        if (draftState.toastTimer) {
-            window.clearTimeout(draftState.toastTimer);
+        if (window.SpendlyToast && typeof window.SpendlyToast.success === "function") {
+            window.SpendlyToast.success(message, { title: "Profile saved" });
         }
-        statusToastEl.textContent = message;
-        statusToastEl.hidden = false;
-        draftState.toastTimer = window.setTimeout(function () {
-            statusToastEl.hidden = true;
-            draftState.toastTimer = null;
-        }, 4200);
+        if (!statusToastEl) return;
+        statusToastEl.hidden = true;
+    }
+
+    function triggerPulse(el, className) {
+        if (!el) return;
+        el.classList.remove(className);
+        void el.offsetWidth;
+        el.classList.add(className);
+        window.setTimeout(function () {
+            el.classList.remove(className);
+        }, 900);
     }
 
     function revokePendingUrl() {
@@ -162,7 +170,11 @@
         if (cropStage) {
             cropStage.classList.remove("is-dragging");
         }
+        if (livePreviewCanvas) {
+            livePreviewCanvas.hidden = true;
+        }
         if (cropperBox) {
+            cropperBox.classList.remove("is-open");
             cropperBox.hidden = true;
         }
         if (zoomSlider) {
@@ -176,8 +188,11 @@
         }
     }
 
-    function setPreviewAvatar(srcUrl, initials) {
+    function setPreviewAvatar(srcUrl, initials, animatePop) {
         const displayInitials = initials || computeInitials(nameInput.value);
+        if (livePreviewCanvas) {
+            livePreviewCanvas.hidden = true;
+        }
         if (previewInitials) {
             previewInitials.textContent = displayInitials;
         }
@@ -195,6 +210,9 @@
         }
         if (removeAvatarBtn) {
             removeAvatarBtn.hidden = !srcUrl;
+        }
+        if (animatePop && previewWrap) {
+            triggerPulse(previewWrap, "is-avatar-updated");
         }
     }
 
@@ -250,6 +268,37 @@
         cropState.offsetY = Math.max(-maxOffsetY, Math.min(maxOffsetY, cropState.offsetY));
     }
 
+    function renderLiveAvatarPreview() {
+        if (!livePreviewCanvas || !cropState.active || !cropState.image) return;
+        const ctx = livePreviewCanvas.getContext("2d");
+        if (!ctx) return;
+
+        const size = 72;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const pxSize = Math.round(size * dpr);
+        if (livePreviewCanvas.width !== pxSize || livePreviewCanvas.height !== pxSize) {
+            livePreviewCanvas.width = pxSize;
+            livePreviewCanvas.height = pxSize;
+        }
+
+        const ratio = size / CROP_DIAMETER;
+        const scale = cropState.baseScale * cropState.zoom;
+        const drawW = cropState.image.naturalWidth * scale * ratio;
+        const drawH = cropState.image.naturalHeight * scale * ratio;
+        const drawX = size / 2 + cropState.offsetX * ratio - drawW / 2;
+        const drawY = size / 2 + cropState.offsetY * ratio - drawH / 2;
+
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, size, size);
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = "high";
+        ctx.drawImage(cropState.image, drawX, drawY, drawW, drawH);
+
+        livePreviewCanvas.hidden = false;
+        if (previewImg) previewImg.hidden = true;
+        if (previewInitials) previewInitials.hidden = true;
+    }
+
     function renderCropCanvas() {
         if (!cropCanvas || !cropState.active || !cropState.image) return;
         const ctx = cropCanvas.getContext("2d");
@@ -277,6 +326,8 @@
         ctx.imageSmoothingEnabled = true;
         ctx.imageSmoothingQuality = "high";
         ctx.drawImage(cropState.image, drawX, drawY, drawW, drawH);
+
+        renderLiveAvatarPreview();
     }
 
     function setZoom(nextZoom) {
@@ -390,7 +441,12 @@
 
             if (zoomSlider) zoomSlider.value = "1";
             if (zoomReadout) zoomReadout.textContent = "1.0x";
-            if (cropperBox) cropperBox.hidden = false;
+            if (cropperBox) {
+                cropperBox.hidden = false;
+                window.requestAnimationFrame(function () {
+                    cropperBox.classList.add("is-open");
+                });
+            }
             renderCropCanvas();
         };
 
@@ -444,6 +500,10 @@
     }
 
     function applySavedStateToPage(nextName, nextEmail, nextAvatarUrl, nextInitials) {
+        const nameChanged = savedState.name !== nextName;
+        const emailChanged = savedState.email !== nextEmail;
+        const avatarChanged = savedState.avatarUrl !== nextAvatarUrl;
+
         savedState.name = nextName;
         savedState.email = nextEmail;
         savedState.avatarUrl = nextAvatarUrl;
@@ -455,6 +515,20 @@
         if (infoEmailEl) infoEmailEl.textContent = nextEmail;
         if (infoPhotoStatusEl) {
             infoPhotoStatusEl.textContent = nextAvatarUrl ? "Custom photo" : "Initials monogram";
+        }
+
+        if (nameChanged) {
+            triggerPulse(displayNameEl, "is-just-updated");
+            triggerPulse(infoFullNameEl, "is-just-updated");
+        }
+        if (emailChanged) {
+            triggerPulse(displayEmailEl, "is-just-updated");
+            triggerPulse(infoEmailEl, "is-just-updated");
+        }
+        if (avatarChanged) {
+            triggerPulse(infoPhotoStatusEl, "is-just-updated");
+            triggerPulse(document.getElementById("profileHeaderAvatar"), "is-avatar-updated");
+            triggerPulse(navUserAvatarEl, "is-avatar-updated");
         }
 
         if (headerAvatarImg && headerAvatarInitials) {
@@ -607,6 +681,44 @@
             const delta = event.deltaY < 0 ? 0.12 : -0.12;
             setZoom(cropState.zoom + delta);
         }, { passive: false });
+
+        cropStage.addEventListener("dblclick", function () {
+            if (!cropState.active) return;
+            cropState.offsetX = 0;
+            cropState.offsetY = 0;
+            setZoom(1);
+        });
+
+        cropStage.addEventListener("keydown", function (event) {
+            if (!cropState.active) return;
+            const step = event.shiftKey ? 12 : 4;
+            if (event.key === "ArrowLeft") {
+                event.preventDefault();
+                cropState.offsetX -= step;
+                renderCropCanvas();
+            } else if (event.key === "ArrowRight") {
+                event.preventDefault();
+                cropState.offsetX += step;
+                renderCropCanvas();
+            } else if (event.key === "ArrowUp") {
+                event.preventDefault();
+                cropState.offsetY -= step;
+                renderCropCanvas();
+            } else if (event.key === "ArrowDown") {
+                event.preventDefault();
+                cropState.offsetY += step;
+                renderCropCanvas();
+            }
+        });
+    }
+
+    if (resetCropBtn) {
+        resetCropBtn.addEventListener("click", function () {
+            if (!cropState.active) return;
+            cropState.offsetX = 0;
+            cropState.offsetY = 0;
+            setZoom(1);
+        });
     }
 
     if (zoomSlider) {
@@ -630,6 +742,11 @@
     if (cancelCropBtn) {
         cancelCropBtn.addEventListener("click", function () {
             resetCropper();
+            setPreviewAvatar(
+                draftState.pendingObjectUrl || (draftState.pendingRemove ? null : savedState.avatarUrl),
+                computeInitials(nameInput.value),
+                false
+            );
         });
     }
 
@@ -642,29 +759,41 @@
                 draftState.pendingBlob = blob;
                 draftState.pendingRemove = false;
                 draftState.pendingObjectUrl = URL.createObjectURL(blob);
-                setPreviewAvatar(draftState.pendingObjectUrl, computeInitials(nameInput.value));
                 resetCropper();
+                setPreviewAvatar(draftState.pendingObjectUrl, computeInitials(nameInput.value), true);
             } catch (err) {
                 showError(err && err.message ? err.message : "Could not crop image.");
             }
         });
     }
 
-    /* Form Submission */
+    /* Form Submission & Field Validation */
+    [nameInput, emailInput].forEach(function (fieldEl) {
+        if (!fieldEl) return;
+        fieldEl.addEventListener("input", function () {
+            fieldEl.classList.remove("is-invalid");
+            clearError();
+        });
+    });
+
     form.addEventListener("submit", async function (event) {
         event.preventDefault();
         if (draftState.saving) return;
         clearError();
+        if (nameInput) nameInput.classList.remove("is-invalid");
+        if (emailInput) emailInput.classList.remove("is-invalid");
 
         const nextName = nameInput.value.trim();
         const nextEmail = emailInput.value.trim().toLowerCase();
 
         if (!nextName) {
+            if (nameInput) nameInput.classList.add("is-invalid");
             showError("Full name is required.");
             nameInput.focus();
             return;
         }
         if (!nextEmail || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(nextEmail)) {
+            if (emailInput) emailInput.classList.add("is-invalid");
             showError("Please enter a valid email address.");
             emailInput.focus();
             return;
@@ -673,6 +802,7 @@
         draftState.saving = true;
         if (saveBtn) {
             saveBtn.disabled = true;
+            saveBtn.classList.add("is-loading");
             saveBtn.textContent = "Saving...";
         }
 
@@ -683,6 +813,10 @@
             if (cropState.active && cropState.image) {
                 uploadBlob = await exportCroppedBlob();
                 shouldRemove = false;
+            }
+
+            if ((uploadBlob || shouldRemove) && previewWrap) {
+                previewWrap.classList.add("is-uploading");
             }
 
             let resolvedName = savedState.name;
@@ -732,15 +866,22 @@
                 resolvedInitials = delPayload.initials || resolvedInitials;
             }
 
+            const toastMsg = uploadBlob
+                ? "Profile and photo updated."
+                : (shouldRemove && savedState.avatarUrl ? "Profile photo removed." : "Profile details updated.");
             applySavedStateToPage(resolvedName, resolvedEmail, resolvedAvatarUrl, resolvedInitials);
             closeProfileModal();
-            showToast("Profile updated.");
+            showToast(toastMsg);
         } catch (err) {
             showError(err && err.message ? err.message : "Could not save profile changes.");
         } finally {
             draftState.saving = false;
+            if (previewWrap) {
+                previewWrap.classList.remove("is-uploading");
+            }
             if (saveBtn) {
                 saveBtn.disabled = false;
+                saveBtn.classList.remove("is-loading");
                 saveBtn.textContent = "Save Changes";
             }
         }

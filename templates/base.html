@@ -15,7 +15,12 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
     {% block head %}{% endblock %}
 </head>
-<body data-dominant-category="{{ dominant_category_key | default('default') }}">
+<body data-dominant-category="{{ dominant_category_key | default('default') }}"
+      data-authenticated="{{ 'true' if 'user_id' in session else 'false' }}">
+
+    <div class="scroll-progress-track" aria-hidden="true">
+        <div class="scroll-progress-bar" id="scrollProgressBar"></div>
+    </div>
 
     <div class="ambient-backdrop" aria-hidden="true"></div>
 
@@ -29,6 +34,18 @@
                     <span class="brand-name">Spendly</span>
                 </a>
                 <div class="nav-links">
+                    <button type="button"
+                            class="nav-cmd-trigger"
+                            id="openCommandPaletteBtn"
+                            aria-label="Open command palette"
+                            title="Quick jump & actions (⌘K)">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="11" cy="11" r="7.5"/>
+                            <path d="m20 20-3.5-3.5"/>
+                        </svg>
+                        <span class="nav-cmd-label">Quick jump</span>
+                        <kbd class="nav-cmd-kbd" id="navCmdKbd" aria-hidden="true">⌘K</kbd>
+                    </button>
                     {% if "user_id" in session %}
                     <a href="{{ url_for('profile') }}"
                        class="nav-link nav-user{% if request.endpoint == 'profile' %} is-active{% endif %}"
@@ -212,6 +229,42 @@
             </div>
         </div>
     </footer>
+
+    <div class="spendly-toast-region" id="spendlyToastRegion" aria-live="polite" aria-atomic="false"></div>
+
+    <div class="spendly-modal cmd-palette-modal"
+         id="commandPaletteModal"
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="cmdPaletteTitle"
+         aria-hidden="true">
+        <div class="spendly-modal-dialog cmd-palette-dialog">
+            <h2 class="sr-only" id="cmdPaletteTitle">Quick command palette</h2>
+            <div class="cmd-palette-search">
+                <svg class="cmd-palette-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="11" cy="11" r="7.5"/>
+                    <path d="m20 20-3.5-3.5"/>
+                </svg>
+                <input type="text"
+                       class="cmd-palette-input"
+                       id="cmdPaletteInput"
+                       placeholder="Jump to a section, switch period, or run an action…"
+                       autocomplete="off"
+                       autocorrect="off"
+                       spellcheck="false"
+                       aria-label="Search commands"
+                       aria-controls="cmdPaletteResults"
+                       data-modal-initial-focus>
+                <button type="button" class="cmd-palette-esc" data-modal-close aria-label="Close command palette">Esc</button>
+            </div>
+            <div class="cmd-palette-results" id="cmdPaletteResults" role="listbox" aria-label="Available commands"></div>
+            <div class="cmd-palette-footer" aria-hidden="true">
+                <span class="cmd-palette-hint"><kbd>↑</kbd><kbd>↓</kbd> Navigate</span>
+                <span class="cmd-palette-hint"><kbd>↵</kbd> Select</span>
+                <span class="cmd-palette-hint"><kbd>Esc</kbd> Close</span>
+            </div>
+        </div>
+    </div>
 
     {% block modals %}{% endblock %}
 

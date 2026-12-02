@@ -297,6 +297,7 @@
                 const isActive = activeFilterKey === item.key;
                 return (
                     '<button type="button" class="spending-legend-pill' + (isActive ? " is-active" : "") + '"' +
+                    ' data-stagger-item' +
                     ' data-category-filter="' + key + '"' +
                     ' aria-pressed="' + (isActive ? "true" : "false") + '"' +
                     ' title="Filter transactions by ' + name + '">' +
@@ -308,15 +309,30 @@
             }).join("");
 
             bindLegendListeners();
+            if (window.SpendlyMotion && typeof window.SpendlyMotion.refreshScroll === "function") {
+                window.SpendlyMotion.refreshScroll();
+            }
         }
+
+        let onLegendHover = null;
 
         function bindLegendListeners() {
             if (!legendEl) return;
             legendEl.querySelectorAll(".spending-legend-pill[data-category-filter]").forEach(function (pill) {
+                const key = pill.getAttribute("data-category-filter") || "all";
                 pill.addEventListener("click", function () {
-                    const key = pill.getAttribute("data-category-filter") || "all";
                     if (typeof onLegendClick === "function") {
                         onLegendClick(key);
+                    }
+                });
+                pill.addEventListener("mouseenter", function () {
+                    if (typeof onLegendHover === "function") {
+                        onLegendHover(key);
+                    }
+                });
+                pill.addEventListener("mouseleave", function () {
+                    if (typeof onLegendHover === "function") {
+                        onLegendHover(null);
                     }
                 });
             });
@@ -338,7 +354,11 @@
             applyVariables(cardData);
 
             if (periodEl) {
-                periodEl.textContent = cardData.period_label || "All time";
+                if (window.SpendlyMotion && typeof window.SpendlyMotion.swapText === "function") {
+                    window.SpendlyMotion.swapText(periodEl, cardData.period_label || "All time");
+                } else {
+                    periodEl.textContent = cardData.period_label || "All time";
+                }
             }
 
             const totalText = cardData.formatted_total_spent || formatInr(cardData.total_spent || 0);
@@ -351,10 +371,13 @@
             }
 
             if (dominantTextEl) {
-                if (cardData.dominant_category_name) {
-                    dominantTextEl.textContent = cardData.dominant_category_name + " · " + cardData.dominant_category_share + "%";
+                const domLabel = cardData.dominant_category_name
+                    ? cardData.dominant_category_name + " · " + cardData.dominant_category_share + "%"
+                    : "Neutral · Ready";
+                if (window.SpendlyMotion && typeof window.SpendlyMotion.swapText === "function") {
+                    window.SpendlyMotion.swapText(dominantTextEl, domLabel);
                 } else {
-                    dominantTextEl.textContent = "Neutral · Ready";
+                    dominantTextEl.textContent = domLabel;
                 }
             }
 
@@ -463,6 +486,9 @@
             syncActiveFilter: syncActiveFilter,
             setFilterHandler: function (fn) {
                 onLegendClick = fn;
+            },
+            setHoverHandler: function (fn) {
+                onLegendHover = fn;
             }
         };
     }
