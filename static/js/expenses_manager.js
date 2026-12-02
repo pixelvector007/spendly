@@ -155,6 +155,14 @@
         const detailDesc = document.getElementById("txDetailDesc");
         const detailCat = document.getElementById("txDetailCat");
         const detailDate = document.getElementById("txDetailDate");
+        const detailReceiptInput = document.getElementById("txDetailReceiptInput");
+        const detailReceiptUploadLabel = document.getElementById("txDetailReceiptUploadLabel");
+        const detailReceiptViewBtn = document.getElementById("txDetailReceiptViewBtn");
+        const detailReceiptDeleteBtn = document.getElementById("txDetailReceiptDeleteBtn");
+        const detailReceiptPreview = document.getElementById("txDetailReceiptPreview");
+        const detailReceiptThumbBtn = document.getElementById("txDetailReceiptThumbBtn");
+        const detailReceiptImg = document.getElementById("txDetailReceiptImg");
+        const detailReceiptEmpty = document.getElementById("txDetailReceiptEmpty");
         const detailEditBtn = document.getElementById("txDetailEditBtn");
         const detailDeleteBtn = document.getElementById("txDetailDeleteBtn");
         const detailFooterActions = document.getElementById("txDetailActions");
@@ -162,6 +170,17 @@
         const deleteConfirmText = document.getElementById("txDeleteConfirmText");
         const deleteCancelBtn = document.getElementById("txDeleteCancelBtn");
         const deleteProceedBtn = document.getElementById("txDeleteProceedBtn");
+
+        const receiptLightboxModalEl = document.getElementById("receiptLightboxModal");
+        const receiptLightboxController = window.SpendlyMotion && receiptLightboxModalEl
+            ? window.SpendlyMotion.createModalController(receiptLightboxModalEl, {
+                onClose: function () {
+                    if (receiptLightboxImg) receiptLightboxImg.removeAttribute("src");
+                }
+            })
+            : null;
+        const receiptLightboxImg = document.getElementById("receiptLightboxImg");
+        const receiptLightboxMeta = document.getElementById("receiptLightboxMeta");
 
         const expenseModalEl = document.getElementById("expenseFormModal");
         const expenseForm = document.getElementById("expenseForm");
@@ -173,6 +192,14 @@
         const expenseDateInput = document.getElementById("expenseDateInput");
         const expenseDescInput = document.getElementById("expenseDescriptionInput");
         const expenseDescCounter = document.getElementById("expenseDescCounter");
+        const expenseReceiptInput = document.getElementById("expenseReceiptInput");
+        const expenseReceiptEmpty = document.getElementById("expenseReceiptEmpty");
+        const expenseReceiptPickBtn = document.getElementById("expenseReceiptPickBtn");
+        const expenseReceiptPreviewBox = document.getElementById("expenseReceiptPreviewBox");
+        const expenseReceiptPreviewImg = document.getElementById("expenseReceiptPreviewImg");
+        const expenseReceiptFileName = document.getElementById("expenseReceiptFileName");
+        const expenseReceiptChangeBtn = document.getElementById("expenseReceiptChangeBtn");
+        const expenseReceiptRemoveBtn = document.getElementById("expenseReceiptRemoveBtn");
         const expenseSubmitBtn = document.getElementById("expenseSubmitBtn");
         const expenseSubmitLabel = document.getElementById("expenseSubmitLabel");
 
@@ -187,6 +214,7 @@
             ? window.SpendlyMotion.createModalController(expenseModalEl, {
                 onClose: function () {
                     clearExpenseFormError();
+                    resetPendingReceiptState();
                     if (expenseSubmitBtn) {
                         expenseSubmitBtn.classList.remove("is-loading", "is-confirmed");
                         expenseSubmitBtn.disabled = false;
@@ -218,11 +246,21 @@
 
         let activeDetailTx = null;
         let editingExpenseId = null;
+        let editingExpenseHadReceipt = false;
+        let pendingReceiptFile = null;
+        let pendingReceiptRemove = false;
+        let pendingReceiptObjectUrl = null;
+        let receiptUploadingInDetail = false;
+        let receiptCacheBust = Date.now();
         let savingExpense = false;
         let deletingExpense = false;
         let overviewAbortCtrl = null;
         let searchDebounceTimer = null;
         let pendingHighlightExpenseId = null;
+
+        const RECEIPT_MAX_BYTES = 5 * 1024 * 1024;
+        const RECEIPT_ALLOWED_TYPES = ["image/png", "image/jpeg", "image/jpg", "image/webp"];
+        const RECEIPT_ALLOWED_EXT_RE = /\.(png|jpe?g|webp)$/i;
 
         /* -------------------------------------------------------------- */
         /* Sliding Segmented Period Pill                                  */
@@ -374,7 +412,9 @@
                 category: row.getAttribute("data-category") || "",
                 category_key: row.getAttribute("data-category-key") || "other",
                 amount: parseAmount(row),
-                formatted_amount: row.getAttribute("data-amount") || ""
+                formatted_amount: row.getAttribute("data-amount") || "",
+                has_receipt: row.getAttribute("data-has-receipt") === "1",
+                receipt_url: row.getAttribute("data-receipt-url") || ""
             };
         }
 
@@ -528,6 +568,12 @@
             if (window.SpendlySpendingCard && typeof window.SpendlySpendingCard.syncActiveFilter === "function") {
                 window.SpendlySpendingCard.syncActiveFilter(activeCategory);
             }
+            if (window.SpendlyRecapCalendar && typeof window.SpendlyRecapCalendar.refresh === "function") {
+                window.SpendlyRecapCalendar.refresh();
+            }
+            if (data.recurring && window.SpendlyRecurring && typeof window.SpendlyRecurring.render === "function") {
+                window.SpendlyRecurring.render(data.recurring);
+            }
             if (window.SpendlyMotion && typeof window.SpendlyMotion.refreshScroll === "function") {
                 window.SpendlyMotion.refreshScroll();
             }
@@ -665,6 +711,111 @@
         /* Transaction Detail & Inline Delete Confirmation                */
         /* -------------------------------------------------------------- */
 
+        function receiptBustedUrl(baseUrl) {
+            if (!baseUrl) return "";
+            const sep = baseUrl.indexOf("?") === -1 ? "?" : "&";
+            return baseUrl + sep + "v=" + receiptCacheBust;
+        }
+
+        function validateReceiptFile(file) {
+            if (!file) return "Please choose a receipt image.";
+            const type = (file.type || "").toLowerCase();
+            const name = file.name || "";
+            if (RECEIPT_ALLOWED_TYPES.indexOf(type) === -1 && !RECEIPT_ALLOWED_EXT_RE.test(name)) {
+                return "Please select a PNG, JPG, or WebP receipt image.";
+            }
+            if (file.size > RECEIPT_MAX_BYTES) {
+                return "Receipt image must be 5 MB or smaller.";
+            }
+            return "";
+        }
+
+        function revokePendingReceiptUrl() {
+            if (pendingReceiptObjectUrl && window.URL && typeof window.URL.revokeObjectURL === "function") {
+                window.URL.revokeObjectURL(pendingReceiptObjectUrl);
+            }
+            pendingReceiptObjectUrl = null;
+        }
+
+        function resetPendingReceiptState() {
+            pendingReceiptFile = null;
+            pendingReceiptRemove = false;
+            editingExpenseHadReceipt = false;
+            revokePendingReceiptUrl();
+            if (expenseReceiptInput) expenseReceiptInput.value = "";
+            if (expenseReceiptPreviewImg) expenseReceiptPreviewImg.removeAttribute("src");
+            if (expenseReceiptPreviewBox) expenseReceiptPreviewBox.hidden = true;
+            if (expenseReceiptEmpty) expenseReceiptEmpty.hidden = false;
+        }
+
+        function uploadReceiptForExpense(expenseId, file) {
+            const formData = new FormData();
+            formData.append("receipt", file);
+            return fetch("/api/expenses/" + expenseId + "/receipt", {
+                method: "POST",
+                headers: { "Accept": "application/json" },
+                body: formData
+            }).then(function (resp) {
+                if (resp.redirected) {
+                    window.location.href = resp.url;
+                    return null;
+                }
+                return resp.json().then(function (body) {
+                    if (!resp.ok) {
+                        throw new Error((body && body.error) || "Could not upload receipt.");
+                    }
+                    return body;
+                });
+            });
+        }
+
+        function deleteReceiptForExpense(expenseId) {
+            return fetch("/api/expenses/" + expenseId + "/receipt", {
+                method: "DELETE",
+                headers: { "Accept": "application/json" }
+            }).then(function (resp) {
+                if (resp.redirected) {
+                    window.location.href = resp.url;
+                    return null;
+                }
+                return resp.json().then(function (body) {
+                    if (!resp.ok) {
+                        throw new Error((body && body.error) || "Could not remove receipt.");
+                    }
+                    return body;
+                });
+            });
+        }
+
+        function syncDetailReceiptUI(tx) {
+            const hasReceipt = Boolean(tx && tx.has_receipt && tx.receipt_url);
+            if (detailReceiptPreview) detailReceiptPreview.hidden = !hasReceipt;
+            if (detailReceiptEmpty) detailReceiptEmpty.hidden = hasReceipt;
+            if (detailReceiptViewBtn) detailReceiptViewBtn.hidden = !hasReceipt;
+            if (detailReceiptDeleteBtn) detailReceiptDeleteBtn.hidden = !hasReceipt;
+            if (detailReceiptUploadLabel) {
+                detailReceiptUploadLabel.textContent = hasReceipt ? "Replace receipt" : "Attach receipt";
+            }
+            if (detailReceiptImg) {
+                if (hasReceipt) {
+                    detailReceiptImg.src = receiptBustedUrl(tx.receipt_url);
+                } else {
+                    detailReceiptImg.removeAttribute("src");
+                }
+            }
+        }
+
+        function openReceiptLightbox(tx) {
+            if (!receiptLightboxController || !tx || !tx.receipt_url) return;
+            if (receiptLightboxImg) {
+                receiptLightboxImg.src = receiptBustedUrl(tx.receipt_url);
+            }
+            if (receiptLightboxMeta) {
+                receiptLightboxMeta.textContent = (tx.description || "Expense") + " · " + (tx.formatted_amount || "") + " · " + (tx.date || "");
+            }
+            receiptLightboxController.open();
+        }
+
         function resetDeleteConfirmation() {
             if (deleteConfirmBar) deleteConfirmBar.hidden = true;
             if (detailFooterActions) detailFooterActions.hidden = false;
@@ -688,6 +839,7 @@
                 detailCat.textContent = activeDetailTx.category;
                 detailCat.className = "category-badge category-" + activeDetailTx.category_key;
             }
+            syncDetailReceiptUI(activeDetailTx);
             detailController.open();
         }
 
@@ -800,6 +952,79 @@
                 .catch(function (err) {
                     notify("error", err && err.message ? err.message : "Could not restore deleted expense.");
                 });
+        }
+
+        if (detailReceiptViewBtn) {
+            detailReceiptViewBtn.addEventListener("click", function () {
+                openReceiptLightbox(activeDetailTx);
+            });
+        }
+
+        if (detailReceiptThumbBtn) {
+            detailReceiptThumbBtn.addEventListener("click", function () {
+                openReceiptLightbox(activeDetailTx);
+            });
+        }
+
+        if (detailReceiptInput) {
+            detailReceiptInput.addEventListener("change", function () {
+                const file = detailReceiptInput.files && detailReceiptInput.files[0];
+                detailReceiptInput.value = "";
+                if (!file || !activeDetailTx || !activeDetailTx.id || receiptUploadingInDetail) return;
+
+                const errMsg = validateReceiptFile(file);
+                if (errMsg) {
+                    notify("error", errMsg);
+                    return;
+                }
+
+                receiptUploadingInDetail = true;
+                if (detailReceiptUploadLabel) detailReceiptUploadLabel.textContent = "Uploading...";
+                uploadReceiptForExpense(activeDetailTx.id, file)
+                    .then(function (body) {
+                        if (!body) return;
+                        receiptCacheBust = Date.now();
+                        activeDetailTx.has_receipt = Boolean(body.has_receipt);
+                        activeDetailTx.receipt_url = body.receipt_url || "";
+                        syncDetailReceiptUI(activeDetailTx);
+                        pendingHighlightExpenseId = activeDetailTx.id;
+                        loadPeriodOverview(activePeriod, activeStartDate, activeEndDate, { useSkeleton: false });
+                        notify("success", "Receipt saved for " + (activeDetailTx.description || "expense") + ".");
+                    })
+                    .catch(function (err) {
+                        syncDetailReceiptUI(activeDetailTx);
+                        notify("error", err && err.message ? err.message : "Could not upload receipt.");
+                    })
+                    .finally(function () {
+                        receiptUploadingInDetail = false;
+                    });
+            });
+        }
+
+        if (detailReceiptDeleteBtn) {
+            detailReceiptDeleteBtn.addEventListener("click", function () {
+                if (!activeDetailTx || !activeDetailTx.id || receiptUploadingInDetail) return;
+                receiptUploadingInDetail = true;
+                detailReceiptDeleteBtn.disabled = true;
+                deleteReceiptForExpense(activeDetailTx.id)
+                    .then(function (body) {
+                        if (!body) return;
+                        receiptCacheBust = Date.now();
+                        activeDetailTx.has_receipt = false;
+                        activeDetailTx.receipt_url = "";
+                        syncDetailReceiptUI(activeDetailTx);
+                        pendingHighlightExpenseId = activeDetailTx.id;
+                        loadPeriodOverview(activePeriod, activeStartDate, activeEndDate, { useSkeleton: false });
+                        notify("success", "Receipt removed.");
+                    })
+                    .catch(function (err) {
+                        notify("error", err && err.message ? err.message : "Could not remove receipt.");
+                    })
+                    .finally(function () {
+                        receiptUploadingInDetail = false;
+                        detailReceiptDeleteBtn.disabled = false;
+                    });
+            });
         }
 
         if (detailEditBtn) {
@@ -936,9 +1161,11 @@
         function openExpenseModal(mode, txData) {
             if (!expenseController || !expenseForm) return;
             clearExpenseFormError();
+            resetPendingReceiptState();
 
             const isEdit = mode === "edit" && txData && txData.id;
             editingExpenseId = isEdit ? txData.id : null;
+            editingExpenseHadReceipt = Boolean(isEdit && txData.has_receipt && txData.receipt_url);
 
             if (expenseModalTitle) {
                 expenseModalTitle.textContent = isEdit ? "Edit Expense" : "Add Expense";
@@ -951,11 +1178,18 @@
                 expenseAmountInput.value = isEdit ? String(txData.amount || "") : "";
             }
             if (expenseDateInput) {
-                expenseDateInput.value = isEdit && txData.iso_date ? txData.iso_date : todayIso();
+                expenseDateInput.value = (txData && txData.iso_date) ? txData.iso_date : todayIso();
             }
             if (expenseDescInput) {
                 expenseDescInput.value = isEdit ? (txData.description || "") : "";
                 syncDescCounter();
+            }
+
+            if (editingExpenseHadReceipt && expenseReceiptPreviewImg && expenseReceiptPreviewBox && expenseReceiptEmpty) {
+                expenseReceiptPreviewImg.src = receiptBustedUrl(txData.receipt_url);
+                if (expenseReceiptFileName) expenseReceiptFileName.textContent = "Current receipt image";
+                expenseReceiptEmpty.hidden = true;
+                expenseReceiptPreviewBox.hidden = false;
             }
 
             selectExpenseCategoryPill(isEdit ? txData.category : "Food");
@@ -966,6 +1200,57 @@
                     expenseAmountInput.focus();
                     if (isEdit) expenseAmountInput.select();
                 }
+            });
+        }
+
+        if (expenseReceiptPickBtn && expenseReceiptInput) {
+            expenseReceiptPickBtn.addEventListener("click", function () {
+                expenseReceiptInput.click();
+            });
+        }
+
+        if (expenseReceiptChangeBtn && expenseReceiptInput) {
+            expenseReceiptChangeBtn.addEventListener("click", function () {
+                expenseReceiptInput.click();
+            });
+        }
+
+        if (expenseReceiptRemoveBtn) {
+            expenseReceiptRemoveBtn.addEventListener("click", function () {
+                const hadServerReceipt = editingExpenseHadReceipt;
+                resetPendingReceiptState();
+                editingExpenseHadReceipt = hadServerReceipt;
+                pendingReceiptRemove = hadServerReceipt;
+            });
+        }
+
+        if (expenseReceiptInput) {
+            expenseReceiptInput.addEventListener("change", function () {
+                const file = expenseReceiptInput.files && expenseReceiptInput.files[0];
+                expenseReceiptInput.value = "";
+                if (!file) return;
+
+                const errMsg = validateReceiptFile(file);
+                if (errMsg) {
+                    showExpenseFormError(errMsg);
+                    return;
+                }
+                clearExpenseFormError();
+                revokePendingReceiptUrl();
+                pendingReceiptFile = file;
+                pendingReceiptRemove = false;
+
+                if (window.URL && typeof window.URL.createObjectURL === "function") {
+                    pendingReceiptObjectUrl = window.URL.createObjectURL(file);
+                    if (expenseReceiptPreviewImg) {
+                        expenseReceiptPreviewImg.src = pendingReceiptObjectUrl;
+                    }
+                }
+                if (expenseReceiptFileName) {
+                    expenseReceiptFileName.textContent = file.name || "Selected receipt";
+                }
+                if (expenseReceiptEmpty) expenseReceiptEmpty.hidden = true;
+                if (expenseReceiptPreviewBox) expenseReceiptPreviewBox.hidden = false;
             });
         }
 
@@ -1087,8 +1372,39 @@
                         });
                     })
                     .then(function (body) {
-                        if (!body) return;
+                        if (!body) return null;
                         const savedExpense = body.expense || {};
+                        const receiptPromise = pendingReceiptFile && savedExpense.id
+                            ? uploadReceiptForExpense(savedExpense.id, pendingReceiptFile)
+                                .then(function () {
+                                    receiptCacheBust = Date.now();
+                                    return "";
+                                })
+                                .catch(function (err) {
+                                    return (err && err.message) || "Expense saved, but receipt upload failed.";
+                                })
+                            : (isEdit && pendingReceiptRemove && savedExpense.id
+                                ? deleteReceiptForExpense(savedExpense.id)
+                                    .then(function () {
+                                        receiptCacheBust = Date.now();
+                                        return "";
+                                    })
+                                    .catch(function (err) {
+                                        return (err && err.message) || "Expense saved, but receipt removal failed.";
+                                    })
+                                : Promise.resolve(""));
+
+                        return receiptPromise.then(function (receiptWarning) {
+                            return {
+                                savedExpense: savedExpense,
+                                receiptWarning: receiptWarning
+                            };
+                        });
+                    })
+                    .then(function (result) {
+                        if (!result) return;
+                        const savedExpense = result.savedExpense;
+                        const receiptWarning = result.receiptWarning;
                         pendingHighlightExpenseId = savedExpense.id || null;
 
                         if (expenseSubmitBtn) {
@@ -1106,6 +1422,10 @@
                             loadPeriodOverview(activePeriod, activeStartDate, activeEndDate, {
                                 useSkeleton: false
                             });
+
+                            if (receiptWarning) {
+                                notify("error", receiptWarning);
+                            }
 
                             const savedIso = savedExpense.iso_date || isoDate;
                             const outsidePeriod = activePeriod !== "all" && (
@@ -1185,6 +1505,12 @@
                 );
             }).join("");
 
+            if (window.SpendlyRecapCalendar && typeof window.SpendlyRecapCalendar.refresh === "function") {
+                window.SpendlyRecapCalendar.refresh();
+            }
+            if (data.recurring && window.SpendlyRecurring && typeof window.SpendlyRecurring.render === "function") {
+                window.SpendlyRecurring.render(data.recurring);
+            }
             if (window.SpendlyMotion && typeof window.SpendlyMotion.refreshScroll === "function") {
                 window.SpendlyMotion.refreshScroll();
             }
@@ -1259,6 +1585,13 @@
             const categories = Array.isArray(data.categories) ? data.categories : [];
             const timeline = Array.isArray(data.timeline) ? data.timeline : [];
             renderInsights(data.insights || []);
+            if (window.SpendlyBudgets) {
+                if (data.budgets && typeof window.SpendlyBudgets.getCurrentMonth === "function" && window.SpendlyBudgets.getCurrentMonth() === data.budgets.month) {
+                    window.SpendlyBudgets.render(data.budgets);
+                } else if (typeof window.SpendlyBudgets.refresh === "function") {
+                    window.SpendlyBudgets.refresh();
+                }
+            }
 
             if (categoryCountMeta) {
                 categoryCountMeta.textContent = categories.length === 1
@@ -1363,6 +1696,10 @@
                             const flashClass = (pendingHighlightExpenseId && Number(tx.id) === Number(pendingHighlightExpenseId))
                                 ? " is-just-updated"
                                 : "";
+                            const hasReceipt = Boolean(tx.has_receipt && tx.receipt_url);
+                            const receiptChip = hasReceipt
+                                ? '<span class="tx-receipt-tag" title="Receipt attached" aria-label="Receipt attached"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>Receipt</span>'
+                                : "";
                             return (
                                 '<tr class="tx-row' + flashClass + '" tabindex="0" data-index="' + index + '"' +
                                     ' data-id="' + escapeHtml(tx.id) + '"' +
@@ -1372,9 +1709,11 @@
                                     ' data-category="' + escapeHtml(tx.category) + '"' +
                                     ' data-category-key="' + key + '"' +
                                     ' data-raw-amount="' + escapeHtml(tx.amount) + '"' +
-                                    ' data-amount="' + escapeHtml(tx.formatted_amount) + '">' +
+                                    ' data-amount="' + escapeHtml(tx.formatted_amount) + '"' +
+                                    ' data-has-receipt="' + (hasReceipt ? "1" : "0") + '"' +
+                                    ' data-receipt-url="' + escapeHtml(tx.receipt_url || "") + '">' +
                                     '<td class="profile-td-date">' + escapeHtml(tx.date) + "</td>" +
-                                    '<td class="profile-td-desc"><span class="tx-desc-wrap"><span class="tx-cat-dot category-dot-' + key + '" aria-hidden="true"></span><span>' + escapeHtml(tx.description) + "</span></span></td>" +
+                                    '<td class="profile-td-desc"><span class="tx-desc-wrap"><span class="tx-cat-dot category-dot-' + key + '" aria-hidden="true"></span><span>' + escapeHtml(tx.description) + "</span>" + receiptChip + "</span></td>" +
                                     '<td><span class="category-badge category-' + key + '">' + escapeHtml(tx.category) + "</span></td>" +
                                     '<td class="profile-td-amount is-right profile-tabular">' +
                                         '<span class="tx-amount-cell">' +
@@ -1569,6 +1908,22 @@
                     const trendEl = document.getElementById("categoryBreakdownSection") || breakdownSection;
                     if (trendEl) {
                         trendEl.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "start" });
+                    }
+                    return;
+                }
+
+                if (action === "focus_budgets") {
+                    const budgetsEl = document.getElementById("budgetsSection");
+                    if (budgetsEl) {
+                        budgetsEl.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "start" });
+                    }
+                    return;
+                }
+
+                if (action === "focus_recurring") {
+                    const recurringEl = document.getElementById("recurringSection");
+                    if (recurringEl) {
+                        recurringEl.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "start" });
                     }
                     return;
                 }
@@ -1819,10 +2174,17 @@
         window.SpendlyDashboard = {
             refreshOverview: function () {
                 return loadPeriodOverview(activePeriod, activeStartDate, activeEndDate, { useSkeleton: false });
-            }
+            },
+            openCreateModal: function (presetIsoDate) {
+                openExpenseModal("create", presetIsoDate ? { iso_date: presetIsoDate } : null);
+            },
         };
 
         document.addEventListener("spendly:expenses-changed", function () {
+            loadPeriodOverview(activePeriod, activeStartDate, activeEndDate, { useSkeleton: false });
+        });
+
+        document.addEventListener("spendly:budgets-changed", function () {
             loadPeriodOverview(activePeriod, activeStartDate, activeEndDate, { useSkeleton: false });
         });
 

@@ -120,6 +120,10 @@
                             <dt>Ledger currency</dt>
                             <dd>INR (₹)</dd>
                         </div>
+                        <div class="profile-info-row">
+                            <dt>Appearance</dt>
+                            <dd id="infoThemeStatus">{{ user_theme_preference | capitalize }}</dd>
+                        </div>
                     </dl>
                 </div>
             </div>
@@ -283,6 +287,123 @@
             </div>
         </section>
 
+        <section class="profile-card glass-regular budgets-card"
+                 id="budgetsSection"
+                 data-month="{{ budgets_overview.month }}"
+                 data-reveal="perspective"
+                 aria-labelledby="budgetsHeading">
+            <div class="profile-card-header">
+                <div class="profile-card-title-group">
+                    <h2 id="budgetsHeading" class="profile-card-title">Monthly Budgets</h2>
+                    <div class="month-nav-pill glass-subtle" role="group" aria-label="Select budget month">
+                        <button type="button" class="month-nav-btn" id="budgetPrevMonthBtn" aria-label="Previous month">&lsaquo;</button>
+                        <span class="month-nav-label" id="budgetMonthLabel">{{ budgets_overview.month_label }}</span>
+                        <button type="button" class="month-nav-btn" id="budgetNextMonthBtn" aria-label="Next month">&rsaquo;</button>
+                    </div>
+                </div>
+                <button type="button" class="tx-add-inline-btn glass-subtle" id="openBudgetModalBtn">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+                    <span>Set Budget</span>
+                </button>
+            </div>
+
+            <div class="budget-overall-banner glass-subtle"
+                 id="budgetOverallBanner"
+                 tabindex="0"
+                 role="button"
+                 aria-label="Edit overall monthly budget"
+                 {% if not budgets_overview.items %}hidden{% endif %}>
+                <div class="budget-overall-top">
+                    <div class="budget-overall-heading">
+                        <span class="budget-overall-title" id="budgetOverallTitle">
+                            {{ 'Overall Monthly Budget' if budgets_overview.overall.has_explicit_overall else 'Combined Category Budgets' }}
+                        </span>
+                        <span class="budget-status-pill budget-status-pill--{{ budgets_overview.overall.status }}" id="budgetOverallStatus">
+                            {% if budgets_overview.overall.status == 'exceeded' %}Exceeded{% elif budgets_overview.overall.status == 'warn' %}Approaching limit{% else %}On track{% endif %} ({{ budgets_overview.overall.pct_used }}%)
+                        </span>
+                    </div>
+                    <div class="budget-overall-figures profile-tabular">
+                        <span id="budgetOverallNumbers">{{ budgets_overview.overall.formatted_spent }} of {{ budgets_overview.overall.formatted_limit }}</span>
+                    </div>
+                </div>
+                <div class="budget-bar-track budget-bar-track--lg">
+                    <div class="budget-bar-fill budget-bar-fill--{{ budgets_overview.overall.status }}"
+                         id="budgetOverallFill"
+                         data-pct="{{ budgets_overview.overall.bar_pct }}"></div>
+                </div>
+                <p class="budget-overall-remaining profile-tabular" id="budgetOverallRemaining">
+                    {% if budgets_overview.overall.is_over %}
+                    Exceeded by {{ budgets_overview.overall.formatted_remaining }}
+                    {% else %}
+                    {{ budgets_overview.overall.formatted_remaining }} remaining
+                    {% endif %}
+                </p>
+            </div>
+
+            <div class="budget-category-grid" id="budgetCategoryGrid" {% if not budgets_overview.items %}hidden{% endif %}></div>
+
+            <div class="empty-state-panel" id="budgetEmptyState" {% if budgets_overview.items %}hidden{% endif %}>
+                <div class="empty-state-icon" aria-hidden="true">
+                    <svg viewBox="0 0 48 48">
+                        <rect x="8" y="12" width="32" height="24" rx="5"/>
+                        <path d="M16 24h16"/>
+                        <path d="M16 30h9"/>
+                    </svg>
+                </div>
+                <p class="empty-state-title">No monthly budgets set for this month</p>
+                <p class="empty-state-sub">Create a monthly cap or category limits to track remaining budget live as you spend.</p>
+                <div class="empty-state-actions">
+                    <button type="button" class="btn-ghost empty-state-cta" id="budgetEmptyAddBtn">Create a monthly budget</button>
+                </div>
+            </div>
+        </section>
+
+        <section class="profile-card glass-regular recurring-card"
+                 id="recurringSection"
+                 data-reveal="perspective"
+                 aria-labelledby="recurringHeading">
+            <div class="profile-card-header">
+                <div class="profile-card-title-group">
+                    <h2 id="recurringHeading" class="profile-card-title">Recurring Expenses</h2>
+                    <span class="profile-card-meta profile-tabular" id="recurringMonthlyEst">{{ recurring_overview.formatted_estimated_monthly_total }} / mo est.</span>
+                </div>
+                <button type="button" class="tx-add-inline-btn glass-subtle" id="openRecurringModalBtn">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+                    <span>Schedule</span>
+                </button>
+            </div>
+
+            <div class="recurring-upcoming-strip glass-subtle"
+                 id="recurringUpcomingStrip"
+                 {% if not recurring_overview.upcoming %}hidden{% endif %}>
+                <span class="recurring-upcoming-kicker">Upcoming</span>
+                {% for item in recurring_overview.upcoming[:3] %}
+                <span class="recurring-upcoming-chip">
+                    <span class="tx-cat-dot category-dot-{{ item.category_key }}" aria-hidden="true"></span>
+                    <span>{{ item.description }}</span>
+                    <strong class="profile-tabular">{{ item.formatted_amount }}</strong>
+                    <span class="recurring-upcoming-due">{{ item.due_hint }}</span>
+                </span>
+                {% endfor %}
+            </div>
+
+            <div class="recurring-list" id="recurringList" {% if not recurring_overview.items %}hidden{% endif %}></div>
+
+            <div class="empty-state-panel" id="recurringEmptyState" {% if recurring_overview.items %}hidden{% endif %}>
+                <div class="empty-state-icon" aria-hidden="true">
+                    <svg viewBox="0 0 48 48">
+                        <path d="M36 16a14 14 0 1 0 3 13"/>
+                        <polyline points="36 8 36 16 28 16"/>
+                    </svg>
+                </div>
+                <p class="empty-state-title">No recurring expenses scheduled</p>
+                <p class="empty-state-sub">Automate rent, subscriptions, or commuting passes daily, weekly, monthly, or yearly.</p>
+                <div class="empty-state-actions">
+                    <button type="button" class="btn-ghost empty-state-cta" id="recurringEmptyAddBtn">Schedule recurring expense</button>
+                </div>
+            </div>
+        </section>
+
         <section class="profile-card glass-regular" id="recentTransactionsSection" data-reveal="perspective" aria-labelledby="recent-transactions-heading">
             <div class="profile-card-header">
                 <div class="profile-card-title-group">
@@ -369,12 +490,20 @@
                             data-category="{{ expense.category }}"
                             data-category-key="{{ expense.category_key }}"
                             data-raw-amount="{{ expense.amount }}"
-                            data-amount="{{ expense.formatted_amount }}">
+                            data-amount="{{ expense.formatted_amount }}"
+                            data-has-receipt="{{ '1' if expense.has_receipt else '0' }}"
+                            data-receipt-url="{{ expense.receipt_url or '' }}">
                             <td class="profile-td-date">{{ expense.date }}</td>
                             <td class="profile-td-desc">
                                 <span class="tx-desc-wrap">
                                     <span class="tx-cat-dot category-dot-{{ expense.category_key }}" aria-hidden="true"></span>
                                     <span>{{ expense.description }}</span>
+                                    {% if expense.has_receipt %}
+                                    <span class="tx-receipt-tag" title="Receipt attached" aria-label="Receipt attached">
+                                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+                                        Receipt
+                                    </span>
+                                    {% endif %}
                                 </span>
                             </td>
                             <td>
@@ -529,6 +658,118 @@
                 </div>
             </div>
         </section>
+
+        <section class="profile-card glass-regular recap-calendar-section"
+                 id="monthlyRecapSection"
+                 data-month="{{ recap_calendar.month }}"
+                 data-reveal="perspective"
+                 aria-labelledby="recapCalendarHeading">
+            <div class="profile-card-header">
+                <div class="profile-card-title-group">
+                    <h2 id="recapCalendarHeading" class="profile-card-title">Monthly Recap &amp; Calendar</h2>
+                    <span class="profile-card-meta profile-tabular" id="recapActiveDaysMeta">{{ recap_calendar.recap.active_days }} active {{ 'day' if recap_calendar.recap.active_days == 1 else 'days' }}</span>
+                </div>
+                <div class="recap-month-controls">
+                    <div class="month-nav-pill glass-subtle" role="group" aria-label="Navigate months">
+                        <button type="button" class="month-nav-btn" id="recapPrevMonthBtn" aria-label="Previous month">&lsaquo;</button>
+                        <span class="month-nav-label" id="recapMonthLabel">{{ recap_calendar.month_label }}</span>
+                        <button type="button" class="month-nav-btn" id="recapNextMonthBtn" aria-label="Next month">&rsaquo;</button>
+                    </div>
+                    <input type="month"
+                           id="recapMonthPicker"
+                           class="period-date-input recap-month-input"
+                           aria-label="Pick month"
+                           value="{{ recap_calendar.month }}">
+                </div>
+            </div>
+
+            <div class="recap-metrics-grid" data-stagger-group>
+                <article class="recap-metric-card glass-subtle" data-stagger-item>
+                    <p class="recap-metric-label">Monthly Spending</p>
+                    <p class="recap-metric-value profile-tabular" id="recapTotalSpent">{{ recap_calendar.recap.formatted_total_spent }}</p>
+                    <span class="recap-delta-pill recap-delta-pill--flat" id="recapComparisonBadge"></span>
+                </article>
+
+                <article class="recap-metric-card glass-subtle" data-stagger-item>
+                    <p class="recap-metric-label">Daily Average</p>
+                    <p class="recap-metric-value profile-tabular" id="recapAvgDaily">{{ recap_calendar.recap.formatted_avg_daily }} / day</p>
+                    <p class="recap-metric-sub">Calculated across month elapsed days</p>
+                </article>
+
+                <article class="recap-metric-card glass-subtle" data-stagger-item>
+                    <p class="recap-metric-label">Highest Category</p>
+                    <p class="recap-metric-value" id="recapTopCategory">{{ recap_calendar.recap.top_category.category if recap_calendar.recap.top_category else '—' }}</p>
+                    <p class="recap-metric-sub" id="recapTopCategorySub">
+                        {% if recap_calendar.recap.top_category %}
+                        {{ recap_calendar.recap.top_category.formatted_total }} · {{ recap_calendar.recap.top_category.pct }}% of month
+                        {% else %}
+                        No expenses recorded
+                        {% endif %}
+                    </p>
+                </article>
+
+                <article class="recap-metric-card glass-subtle" data-stagger-item>
+                    <p class="recap-metric-label">Largest Expense</p>
+                    <p class="recap-metric-value profile-tabular" id="recapLargestExpense">{{ recap_calendar.recap.largest_expense.formatted_amount if recap_calendar.recap.largest_expense else '₹0.00' }}</p>
+                    <p class="recap-metric-sub" id="recapLargestExpenseSub">
+                        {% if recap_calendar.recap.largest_expense %}
+                        {{ recap_calendar.recap.largest_expense.description }} · {{ recap_calendar.recap.largest_expense.formatted_date }}
+                        {% else %}
+                        No expenses yet
+                        {% endif %}
+                    </p>
+                </article>
+
+                <button type="button" class="recap-metric-card recap-metric-card--interactive glass-subtle" id="recapPeakDayCard" data-stagger-item>
+                    <p class="recap-metric-label">Most Expensive Day</p>
+                    <p class="recap-metric-value profile-tabular" id="recapPeakDayValue">{{ recap_calendar.recap.most_expensive_day.formatted_date if recap_calendar.recap.most_expensive_day else '—' }}</p>
+                    <p class="recap-metric-sub" id="recapPeakDaySub">
+                        {% if recap_calendar.recap.most_expensive_day %}
+                        {{ recap_calendar.recap.most_expensive_day.formatted_total }} · Click to inspect
+                        {% else %}
+                        No peak day recorded
+                        {% endif %}
+                    </p>
+                </button>
+            </div>
+
+            <div class="calendar-panel glass-subtle">
+                <div class="calendar-panel-head">
+                    <span class="calendar-panel-title">Daily Spending Activity</span>
+                    <div class="calendar-legend" aria-label="Spending intensity key">
+                        <span class="calendar-legend-label">Less</span>
+                        <span class="calendar-legend-swatch calendar-cell--tier-0" aria-hidden="true"></span>
+                        <span class="calendar-legend-swatch calendar-cell--tier-1" aria-hidden="true"></span>
+                        <span class="calendar-legend-swatch calendar-cell--tier-2" aria-hidden="true"></span>
+                        <span class="calendar-legend-swatch calendar-cell--tier-3" aria-hidden="true"></span>
+                        <span class="calendar-legend-swatch calendar-cell--tier-4" aria-hidden="true"></span>
+                        <span class="calendar-legend-label">More</span>
+                        <span class="calendar-legend-spike"><span class="calendar-spike-dot" aria-hidden="true"></span> High spend day</span>
+                    </div>
+                </div>
+
+                <div class="calendar-weekdays" aria-hidden="true">
+                    <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span>
+                </div>
+
+                <div class="calendar-grid" id="financialCalendarGrid" role="grid" aria-label="Monthly spending calendar"></div>
+
+                <div class="calendar-day-panel" id="calendarDayPanel" hidden>
+                    <div class="calendar-day-panel-head">
+                        <div>
+                            <h3 class="calendar-day-panel-title" id="calendarDayTitle">Selected Date</h3>
+                            <span class="calendar-day-panel-total profile-tabular" id="calendarDayTotal"></span>
+                        </div>
+                        <button type="button" class="tx-add-inline-btn glass-subtle" id="calendarDayAddBtn">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+                            <span>Add on date</span>
+                        </button>
+                    </div>
+                    <ul class="calendar-day-tx-list" id="calendarDayTxList" hidden></ul>
+                    <p class="calendar-day-empty" id="calendarDayEmpty" hidden>No transactions recorded on this date.</p>
+                </div>
+            </div>
+        </section>
     </div>
 </section>
 {% endblock %}
@@ -623,6 +864,14 @@
                            value="{{ user['email'] }}"
                            required>
                 </div>
+                <div class="form-group">
+                    <label>Appearance</label>
+                    <div class="theme-switcher theme-switcher--inline" role="group" aria-label="Choose appearance theme">
+                        <button type="button" class="theme-switcher-opt" data-theme-option="light" aria-pressed="false">Light</button>
+                        <button type="button" class="theme-switcher-opt" data-theme-option="dark" aria-pressed="false">Dark</button>
+                        <button type="button" class="theme-switcher-opt" data-theme-option="system" aria-pressed="false">System</button>
+                    </div>
+                </div>
             </div>
 
             <div class="edit-profile-footer">
@@ -657,6 +906,30 @@
                     <span class="tx-detail-label">Date</span>
                     <span class="tx-detail-value" id="txDetailDate"></span>
                 </div>
+            </div>
+
+            <div class="tx-detail-receipt" id="txDetailReceiptSection">
+                <div class="tx-detail-receipt-head">
+                    <span class="tx-detail-label">Receipt</span>
+                    <div class="tx-detail-receipt-actions">
+                        <label for="txDetailReceiptInput" class="tx-receipt-action-btn" id="txDetailReceiptUploadBtn">
+                            <span id="txDetailReceiptUploadLabel">Attach receipt</span>
+                        </label>
+                        <input type="file"
+                               id="txDetailReceiptInput"
+                               accept="image/png,image/jpeg,image/webp"
+                               hidden>
+                        <button type="button" class="tx-receipt-action-btn" id="txDetailReceiptViewBtn" hidden>View full</button>
+                        <button type="button" class="tx-receipt-action-btn tx-receipt-action-btn--danger" id="txDetailReceiptDeleteBtn" hidden>Remove</button>
+                    </div>
+                </div>
+                <div class="tx-detail-receipt-preview" id="txDetailReceiptPreview" hidden>
+                    <button type="button" class="tx-detail-receipt-thumb-btn" id="txDetailReceiptThumbBtn" aria-label="View full size receipt">
+                        <img id="txDetailReceiptImg" alt="Attached expense receipt">
+                    </button>
+                    <span class="tx-detail-receipt-hint">Click receipt to view full size</span>
+                </div>
+                <p class="tx-detail-receipt-empty" id="txDetailReceiptEmpty">No receipt attached to this expense yet.</p>
             </div>
 
             <div class="tx-detail-footer">
@@ -763,6 +1036,35 @@
                 </div>
             </div>
 
+            <div class="form-group">
+                <div class="expense-label-row">
+                    <label for="expenseReceiptInput">Receipt (Optional)</label>
+                    <span class="expense-receipt-meta">PNG, JPG or WebP up to 5 MB</span>
+                </div>
+                <div class="expense-receipt-field" id="expenseReceiptField">
+                    <input type="file"
+                           id="expenseReceiptInput"
+                           accept="image/png,image/jpeg,image/webp"
+                           hidden>
+                    <div class="expense-receipt-empty" id="expenseReceiptEmpty">
+                        <button type="button" class="btn-ghost expense-receipt-pick-btn" id="expenseReceiptPickBtn">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+                            <span>Attach Receipt Image</span>
+                        </button>
+                    </div>
+                    <div class="expense-receipt-preview-box" id="expenseReceiptPreviewBox" hidden>
+                        <img id="expenseReceiptPreviewImg" alt="Selected receipt preview">
+                        <div class="expense-receipt-preview-info">
+                            <span class="expense-receipt-preview-name" id="expenseReceiptFileName">Receipt attached</span>
+                            <div class="expense-receipt-preview-actions">
+                                <button type="button" class="tx-receipt-action-btn" id="expenseReceiptChangeBtn">Replace</button>
+                                <button type="button" class="tx-receipt-action-btn tx-receipt-action-btn--danger" id="expenseReceiptRemoveBtn">Remove</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
             <div class="edit-profile-footer">
                 <button type="button" class="btn-ghost" data-modal-close>Cancel</button>
                 <button type="submit" class="btn-primary expense-submit-btn" id="expenseSubmitBtn">
@@ -775,13 +1077,198 @@
         </form>
     </div>
 </div>
+<div id="budgetModal" class="spendly-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="budgetModalTitle">
+    <div class="spendly-modal-dialog">
+        <div class="spendly-modal-header">
+            <h2 id="budgetModalTitle" class="spendly-modal-title">Set Monthly Budget</h2>
+            <button type="button" class="spendly-modal-close" data-modal-close aria-label="Close budget modal">&times;</button>
+        </div>
+        <form id="budgetForm" class="spendly-modal-body" novalidate>
+            <div class="auth-error" id="budgetFormError" role="alert" hidden></div>
+
+            <div class="expense-two-col">
+                <div class="form-group">
+                    <label for="budgetCategorySelect">Budget Scope</label>
+                    <select id="budgetCategorySelect" name="category" class="form-input">
+                        <option value="__total__">Overall Monthly Budget</option>
+                        <option value="Food">Food</option>
+                        <option value="Transport">Transport</option>
+                        <option value="Bills">Bills</option>
+                        <option value="Health">Health</option>
+                        <option value="Entertainment">Entertainment</option>
+                        <option value="Shopping">Shopping</option>
+                        <option value="Education">Education</option>
+                        <option value="Travel">Travel</option>
+                        <option value="Other">Other</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="budgetMonthInput">Month</label>
+                    <input type="month"
+                           id="budgetMonthInput"
+                           name="month"
+                           class="form-input"
+                           value="{{ current_month_key }}"
+                           required>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="budgetLimitInput">Monthly Limit (INR)</label>
+                <div class="expense-amount-wrap">
+                    <span class="expense-currency-prefix" aria-hidden="true">₹</span>
+                    <input type="number"
+                           id="budgetLimitInput"
+                           name="amount_limit"
+                           inputmode="decimal"
+                           class="form-input expense-amount-input profile-tabular"
+                           placeholder="0.00"
+                           min="1"
+                           step="0.01"
+                           required
+                           data-modal-initial-focus>
+                </div>
+                <div class="amount-presets" aria-label="Quick limit additions">
+                    <button type="button" class="amount-preset-chip" data-budget-limit-add="1000">+₹1,000</button>
+                    <button type="button" class="amount-preset-chip" data-budget-limit-add="2500">+₹2,500</button>
+                    <button type="button" class="amount-preset-chip" data-budget-limit-add="5000">+₹5,000</button>
+                </div>
+            </div>
+
+            <div class="edit-profile-footer">
+                <button type="button" class="tx-detail-btn tx-detail-btn--danger" id="budgetDeleteBtn" hidden>Delete</button>
+                <button type="button" class="btn-ghost" data-modal-close>Cancel</button>
+                <button type="submit" class="btn-primary edit-save-btn" id="budgetSubmitBtn">Save Budget</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div id="recurringModal" class="spendly-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="recurringModalTitle">
+    <div class="spendly-modal-dialog">
+        <div class="spendly-modal-header">
+            <h2 id="recurringModalTitle" class="spendly-modal-title">New Recurring Expense</h2>
+            <button type="button" class="spendly-modal-close" data-modal-close aria-label="Close recurring expense modal">&times;</button>
+        </div>
+        <form id="recurringForm" class="spendly-modal-body" novalidate>
+            <div class="auth-error" id="recurringFormError" role="alert" hidden></div>
+
+            <div class="expense-two-col">
+                <div class="form-group">
+                    <label for="recurringAmountInput">Amount (INR)</label>
+                    <div class="expense-amount-wrap">
+                        <span class="expense-currency-prefix" aria-hidden="true">₹</span>
+                        <input type="number"
+                               id="recurringAmountInput"
+                               name="amount"
+                               inputmode="decimal"
+                               class="form-input expense-amount-input profile-tabular"
+                               placeholder="0.00"
+                               min="0.01"
+                               step="0.01"
+                               required
+                               data-modal-initial-focus>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="recurringCategorySelect">Category</label>
+                    <select id="recurringCategorySelect" name="category" class="form-input">
+                        <option value="Bills">Bills</option>
+                        <option value="Food">Food</option>
+                        <option value="Transport">Transport</option>
+                        <option value="Health">Health</option>
+                        <option value="Entertainment">Entertainment</option>
+                        <option value="Shopping">Shopping</option>
+                        <option value="Education">Education</option>
+                        <option value="Travel">Travel</option>
+                        <option value="Other">Other</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label id="recurringFreqLabel">Frequency</label>
+                <input type="hidden" id="recurringFrequencyInput" name="frequency" value="monthly">
+                <div class="recurring-freq-grid" role="radiogroup" aria-labelledby="recurringFreqLabel">
+                    <button type="button" class="expense-cat-pill" role="radio" aria-checked="false" data-recurring-freq="daily">Daily</button>
+                    <button type="button" class="expense-cat-pill" role="radio" aria-checked="false" data-recurring-freq="weekly">Weekly</button>
+                    <button type="button" class="expense-cat-pill is-selected" role="radio" aria-checked="true" data-recurring-freq="monthly">Monthly</button>
+                    <button type="button" class="expense-cat-pill" role="radio" aria-checked="false" data-recurring-freq="yearly">Yearly</button>
+                </div>
+            </div>
+
+            <div class="expense-two-col">
+                <div class="form-group">
+                    <label for="recurringDateInput" id="recurringDateLabel">Start date</label>
+                    <input type="date"
+                           id="recurringDateInput"
+                           name="start_date"
+                           class="form-input"
+                           value="{{ default_expense_date }}"
+                           required>
+                </div>
+                <div class="form-group">
+                    <label for="recurringDescInput">Description</label>
+                    <input type="text"
+                           id="recurringDescInput"
+                           name="description"
+                           class="form-input"
+                           maxlength="160"
+                           placeholder="e.g. Broadband plan">
+                </div>
+            </div>
+
+            <div class="edit-profile-footer">
+                <button type="button" class="btn-ghost" data-modal-close>Cancel</button>
+                <button type="submit" class="btn-primary edit-save-btn" id="recurringSubmitBtn">Schedule Expense</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div id="recurringHistoryModal" class="spendly-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="recurringHistoryTitle">
+    <div class="spendly-modal-dialog">
+        <div class="spendly-modal-header">
+            <div>
+                <h2 id="recurringHistoryTitle" class="spendly-modal-title">Recurring History</h2>
+                <p class="recurring-history-meta" id="recurringHistoryMeta"></p>
+            </div>
+            <button type="button" class="spendly-modal-close" data-modal-close aria-label="Close recurring history">&times;</button>
+        </div>
+        <div class="spendly-modal-body">
+            <ul class="calendar-day-tx-list" id="recurringHistoryList" hidden></ul>
+            <p class="calendar-day-empty" id="recurringHistoryEmpty" hidden>No occurrences generated yet.</p>
+        </div>
+    </div>
+</div>
+
+<div id="receiptLightboxModal" class="spendly-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="receiptLightboxTitle">
+    <div class="spendly-modal-dialog spendly-modal-dialog--lightbox">
+        <div class="spendly-modal-header">
+            <div>
+                <h2 id="receiptLightboxTitle" class="spendly-modal-title">Receipt Preview</h2>
+                <p class="recurring-history-meta" id="receiptLightboxMeta"></p>
+            </div>
+            <button type="button" class="spendly-modal-close" data-modal-close aria-label="Close receipt preview">&times;</button>
+        </div>
+        <div class="spendly-modal-body receipt-lightbox-body">
+            <img id="receiptLightboxImg" class="receipt-lightbox-img" alt="Full size receipt image">
+        </div>
+    </div>
+</div>
 {% endblock %}
 
 {% block scripts %}
 <script type="application/json" id="spendingCardInitialData">{{ spending_card | tojson }}</script>
 <script type="application/json" id="dashboardAnalyticsInitialData">{{ {"categories": categories, "timeline": spending_timeline, "insights": spending_insights, "formatted_total_spent": formatted_total_spent} | tojson }}</script>
+<script type="application/json" id="budgetsInitialData">{{ budgets_overview | tojson }}</script>
+<script type="application/json" id="recapCalendarInitialData">{{ recap_calendar | tojson }}</script>
+<script type="application/json" id="recurringInitialData">{{ recurring_overview | tojson }}</script>
 <script src="{{ url_for('static', filename='js/spending_card.js') }}"></script>
 <script src="{{ url_for('static', filename='js/dashboard_charts.js') }}"></script>
+<script src="{{ url_for('static', filename='js/budgets_manager.js') }}"></script>
+<script src="{{ url_for('static', filename='js/recap_calendar.js') }}"></script>
+<script src="{{ url_for('static', filename='js/recurring_manager.js') }}"></script>
 <script src="{{ url_for('static', filename='js/profile_editor.js') }}"></script>
 <script src="{{ url_for('static', filename='js/expenses_manager.js') }}"></script>
 {% endblock %}

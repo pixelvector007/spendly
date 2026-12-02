@@ -14,11 +14,19 @@ from werkzeug.security import check_password_hash, generate_password_hash
 from database.db import (
     BASE_DIR,
     create_expense as db_create_expense,
+    create_recurring_expense as db_create_recurring_expense,
     create_user,
+    delete_budget as db_delete_budget,
     delete_expense as db_delete_expense,
+    delete_recurring_expense as db_delete_recurring_expense,
+    get_budget_by_id as db_get_budget_by_id,
+    get_budgets_by_user_month,
     get_db,
     get_expense_by_id as db_get_expense_by_id,
     get_recent_expenses_by_user,
+    get_recurring_expense_by_id as db_get_recurring_expense_by_id,
+    get_recurring_expense_history,
+    get_recurring_expenses_by_user,
     get_user_by_email,
     get_user_by_id,
     get_user_category_breakdown,
@@ -26,19 +34,28 @@ from database.db import (
     get_user_largest_expense,
     get_user_spending_timeline,
     init_db,
+    process_due_recurring_expenses,
     seed_db,
+    update_budget_by_id as db_update_budget_by_id,
     update_expense as db_update_expense,
+    update_expense_receipt as db_update_expense_receipt,
+    update_recurring_expense as db_update_recurring_expense,
     update_user_profile,
     update_user_profile_picture,
+    update_user_theme_preference,
+    upsert_budget as db_upsert_budget,
 )
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY") or os.urandom(24)
 
 AVATAR_UPLOAD_DIR = os.path.join(BASE_DIR, "uploads", "avatars")
+RECEIPT_UPLOAD_DIR = os.path.join(BASE_DIR, "uploads", "receipts")
 MAX_AVATAR_BYTES = 5 * 1024 * 1024
+MAX_RECEIPT_BYTES = MAX_AVATAR_BYTES
 MAX_IMAGE_DIMENSION = 8192
 AVATAR_FILENAME_RE = re.compile(r"^avatar_\d+_[a-f0-9]{32}\.(?:png|jpg|webp)$")
+RECEIPT_FILENAME_RE = re.compile(r"^receipt_\d+_\d+_[a-f0-9]{32}\.(?:png|jpg|webp)$")
 ALLOWED_AVATAR_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
 ALLOWED_AVATAR_MIMETYPES = {"image/jpeg", "image/jpg", "image/png", "image/webp", "application/octet-stream", ""}
 
@@ -53,6 +70,15 @@ DUPLICATE_EMAIL_ERROR = "An account with this email already exists."
 INVALID_LOGIN_ERROR = "Invalid email or password."
 MISSING_LOGIN_FIELDS_ERROR = "Please enter your email and password."
 INVALID_AVATAR_ERROR = "Please upload a valid JPEG, PNG, or WebP image (up to 5 MB)."
+ALLOWED_THEME_PREFERENCES = {"light", "dark", "system"}
+
+
+def _normalize_theme_preference(raw_value):
+    """Normalize a requested theme preference into light, dark, or system."""
+    cleaned = str(raw_value or "system").strip().lower()
+    if cleaned in ALLOWED_THEME_PREFERENCES:
+        return cleaned
+    return "system"
 
 
 def login_required(view):
@@ -128,11 +154,11 @@ def _avatar_url_for(filename):
     return url_for("serve_avatar", filename=filename)
 
 
-def _safe_remove_avatar_file(filename):
-    """Delete an obsolete avatar file strictly inside AVATAR_UPLOAD_DIR."""
-    if not filename or not AVATAR_FILENAME_RE.match(str(filename)):
+def _safe_remove_uploaded_file(directory, filename, filename_pattern):
+    """Delete an obsolete uploaded file strictly inside directory when filename matches pattern."""
+    if not filename or not filename_pattern.match(str(filename)):
         return
-    base_dir = os.path.realpath(AVATAR_UPLOAD_DIR)
+    base_dir = os.path.realpath(directory)
     candidate = os.path.realpath(os.path.join(base_dir, os.path.basename(filename)))
     if not candidate.startswith(base_dir + os.sep):
         return
@@ -141,6 +167,23 @@ def _safe_remove_avatar_file(filename):
             os.remove(candidate)
         except OSError:
             pass
+
+
+def _safe_remove_avatar_file(filename):
+    """Delete an obsolete avatar file strictly inside AVATAR_UPLOAD_DIR."""
+    _safe_remove_uploaded_file(AVATAR_UPLOAD_DIR, filename, AVATAR_FILENAME_RE)
+
+
+def _receipt_url_for(expense_id, filename):
+    """Return the authenticated receipt image URL for an expense, or None."""
+    if not expense_id or not filename or not RECEIPT_FILENAME_RE.match(str(filename)):
+        return None
+    return url_for("manage_expense_receipt", expense_id=expense_id)
+
+
+def _safe_remove_receipt_file(filename):
+    """Delete an obsolete receipt file strictly inside RECEIPT_UPLOAD_DIR."""
+    _safe_remove_uploaded_file(RECEIPT_UPLOAD_DIR, filename, RECEIPT_FILENAME_RE)
 
 
 def _validate_avatar_image(raw_bytes, mimetype="", filename=""):
@@ -276,6 +319,350 @@ def _parse_iso_date(raw_date):
         return None
 
 
+OVERALL_BUDGET_KEY = "__total__"
+MONTH_KEY_RE = re.compile(r"^(\d{4})-(0[1-9]|1[0-2])$")
+
+
+def _resolve_month_key(raw_month=None, today=None):
+    """Resolve a YYYY-MM month parameter into (month_key, start_iso, end_iso, month_label)."""
+    ref_day = today or date.today()
+    cleaned = str(raw_month or "").strip()
+    match = MONTH_KEY_RE.match(cleaned)
+    if match:
+        year = int(match.group(1))
+        month = int(match.group(2))
+    else:
+        year = ref_day.year
+        month = ref_day.month
+
+    last_day = calendar.monthrange(year, month)[1]
+    start_d = date(year, month, 1)
+    end_d = date(year, month, last_day)
+    month_key = f"{year:04d}-{month:02d}"
+    return month_key, start_d.isoformat(), end_d.isoformat(), start_d.strftime("%B %Y")
+
+
+def _build_budget_overview(user_id, month_key=None):
+    """Calculate live monthly budget usage, warnings, and remaining limits from actual expenses."""
+    resolved_month, start_iso, end_iso, month_label = _resolve_month_key(month_key)
+    budget_rows = get_budgets_by_user_month(user_id, resolved_month)
+    summary = get_user_expense_summary(user_id, start_date=start_iso, end_date=end_iso)
+    cat_rows = get_user_category_breakdown(user_id, start_date=start_iso, end_date=end_iso)
+
+    total_month_spent = float(summary["total_spent"])
+    spend_by_key = {}
+    spend_by_lower = {}
+    for row in cat_rows:
+        amt = float(row["total"])
+        cat_name = str(row["category"] or "")
+        cat_key = _normalize_category_key(cat_name)
+        spend_by_key[cat_key] = spend_by_key.get(cat_key, 0.0) + amt
+        spend_by_lower[cat_name.strip().lower()] = spend_by_lower.get(cat_name.strip().lower(), 0.0) + amt
+
+    items = []
+    overall_row = None
+    allocated_limit = 0.0
+    allocated_spent = 0.0
+    warnings_count = 0
+    exceeded_count = 0
+
+    for row in budget_rows:
+        cat_raw = str(row["category"] or "").strip()
+        is_overall = cat_raw == OVERALL_BUDGET_KEY
+        limit_val = float(row["amount_limit"])
+
+        if is_overall:
+            overall_row = row
+            spent_val = total_month_spent
+            cat_key = "default"
+            display_label = "Overall Monthly Budget"
+        else:
+            cat_key = _normalize_category_key(cat_raw)
+            display_label = cat_raw
+            if cat_raw.lower() in spend_by_lower:
+                spent_val = spend_by_lower[cat_raw.lower()]
+            else:
+                spent_val = spend_by_key.get(cat_key, 0.0)
+            allocated_limit += limit_val
+            allocated_spent += spent_val
+
+        pct_used = round((spent_val / limit_val) * 100, 1) if limit_val > 0 else 0.0
+        remaining = limit_val - spent_val
+        is_over = limit_val > 0 and spent_val > limit_val
+        if is_over:
+            status = "exceeded"
+            exceeded_count += 1
+        elif pct_used >= 75.0:
+            status = "warn"
+            warnings_count += 1
+        else:
+            status = "ok"
+
+        items.append(
+            {
+                "id": int(row["id"]),
+                "category": cat_raw,
+                "label": display_label,
+                "category_key": cat_key,
+                "is_overall": is_overall,
+                "month": resolved_month,
+                "amount_limit": round(limit_val, 2),
+                "formatted_limit": _format_inr(limit_val),
+                "spent": round(spent_val, 2),
+                "formatted_spent": _format_inr(spent_val),
+                "remaining": round(remaining, 2),
+                "formatted_remaining": _format_inr(abs(remaining)),
+                "is_over": is_over,
+                "pct_used": pct_used,
+                "bar_pct": round(min(100.0, pct_used), 1) if limit_val > 0 else 0.0,
+                "status": status,
+            }
+        )
+
+    if overall_row is not None:
+        eff_limit = float(overall_row["amount_limit"])
+        eff_spent = total_month_spent
+        overall_status = (
+            "exceeded"
+            if eff_limit > 0 and eff_spent > eff_limit
+            else ("warn" if eff_limit > 0 and (eff_spent / eff_limit) * 100 >= 75.0 else "ok")
+        )
+    elif allocated_limit > 0:
+        eff_limit = allocated_limit
+        eff_spent = allocated_spent
+        overall_status = (
+            "exceeded"
+            if eff_spent > eff_limit
+            else ("warn" if (eff_spent / eff_limit) * 100 >= 75.0 else "ok")
+        )
+    else:
+        eff_limit = 0.0
+        eff_spent = total_month_spent
+        overall_status = "unset"
+
+    eff_pct = round((eff_spent / eff_limit) * 100, 1) if eff_limit > 0 else 0.0
+    eff_remaining = eff_limit - eff_spent
+
+    return {
+        "month": resolved_month,
+        "month_label": month_label,
+        "overall": {
+            "budget_id": int(overall_row["id"]) if overall_row is not None else None,
+            "has_explicit_overall": overall_row is not None,
+            "limit": round(eff_limit, 2),
+            "formatted_limit": _format_inr(eff_limit),
+            "spent": round(eff_spent, 2),
+            "formatted_spent": _format_inr(eff_spent),
+            "remaining": round(eff_remaining, 2),
+            "formatted_remaining": _format_inr(abs(eff_remaining)),
+            "is_over": eff_limit > 0 and eff_spent > eff_limit,
+            "pct_used": eff_pct,
+            "bar_pct": round(min(100.0, eff_pct), 1) if eff_limit > 0 else 0.0,
+            "status": overall_status,
+            "allocated_categories_total": round(allocated_limit, 2),
+            "formatted_allocated_categories_total": _format_inr(allocated_limit),
+            "total_month_spent": round(total_month_spent, 2),
+            "formatted_total_month_spent": _format_inr(total_month_spent),
+        },
+        "items": items,
+        "warnings_count": warnings_count,
+        "exceeded_count": exceeded_count,
+    }
+
+
+def _format_compact_inr(amount):
+    """Format an INR amount compactly for calendar day cells and micro-labels."""
+    num = float(amount or 0)
+    if num >= 100000:
+        val = f"{num / 100000:.1f}".rstrip("0").rstrip(".")
+        return f"₹{val}L"
+    if num >= 1000:
+        val = f"{num / 1000:.1f}".rstrip("0").rstrip(".")
+        return f"₹{val}k"
+    return f"₹{round(num):,}"
+
+
+def _build_monthly_recap_and_calendar(user_id, month_key=None):
+    """Build monthly financial recap metrics and a full interactive calendar matrix from actual expenses."""
+    resolved_month, start_iso, end_iso, month_label = _resolve_month_key(month_key)
+    start_d = datetime.strptime(start_iso, "%Y-%m-%d").date()
+    end_d = datetime.strptime(end_iso, "%Y-%m-%d").date()
+    today_d = date.today()
+    today_iso = today_d.isoformat()
+
+    prev_anchor = start_d - timedelta(days=1)
+    prev_month_key, prev_start_iso, prev_end_iso, prev_month_label = _resolve_month_key(
+        prev_anchor.strftime("%Y-%m")
+    )
+
+    summary = get_user_expense_summary(user_id, start_date=start_iso, end_date=end_iso)
+    prev_summary = get_user_expense_summary(user_id, start_date=prev_start_iso, end_date=prev_end_iso)
+    cat_rows = get_user_category_breakdown(user_id, start_date=start_iso, end_date=end_iso)
+    timeline_rows = get_user_spending_timeline(user_id, start_date=start_iso, end_date=end_iso, limit=40)
+    largest_row = get_user_largest_expense(user_id, start_date=start_iso, end_date=end_iso)
+
+    total_spent = float(summary["total_spent"])
+    expense_count = int(summary["expense_count"])
+    prev_total = float(prev_summary["total_spent"])
+    categories, _ = _format_category_breakdown(cat_rows)
+
+    days_in_month = (end_d - start_d).days + 1
+    if resolved_month == today_d.strftime("%Y-%m"):
+        span_days = max(1, today_d.day)
+    elif start_d > today_d:
+        span_days = 1
+    else:
+        span_days = days_in_month
+    avg_daily = round(total_spent / span_days, 2) if total_spent > 0 else 0.0
+
+    day_map = {}
+    max_day_total = 0.0
+    most_expensive_day = None
+    for row in timeline_rows:
+        iso_d = row["date"]
+        amt = float(row["total"])
+        cnt = int(row["count"])
+        day_map[iso_d] = {"total": amt, "count": cnt}
+        if amt > max_day_total:
+            max_day_total = amt
+        if most_expensive_day is None or amt > most_expensive_day["total"]:
+            most_expensive_day = {
+                "date": iso_d,
+                "formatted_date": _format_display_date(iso_d),
+                "total": round(amt, 2),
+                "formatted_total": _format_inr(amt),
+                "count": cnt,
+            }
+
+    active_days = len(day_map)
+    avg_active_day = (total_spent / active_days) if active_days > 0 else 0.0
+    high_spend_threshold = round(avg_active_day * 1.65, 2) if active_days >= 3 else 0.0
+
+    delta_amount = round(total_spent - prev_total, 2)
+    if prev_total > 0:
+        delta_pct = round(((total_spent - prev_total) / prev_total) * 100, 1)
+        if delta_pct > 2.0:
+            direction = "up"
+        elif delta_pct < -2.0:
+            direction = "down"
+        else:
+            direction = "flat"
+    else:
+        delta_pct = None
+        direction = "no_baseline"
+
+    top_category = None
+    if categories:
+        top_cat = categories[0]
+        top_category = {
+            "category": top_cat["category"],
+            "key": top_cat["key"],
+            "total": top_cat["total"],
+            "formatted_total": top_cat["formatted_total"],
+            "pct": top_cat["pct"],
+        }
+
+    largest_expense = None
+    if largest_row is not None:
+        l_amt = float(largest_row["amount"])
+        largest_expense = {
+            "id": int(largest_row["id"]),
+            "amount": round(l_amt, 2),
+            "formatted_amount": _format_inr(l_amt),
+            "category": largest_row["category"],
+            "category_key": _normalize_category_key(largest_row["category"]),
+            "date": largest_row["date"],
+            "formatted_date": _format_display_date(largest_row["date"]),
+            "description": (largest_row["description"] or "").strip() or largest_row["category"],
+        }
+
+    # Build Monday-first 7-column calendar cells for the target month
+    cells = []
+    leading_blanks = start_d.weekday()
+    for _ in range(leading_blanks):
+        cells.append({"in_month": False})
+
+    for day_num in range(1, days_in_month + 1):
+        cur_d = date(start_d.year, start_d.month, day_num)
+        cur_iso = cur_d.isoformat()
+        info = day_map.get(cur_iso)
+        day_total = float(info["total"]) if info else 0.0
+        day_count = int(info["count"]) if info else 0
+
+        if day_total <= 0 or max_day_total <= 0:
+            tier = 0
+        else:
+            ratio = day_total / max_day_total
+            if ratio <= 0.25:
+                tier = 1
+            elif ratio <= 0.5:
+                tier = 2
+            elif ratio <= 0.75:
+                tier = 3
+            else:
+                tier = 4
+
+        is_high_spend = bool(
+            high_spend_threshold > 0 and day_total >= high_spend_threshold and day_total > 0
+        )
+
+        cells.append(
+            {
+                "in_month": True,
+                "date": cur_iso,
+                "day": day_num,
+                "formatted_date": _format_display_date(cur_iso),
+                "total": round(day_total, 2),
+                "compact_total": _format_compact_inr(day_total) if day_total > 0 else "",
+                "formatted_total": _format_inr(day_total),
+                "count": day_count,
+                "tier": tier,
+                "is_high_spend": is_high_spend,
+                "is_today": cur_iso == today_iso,
+            }
+        )
+
+    trailing_blanks = (7 - (len(cells) % 7)) % 7
+    for _ in range(trailing_blanks):
+        cells.append({"in_month": False})
+
+    return {
+        "month": resolved_month,
+        "month_label": month_label,
+        "recap": {
+            "total_spent": round(total_spent, 2),
+            "formatted_total_spent": _format_inr(total_spent),
+            "expense_count": expense_count,
+            "active_days": active_days,
+            "avg_daily": avg_daily,
+            "formatted_avg_daily": _format_inr(avg_daily),
+            "top_category": top_category,
+            "largest_expense": largest_expense,
+            "most_expensive_day": most_expensive_day,
+            "categories": categories[:5],
+            "comparison": {
+                "prev_month": prev_month_key,
+                "prev_month_label": prev_month_label,
+                "prev_total": round(prev_total, 2),
+                "formatted_prev_total": _format_inr(prev_total),
+                "delta_amount": delta_amount,
+                "formatted_delta_amount": _format_inr(abs(delta_amount)),
+                "delta_pct": delta_pct,
+                "direction": direction,
+            },
+        },
+        "calendar": {
+            "month": resolved_month,
+            "month_label": month_label,
+            "days_in_month": days_in_month,
+            "active_days": active_days,
+            "high_spend_threshold": high_spend_threshold,
+            "formatted_high_spend_threshold": _format_inr(high_spend_threshold) if high_spend_threshold > 0 else None,
+            "cells": cells,
+        },
+    }
+
+
 def _resolve_period_range(period, start_date_raw=None, end_date_raw=None, today=None):
     """Resolve a period selector into (normalized_period, start_iso, end_iso, label)."""
     ref_day = today or date.today()
@@ -313,6 +700,8 @@ def _resolve_period_range(period, start_date_raw=None, end_date_raw=None, today=
 def _format_transaction_row(row):
     """Serialize a database expense row for profile rendering and JSON APIs."""
     amount = float(row["amount"])
+    receipt_filename = row["receipt_filename"] if "receipt_filename" in row.keys() else None
+    receipt_url = _receipt_url_for(row["id"], receipt_filename)
     return {
         "id": row["id"],
         "date": _format_display_date(row["date"]),
@@ -322,6 +711,8 @@ def _format_transaction_row(row):
         "category_key": _normalize_category_key(row["category"]),
         "amount": amount,
         "formatted_amount": _format_inr(amount),
+        "has_receipt": bool(receipt_url),
+        "receipt_url": receipt_url,
     }
 
 
@@ -563,6 +954,91 @@ def _format_spending_timeline(rows):
     return points
 
 
+ALLOWED_RECURRING_FREQUENCIES = {"daily", "weekly", "monthly", "yearly"}
+
+
+def _format_recurring_row(row, today=None):
+    """Serialize a recurring expense row with reminder timing metadata."""
+    ref_day = today or date.today()
+    next_d = _parse_iso_date(row["next_run_date"])
+    days_until = (next_d - ref_day).days if next_d else None
+    is_paused = bool(row["is_paused"])
+    is_upcoming = not is_paused and days_until is not None and 0 <= days_until <= 7
+
+    if is_paused:
+        due_hint = "Paused"
+    elif days_until is None:
+        due_hint = "Scheduled"
+    elif days_until == 0:
+        due_hint = "Due today"
+    elif days_until == 1:
+        due_hint = "Due tomorrow"
+    elif 1 < days_until <= 7:
+        due_hint = f"Due in {days_until} days"
+    else:
+        due_hint = f"Next: {_format_display_date(row['next_run_date'])}"
+
+    gen_count = 0
+    try:
+        gen_count = int(row["generated_count"])
+    except (KeyError, IndexError, TypeError, ValueError):
+        gen_count = 0
+
+    return {
+        "id": int(row["id"]),
+        "amount": float(row["amount"]),
+        "formatted_amount": _format_inr(float(row["amount"])),
+        "category": row["category"],
+        "category_key": _normalize_category_key(row["category"]),
+        "description": row["description"],
+        "frequency": row["frequency"],
+        "frequency_label": str(row["frequency"]).capitalize(),
+        "start_date": row["start_date"],
+        "formatted_start_date": _format_display_date(row["start_date"]),
+        "next_run_date": row["next_run_date"],
+        "formatted_next_run_date": _format_display_date(row["next_run_date"]),
+        "last_generated_date": row["last_generated_date"],
+        "is_paused": is_paused,
+        "is_upcoming": is_upcoming,
+        "days_until_due": days_until,
+        "due_hint": due_hint,
+        "generated_count": gen_count,
+    }
+
+
+def _build_recurring_overview(user_id, *, auto_process=False):
+    """Process optional due recurring schedules and serialize all rules + upcoming reminders."""
+    posted = process_due_recurring_expenses(user_id) if auto_process else []
+    rows = get_recurring_expenses_by_user(user_id)
+    today_d = date.today()
+    items = [_format_recurring_row(row, today=today_d) for row in rows]
+    upcoming = [item for item in items if item["is_upcoming"]]
+    active_monthly_est = 0.0
+    for item in items:
+        if item["is_paused"]:
+            continue
+        amt = item["amount"]
+        freq = item["frequency"]
+        if freq == "daily":
+            active_monthly_est += amt * 30.0
+        elif freq == "weekly":
+            active_monthly_est += amt * 4.33
+        elif freq == "monthly":
+            active_monthly_est += amt
+        elif freq == "yearly":
+            active_monthly_est += amt / 12.0
+
+    return {
+        "items": items,
+        "upcoming": upcoming,
+        "active_count": sum(1 for item in items if not item["is_paused"]),
+        "estimated_monthly_total": round(active_monthly_est, 2),
+        "formatted_estimated_monthly_total": _format_inr(active_monthly_est),
+        "newly_posted_count": len(posted),
+        "newly_posted": posted,
+    }
+
+
 def _build_spending_insights(
     user_id,
     *,
@@ -574,8 +1050,10 @@ def _build_spending_insights(
     categories,
     timeline,
     largest_row,
+    budgets_overview=None,
+    recurring_overview=None,
 ):
-    """Build concise, period-aware spending insights for the dashboard."""
+    """Build intelligent, data-backed spending insights from real user transactions, budgets, and recurring schedules."""
     insights = []
 
     if expense_count <= 0 or total_spent <= 0:
@@ -628,57 +1106,167 @@ def _build_spending_insights(
             }
         )
 
-    # 3. Period comparison (this-month vs last-month) or top category concentration
-    if period == "this-month":
-        _, prev_start, prev_end, _ = _resolve_period_range("last-month")
-        prev_summary = get_user_expense_summary(user_id, start_date=prev_start, end_date=prev_end)
-        prev_total = float(prev_summary["total_spent"])
-        if prev_total > 0:
-            delta_pct = round(((total_spent - prev_total) / prev_total) * 100, 1)
-            sign = "+" if delta_pct > 0 else ""
-            tone = "warn" if delta_pct > 10 else ("good" if delta_pct < -5 else "neutral")
+    # 3. Budget usage alert or progress insight (from actual spend vs set budget)
+    if budgets_overview and budgets_overview.get("items"):
+        sorted_budgets = sorted(
+            budgets_overview["items"],
+            key=lambda b: (0 if b["status"] == "exceeded" else (1 if b["status"] == "warn" else 2), -b["pct_used"]),
+        )
+        top_budget = sorted_budgets[0]
+        b_label = top_budget["label"] if not top_budget["is_overall"] else "monthly"
+        if top_budget["status"] == "exceeded":
             insights.append(
                 {
-                    "id": "period_delta",
-                    "label": "Vs last month",
-                    "value": f"{sign}{delta_pct}%",
-                    "detail": f"Compared to {_format_inr(prev_total)} last month",
-                    "tone": tone,
-                    "action": "switch_period",
-                    "target_period": "last-month",
+                    "id": "budget_alert",
+                    "label": "Budget exceeded",
+                    "value": f"{top_budget['pct_used']}% used",
+                    "detail": f"Exceeded your {b_label} budget by {top_budget['formatted_remaining']}.",
+                    "tone": "warn",
+                    "action": "focus_budgets",
                 }
             )
-            return insights
+        elif top_budget["pct_used"] >= 70.0:
+            insights.append(
+                {
+                    "id": "budget_alert",
+                    "label": "Budget watch",
+                    "value": f"{top_budget['pct_used']}% used",
+                    "detail": f"You have spent {top_budget['pct_used']}% of your monthly {b_label} budget.",
+                    "tone": "warn" if top_budget["status"] == "warn" else "accent",
+                    "action": "focus_budgets",
+                }
+            )
 
-    if len(categories) >= 2:
-        top2_pct = round(categories[0]["pct"] + categories[1]["pct"], 1)
+    # 4. Real category month-over-month spending change
+    _, this_m_start, this_m_end, _ = _resolve_month_key()
+    prev_m_anchor = datetime.strptime(this_m_start, "%Y-%m-%d").date() - timedelta(days=1)
+    _, prev_m_start, prev_m_end, _ = _resolve_month_key(prev_m_anchor.strftime("%Y-%m"))
+    cur_m_cats, _ = _format_category_breakdown(
+        get_user_category_breakdown(user_id, start_date=this_m_start, end_date=this_m_end)
+    )
+    prev_m_cats, _ = _format_category_breakdown(
+        get_user_category_breakdown(user_id, start_date=prev_m_start, end_date=prev_m_end)
+    )
+    prev_map = {c["key"]: c["total"] for c in prev_m_cats}
+    best_shift = None
+    for cat in cur_m_cats:
+        prev_val = prev_map.get(cat["key"], 0.0)
+        if prev_val >= 50.0 and cat["total"] > 0:
+            pct_diff = round(((cat["total"] - prev_val) / prev_val) * 100, 1)
+            if abs(pct_diff) >= 5.0 and (best_shift is None or abs(pct_diff) > abs(best_shift["pct_diff"])):
+                best_shift = {
+                    "category": cat["category"],
+                    "key": cat["key"],
+                    "pct_diff": pct_diff,
+                }
+
+    if best_shift is not None:
+        diff_val = best_shift["pct_diff"]
+        abs_diff = abs(diff_val)
+        pct_text = f"{abs_diff:.0f}%" if abs_diff >= 10 else f"{abs_diff:.1f}%"
+        if diff_val > 0:
+            msg = f"You spent {pct_text} more on {best_shift['category']} this month."
+            val_text = f"+{pct_text} MoM"
+            tone = "warn" if diff_val >= 15 else "neutral"
+        else:
+            msg = f"Your {best_shift['category']} expenses decreased {pct_text} compared to last month."
+            val_text = f"-{pct_text} MoM"
+            tone = "good"
         insights.append(
             {
-                "id": "top_concentration",
-                "label": "Top 2 share",
-                "value": f"{top2_pct}%",
-                "detail": f"{categories[0]['category']} + {categories[1]['category']}",
-                "tone": "neutral",
+                "id": "category_mom",
+                "label": f"{best_shift['category']} trend",
+                "value": val_text,
+                "detail": msg,
+                "tone": tone,
                 "action": "filter_category",
-                "category": categories[0]["category"],
-                "category_key": categories[0]["key"],
-            }
-        )
-    elif len(categories) == 1:
-        insights.append(
-            {
-                "id": "top_concentration",
-                "label": "Focus category",
-                "value": f"{categories[0]['pct']}%",
-                "detail": f"All tracked spending in {categories[0]['category']}",
-                "tone": "neutral",
-                "action": "filter_category",
-                "category": categories[0]["category"],
-                "category_key": categories[0]["key"],
+                "category": best_shift["category"],
+                "category_key": best_shift["key"],
             }
         )
 
-    return insights
+    # 5. Highest spending day in view (e.g. "Your highest spending day was November 15.")
+    if timeline:
+        peak_pt = max(timeline, key=lambda pt: float(pt.get("total") or 0.0))
+        if peak_pt and float(peak_pt.get("total") or 0.0) > 0:
+            try:
+                long_day = datetime.strptime(peak_pt["date"], "%Y-%m-%d").strftime("%B %d")
+            except (TypeError, ValueError):
+                long_day = peak_pt.get("formatted_date") or peak_pt["date"]
+            insights.append(
+                {
+                    "id": "highest_day",
+                    "label": "Peak spending day",
+                    "value": peak_pt["formatted_total"],
+                    "detail": f"Your highest spending day was {long_day}.",
+                    "tone": "neutral",
+                    "action": "filter_day",
+                    "iso_date": peak_pt["date"],
+                }
+            )
+
+    # 6. Upcoming recurring reminder within next 7 days
+    if recurring_overview and recurring_overview.get("upcoming"):
+        next_rule = recurring_overview["upcoming"][0]
+        insights.append(
+            {
+                "id": "recurring_reminder",
+                "label": "Upcoming recurring",
+                "value": next_rule["formatted_amount"],
+                "detail": f"{next_rule['description']} · {next_rule['due_hint']}",
+                "tone": "accent",
+                "action": "focus_recurring",
+            }
+        )
+
+    # 7. Graceful insufficient-history guidance OR period comparison / top concentration
+    if len(insights) < 3:
+        if period == "this-month":
+            _, prev_start, prev_end, _ = _resolve_period_range("last-month")
+            prev_summary = get_user_expense_summary(user_id, start_date=prev_start, end_date=prev_end)
+            prev_total = float(prev_summary["total_spent"])
+            if prev_total > 0:
+                delta_pct = round(((total_spent - prev_total) / prev_total) * 100, 1)
+                sign = "+" if delta_pct > 0 else ""
+                tone = "warn" if delta_pct > 10 else ("good" if delta_pct < -5 else "neutral")
+                insights.append(
+                    {
+                        "id": "period_delta",
+                        "label": "Vs last month",
+                        "value": f"{sign}{delta_pct}%",
+                        "detail": f"Compared to {_format_inr(prev_total)} last month",
+                        "tone": tone,
+                        "action": "switch_period",
+                        "target_period": "last-month",
+                    }
+                )
+        elif expense_count < 3:
+            insights.append(
+                {
+                    "id": "history_hint",
+                    "label": "Unlock more insights",
+                    "value": f"{expense_count} {'entry' if expense_count == 1 else 'entries'} logged",
+                    "detail": "Add expenses across multiple days or months to unlock category comparisons.",
+                    "tone": "neutral",
+                    "action": "focus_trend",
+                }
+            )
+        elif len(categories) >= 2:
+            top2_pct = round(categories[0]["pct"] + categories[1]["pct"], 1)
+            insights.append(
+                {
+                    "id": "top_concentration",
+                    "label": "Top 2 share",
+                    "value": f"{top2_pct}%",
+                    "detail": f"{categories[0]['category']} + {categories[1]['category']}",
+                    "tone": "neutral",
+                    "action": "filter_category",
+                    "category": categories[0]["category"],
+                    "category_key": categories[0]["key"],
+                }
+            )
+
+    return insights[:6]
 
 
 def _build_profile_data(
@@ -692,8 +1280,11 @@ def _build_profile_data(
     period_label="All time",
     search=None,
     exact_date=None,
+    month_key=None,
 ):
-    """Build summary metrics, dominant theme, spending card data, category breakdown, timeline, insights, and recent rows from SQLite."""
+    """Build summary metrics, dominant theme, spending card data, category breakdown, timeline, insights, budgets, recurring, and recent rows from SQLite."""
+    recurring_overview = _build_recurring_overview(user_id, auto_process=True)
+    budgets = _build_budget_overview(user_id, month_key=month_key)
     summary = get_user_expense_summary(user_id, start_date=start_date, end_date=end_date)
     category_rows = get_user_category_breakdown(user_id, start_date=start_date, end_date=end_date)
     timeline_rows = get_user_spending_timeline(user_id, start_date=start_date, end_date=end_date)
@@ -722,6 +1313,8 @@ def _build_profile_data(
         categories=categories,
         timeline=timeline,
         largest_row=largest_row,
+        budgets_overview=budgets,
+        recurring_overview=recurring_overview,
     )
 
     dominant_name = summary["top_category_name"]
@@ -753,6 +1346,8 @@ def _build_profile_data(
         "categories": categories,
         "timeline": timeline,
         "insights": insights,
+        "budgets": budgets,
+        "recurring": recurring_overview,
         "recent_expenses": recent_expenses,
         "spending_card": spending_card,
     }
@@ -760,22 +1355,25 @@ def _build_profile_data(
 
 @app.context_processor
 def inject_dominant_theme():
-    """Expose the signed-in user's dominant spending category key and avatar metadata to all templates."""
+    """Expose the signed-in user's dominant spending category key, theme preference, and avatar metadata to all templates."""
     user_id = session.get("user_id")
     if not user_id:
         return {
             "dominant_category_key": "default",
             "current_user_avatar_url": None,
             "current_user_initials": "U",
+            "user_theme_preference": "system",
         }
     summary = get_user_expense_summary(user_id)
     user = get_user_by_id(user_id)
     avatar_url = _avatar_url_for(user["profile_picture"]) if user else None
     initials = _get_user_initials(user["name"] if user else session.get("user_name", "U"))
+    theme_pref = _normalize_theme_preference(user["theme_preference"] if user else "system")
     return {
         "dominant_category_key": _normalize_category_key(summary["top_category_name"]),
         "current_user_avatar_url": avatar_url,
         "current_user_initials": initials,
+        "user_theme_preference": theme_pref,
     }
 
 
@@ -895,9 +1493,13 @@ def profile():
         categories=profile_data["categories"],
         spending_timeline=profile_data["timeline"],
         spending_insights=profile_data["insights"],
+        budgets_overview=profile_data["budgets"],
+        recurring_overview=profile_data["recurring"],
+        recap_calendar=_build_monthly_recap_and_calendar(user["id"], date.today().strftime("%Y-%m")),
         recent_expenses=profile_data["recent_expenses"],
         spending_card=profile_data["spending_card"],
         default_expense_date=date.today().isoformat(),
+        current_month_key=date.today().strftime("%Y-%m"),
     )
 
 
@@ -951,6 +1553,12 @@ def update_profile_details():
         return jsonify({"error": DUPLICATE_EMAIL_ERROR}), 400
 
     session["user_name"] = name
+    if "theme_preference" in payload:
+        raw_theme = str(payload.get("theme_preference") or "").strip().lower()
+        if raw_theme not in ALLOWED_THEME_PREFERENCES:
+            return jsonify({"error": "Invalid theme preference. Choose light, dark, or system."}), 400
+        update_user_theme_preference(user["id"], raw_theme)
+
     updated = get_user_by_id(user["id"])
     return jsonify(
         {
@@ -960,9 +1568,33 @@ def update_profile_details():
                 "email": updated["email"],
                 "initials": _get_user_initials(updated["name"]),
                 "avatar_url": _avatar_url_for(updated["profile_picture"]),
+                "theme_preference": _normalize_theme_preference(updated["theme_preference"]),
                 "member_since": _format_member_since(updated["created_at"]),
                 "account_created_date": _format_account_created_date(updated["created_at"]),
             },
+        }
+    )
+
+
+@app.route("/api/profile/theme", methods=["POST", "PUT", "PATCH"])
+@login_required
+def update_theme_preference_route():
+    """Persist the authenticated user's Light / Dark / System theme preference."""
+    user = _get_authenticated_user()
+    if user is None:
+        return redirect(url_for("login"))
+
+    payload = request.get_json(silent=True) if request.is_json else request.form
+    payload = payload or {}
+    raw_pref = str(payload.get("theme_preference") or payload.get("theme") or "").strip().lower()
+    if raw_pref not in ALLOWED_THEME_PREFERENCES:
+        return jsonify({"error": "Invalid theme preference. Choose light, dark, or system."}), 400
+
+    update_user_theme_preference(user["id"], raw_pref)
+    return jsonify(
+        {
+            "message": "Theme updated to " + raw_pref + ".",
+            "theme_preference": raw_pref,
         }
     )
 
@@ -1080,6 +1712,8 @@ def profile_transactions():
                 "category_key": serialized["category_key"],
                 "amount": serialized["amount"],
                 "formatted_amount": serialized["formatted_amount"],
+                "has_receipt": serialized["has_receipt"],
+                "receipt_url": serialized["receipt_url"],
             }
         )
 
@@ -1174,6 +1808,7 @@ def profile_overview():
     search = request.args.get("q", default="", type=str).strip() or None
     exact_date_obj = _parse_iso_date(request.args.get("date"))
     exact_date = exact_date_obj.isoformat() if exact_date_obj else None
+    month_key = request.args.get("month", default="", type=str).strip() or None
 
     data = _build_profile_data(
         user["id"],
@@ -1185,6 +1820,7 @@ def profile_overview():
         period_label=period_label,
         search=search,
         exact_date=exact_date,
+        month_key=month_key,
     )
 
     return jsonify(
@@ -1208,8 +1844,332 @@ def profile_overview():
             "categories": data["categories"],
             "timeline": data["timeline"],
             "insights": data["insights"],
+            "budgets": data["budgets"],
+            "recurring": data["recurring"],
             "transactions": data["recent_expenses"],
             "spending_card": data["spending_card"],
+        }
+    )
+
+
+# ------------------------------------------------------------------ #
+# Monthly Budgets CRUD API Routes                                     #
+# ------------------------------------------------------------------ #
+
+
+def _validate_budget_payload(payload):
+    """Validate and normalize a monthly budget payload, or raise ValueError."""
+    raw_cat = str(payload.get("category", "")).strip()
+    if not raw_cat:
+        raise ValueError("Please select a category or choose Overall Monthly Budget.")
+    if raw_cat.lower() in ("overall", "total", "all", "__total__"):
+        category = OVERALL_BUDGET_KEY
+    else:
+        category = raw_cat
+    if len(category) > MAX_EXPENSE_CATEGORY_LENGTH:
+        raise ValueError(f"Category must be {MAX_EXPENSE_CATEGORY_LENGTH} characters or fewer.")
+
+    raw_month = str(payload.get("month", "")).strip()
+    if raw_month:
+        if not MONTH_KEY_RE.match(raw_month):
+            raise ValueError("Please choose a valid month (YYYY-MM).")
+        month_key = raw_month
+    else:
+        month_key = date.today().strftime("%Y-%m")
+
+    try:
+        limit_val = float(payload.get("amount_limit"))
+    except (TypeError, ValueError) as exc:
+        raise ValueError("Please enter a valid budget limit.") from exc
+
+    if not math.isfinite(limit_val) or limit_val <= 0:
+        raise ValueError("Budget limit must be greater than ₹0.")
+    if limit_val > MAX_EXPENSE_AMOUNT:
+        raise ValueError("Budget limit is too large.")
+
+    return category, month_key, round(limit_val, 2)
+
+
+@app.route("/api/budgets", methods=["GET", "POST"])
+@login_required
+def api_budgets():
+    """Fetch monthly budget tracking overview or create/update a category/overall budget."""
+    user = _get_authenticated_user()
+    if user is None:
+        return redirect(url_for("login"))
+
+    if request.method == "GET":
+        month_key = request.args.get("month", default="", type=str).strip() or None
+        return jsonify(_build_budget_overview(user["id"], month_key=month_key))
+
+    payload = request.get_json(silent=True) if request.is_json else request.form
+    payload = payload or {}
+    try:
+        category, month_key, limit_val = _validate_budget_payload(payload)
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+
+    saved_row = db_upsert_budget(user["id"], category, month_key, limit_val)
+    overview = _build_budget_overview(user["id"], month_key=month_key)
+    saved_item = next((item for item in overview["items"] if item["id"] == int(saved_row["id"])), None)
+    return jsonify(
+        {
+            "message": "Budget saved.",
+            "budget": saved_item,
+            "overview": overview,
+        }
+    ), 201
+
+
+@app.route("/api/budgets/<int:budget_id>", methods=["PUT", "PATCH", "DELETE"])
+@login_required
+def api_manage_budget(budget_id):
+    """Update or delete an existing budget owned by the authenticated user."""
+    user = _get_authenticated_user()
+    if user is None:
+        return redirect(url_for("login"))
+
+    existing = db_get_budget_by_id(budget_id, user["id"])
+    if existing is None:
+        return jsonify({"error": "Budget not found."}), 404
+
+    if request.method == "DELETE":
+        month_key = existing["month"]
+        db_delete_budget(budget_id, user["id"])
+        overview = _build_budget_overview(user["id"], month_key=month_key)
+        return jsonify(
+            {
+                "message": "Budget removed.",
+                "deleted_id": budget_id,
+                "overview": overview,
+            }
+        )
+
+    payload = request.get_json(silent=True) if request.is_json else request.form
+    payload = payload or {}
+    merged = {
+        "category": payload.get("category", existing["category"]),
+        "month": payload.get("month", existing["month"]),
+        "amount_limit": payload.get("amount_limit", existing["amount_limit"]),
+    }
+    try:
+        category, month_key, limit_val = _validate_budget_payload(merged)
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+
+    updated = db_update_budget_by_id(budget_id, user["id"], category, month_key, limit_val)
+    if updated is None:
+        return jsonify({"error": "Budget not found."}), 404
+
+    overview = _build_budget_overview(user["id"], month_key=month_key)
+    saved_item = next((item for item in overview["items"] if item["id"] == int(updated["id"])), None)
+    return jsonify(
+        {
+            "message": "Budget updated.",
+            "budget": saved_item,
+            "overview": overview,
+        }
+    )
+
+
+# ------------------------------------------------------------------ #
+# Monthly Financial Recap & Calendar API Route                        #
+# ------------------------------------------------------------------ #
+
+
+@app.route("/api/recap")
+@login_required
+def api_monthly_recap():
+    """Return monthly recap analytics and interactive calendar matrix for a target month."""
+    user = _get_authenticated_user()
+    if user is None:
+        return redirect(url_for("login"))
+
+    month_key = request.args.get("month", default="", type=str).strip() or None
+    return jsonify(_build_monthly_recap_and_calendar(user["id"], month_key=month_key))
+
+
+# ------------------------------------------------------------------ #
+# Recurring Expenses API Routes                                       #
+# ------------------------------------------------------------------ #
+
+
+def _validate_recurring_payload(payload, *, existing=None):
+    """Validate recurring expense fields and normalize amount, category, description, frequency, and next date."""
+    try:
+        amount = float(payload.get("amount", existing["amount"] if existing else None))
+    except (TypeError, ValueError) as exc:
+        raise ValueError("Please enter a valid recurring amount.") from exc
+
+    if not math.isfinite(amount) or amount <= 0:
+        raise ValueError("Amount must be greater than ₹0.")
+    if amount > MAX_EXPENSE_AMOUNT:
+        raise ValueError("Amount is too large.")
+
+    category = str(payload.get("category", existing["category"] if existing else "")).strip()
+    if not category:
+        raise ValueError("Please select a category.")
+    if len(category) > MAX_EXPENSE_CATEGORY_LENGTH:
+        raise ValueError(f"Category must be {MAX_EXPENSE_CATEGORY_LENGTH} characters or fewer.")
+
+    description = str(payload.get("description", existing["description"] if existing else "")).strip()
+    if not description:
+        description = category
+    if len(description) > MAX_EXPENSE_DESCRIPTION_LENGTH:
+        raise ValueError(f"Description must be {MAX_EXPENSE_DESCRIPTION_LENGTH} characters or fewer.")
+
+    frequency = str(payload.get("frequency", existing["frequency"] if existing else "monthly")).strip().lower()
+    if frequency not in ALLOWED_RECURRING_FREQUENCIES:
+        raise ValueError("Frequency must be daily, weekly, monthly, or yearly.")
+
+    date_field = "next_run_date" if existing is not None else "start_date"
+    raw_date = payload.get(date_field) or payload.get("start_date") or payload.get("next_run_date")
+    if raw_date is None and existing is not None:
+        iso_date_obj = _parse_iso_date(existing["next_run_date"])
+    else:
+        iso_date_obj = _parse_iso_date(str(raw_date or ""))
+    if iso_date_obj is None:
+        raise ValueError("Please select a valid date.")
+
+    return round(amount, 2), category, description, frequency, iso_date_obj.isoformat()
+
+
+@app.route("/api/recurring", methods=["GET", "POST"])
+@login_required
+def api_recurring():
+    """List recurring expense schedules (materializing due runs) or create a new schedule."""
+    user = _get_authenticated_user()
+    if user is None:
+        return redirect(url_for("login"))
+
+    if request.method == "GET":
+        return jsonify(_build_recurring_overview(user["id"], auto_process=True))
+
+    payload = request.get_json(silent=True) if request.is_json else request.form
+    payload = payload or {}
+    try:
+        amount, category, description, frequency, start_iso = _validate_recurring_payload(payload)
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+
+    rule = db_create_recurring_expense(user["id"], amount, category, description, frequency, start_iso)
+    overview = _build_recurring_overview(user["id"], auto_process=True)
+    created_item = next((it for it in overview["items"] if it["id"] == int(rule["id"])), None)
+    return jsonify(
+        {
+            "message": "Recurring expense scheduled.",
+            "rule": created_item,
+            "overview": overview,
+        }
+    ), 201
+
+
+@app.route("/api/recurring/<int:rule_id>", methods=["PUT", "PATCH", "DELETE"])
+@login_required
+def api_manage_recurring(rule_id):
+    """Update or delete a recurring expense rule owned by the authenticated user."""
+    user = _get_authenticated_user()
+    if user is None:
+        return redirect(url_for("login"))
+
+    existing = db_get_recurring_expense_by_id(rule_id, user["id"])
+    if existing is None:
+        return jsonify({"error": "Recurring rule not found."}), 404
+
+    if request.method == "DELETE":
+        db_delete_recurring_expense(rule_id, user["id"])
+        overview = _build_recurring_overview(user["id"], auto_process=False)
+        return jsonify(
+            {
+                "message": "Recurring schedule removed.",
+                "deleted_id": rule_id,
+                "overview": overview,
+            }
+        )
+
+    payload = request.get_json(silent=True) if request.is_json else request.form
+    payload = payload or {}
+    try:
+        amount, category, description, frequency, next_iso = _validate_recurring_payload(payload, existing=existing)
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+
+    is_paused = bool(payload.get("is_paused", existing["is_paused"]))
+    updated = db_update_recurring_expense(
+        rule_id, user["id"], amount, category, description, frequency, next_iso, is_paused
+    )
+    if updated is None:
+        return jsonify({"error": "Recurring rule not found."}), 404
+
+    overview = _build_recurring_overview(user["id"], auto_process=not is_paused)
+    saved_item = next((it for it in overview["items"] if it["id"] == int(updated["id"])), None)
+    return jsonify(
+        {
+            "message": "Recurring schedule updated.",
+            "rule": saved_item,
+            "overview": overview,
+        }
+    )
+
+
+@app.route("/api/recurring/<int:rule_id>/toggle", methods=["POST"])
+@login_required
+def api_toggle_recurring(rule_id):
+    """Pause or resume an existing recurring expense rule."""
+    user = _get_authenticated_user()
+    if user is None:
+        return redirect(url_for("login"))
+
+    existing = db_get_recurring_expense_by_id(rule_id, user["id"])
+    if existing is None:
+        return jsonify({"error": "Recurring rule not found."}), 404
+
+    next_paused = not bool(existing["is_paused"])
+    next_run = existing["next_run_date"]
+    today_iso = date.today().isoformat()
+    if not next_paused and next_run < today_iso:
+        next_run = today_iso
+
+    db_update_recurring_expense(
+        rule_id,
+        user["id"],
+        float(existing["amount"]),
+        existing["category"],
+        existing["description"],
+        existing["frequency"],
+        next_run,
+        next_paused,
+    )
+    overview = _build_recurring_overview(user["id"], auto_process=not next_paused)
+    saved_item = next((it for it in overview["items"] if it["id"] == rule_id), None)
+    return jsonify(
+        {
+            "message": "Recurring schedule paused." if next_paused else "Recurring schedule resumed.",
+            "rule": saved_item,
+            "overview": overview,
+        }
+    )
+
+
+@app.route("/api/recurring/<int:rule_id>/history")
+@login_required
+def api_recurring_history(rule_id):
+    """Return generated expenses history for a recurring expense rule owned by user_id."""
+    user = _get_authenticated_user()
+    if user is None:
+        return redirect(url_for("login"))
+
+    existing = db_get_recurring_expense_by_id(rule_id, user["id"])
+    if existing is None:
+        return jsonify({"error": "Recurring rule not found."}), 404
+
+    rows = get_recurring_expense_history(rule_id, user["id"], limit=50)
+    history = [_format_transaction_row(r) for r in rows]
+    return jsonify(
+        {
+            "rule": _format_recurring_row(existing),
+            "history": history,
+            "count": len(history),
         }
     )
 
@@ -1293,7 +2253,9 @@ def api_manage_expense(expense_id):
 
     if request.method == "DELETE":
         deleted_snapshot = _format_transaction_row(existing)
+        old_receipt = existing["receipt_filename"] if "receipt_filename" in existing.keys() else None
         db_delete_expense(expense_id, user["id"])
+        _safe_remove_receipt_file(old_receipt)
         return jsonify(
             {
                 "message": "Expense deleted.",
@@ -1317,6 +2279,92 @@ def api_manage_expense(expense_id):
         {
             "message": "Expense updated.",
             "expense": _format_transaction_row(updated),
+        }
+    )
+
+
+@app.route("/api/expenses/<int:expense_id>/receipt", methods=["GET", "POST", "DELETE"])
+@login_required
+def manage_expense_receipt(expense_id):
+    """Serve, upload/replace, or remove a receipt image for an expense owned by user_id."""
+    user = _get_authenticated_user()
+    if user is None:
+        return redirect(url_for("login"))
+
+    existing = db_get_expense_by_id(expense_id, user["id"])
+    if existing is None:
+        return jsonify({"error": "Expense not found."}), 404
+
+    old_filename = existing["receipt_filename"] if "receipt_filename" in existing.keys() else None
+
+    if request.method == "GET":
+        clean_name = os.path.basename(old_filename or "")
+        if not old_filename or clean_name != old_filename or not RECEIPT_FILENAME_RE.match(clean_name):
+            return jsonify({"error": "Receipt not found."}), 404
+        upload_dir = os.path.realpath(RECEIPT_UPLOAD_DIR)
+        target_path = os.path.realpath(os.path.join(upload_dir, clean_name))
+        if not target_path.startswith(upload_dir + os.sep) or not os.path.isfile(target_path):
+            return jsonify({"error": "Receipt not found."}), 404
+        response = send_from_directory(upload_dir, clean_name, max_age=3600)
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["Cache-Control"] = "private, max-age=3600"
+        return response
+
+    if request.method == "DELETE":
+        updated = db_update_expense_receipt(expense_id, user["id"], None)
+        _safe_remove_receipt_file(old_filename)
+        return jsonify(
+            {
+                "message": "Receipt removed.",
+                "expense": _format_transaction_row(updated) if updated is not None else _format_transaction_row(existing),
+                "has_receipt": False,
+                "receipt_url": None,
+            }
+        )
+
+    if request.content_length and request.content_length > MAX_RECEIPT_BYTES + 131072:
+        return jsonify({"error": "Image size must be 5 MB or smaller."}), 400
+
+    upload = request.files.get("receipt") or request.files.get("file")
+    if upload is None:
+        return jsonify({"error": "Please choose a receipt image to upload."}), 400
+
+    raw_bytes = upload.stream.read(MAX_RECEIPT_BYTES + 1)
+    try:
+        ext, _content_type = _validate_avatar_image(
+            raw_bytes,
+            mimetype=upload.mimetype or "",
+            filename=upload.filename or "",
+        )
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+
+    upload_dir = os.path.realpath(RECEIPT_UPLOAD_DIR)
+    os.makedirs(upload_dir, exist_ok=True)
+
+    new_filename = f"receipt_{user['id']}_{expense_id}_{uuid.uuid4().hex}.{ext}"
+    dest_path = os.path.realpath(os.path.join(upload_dir, new_filename))
+    if not dest_path.startswith(upload_dir + os.sep):
+        return jsonify({"error": "Invalid upload destination."}), 400
+
+    with open(dest_path, "wb") as handle:
+        handle.write(raw_bytes)
+
+    updated = db_update_expense_receipt(expense_id, user["id"], new_filename)
+    if updated is None:
+        _safe_remove_receipt_file(new_filename)
+        return jsonify({"error": "Expense not found."}), 404
+
+    if old_filename and old_filename != new_filename:
+        _safe_remove_receipt_file(old_filename)
+
+    formatted = _format_transaction_row(updated)
+    return jsonify(
+        {
+            "message": "Receipt uploaded.",
+            "expense": formatted,
+            "has_receipt": formatted["has_receipt"],
+            "receipt_url": formatted["receipt_url"],
         }
     )
 

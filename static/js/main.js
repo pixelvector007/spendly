@@ -971,6 +971,137 @@
     }
 
     /* ------------------------------------------------------------------ */
+    /* Light / Dark / System Theme System                                 */
+    /* ------------------------------------------------------------------ */
+
+    const THEME_STORAGE_KEY = "spendly_theme_preference";
+    let themeSwitchTimer = 0;
+
+    function normalizeThemePref(raw) {
+        const val = String(raw || "system").trim().toLowerCase();
+        return (val === "light" || val === "dark" || val === "system") ? val : "system";
+    }
+
+    function resolveThemeMode(pref) {
+        if (pref === "light" || pref === "dark") return pref;
+        const sysDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+        return sysDark ? "dark" : "light";
+    }
+
+    function formatThemeLabel(pref, resolved) {
+        if (pref === "dark") return "Dark";
+        if (pref === "light") return "Light";
+        return "System (" + (resolved === "dark" ? "Dark" : "Light") + ")";
+    }
+
+    function syncThemeControls(pref, resolved) {
+        document.querySelectorAll("[data-theme-option]").forEach(function (btn) {
+            const opt = btn.getAttribute("data-theme-option");
+            const active = opt === pref;
+            btn.classList.toggle("is-active", active);
+            btn.setAttribute("aria-pressed", active ? "true" : "false");
+        });
+        const infoThemeEl = document.getElementById("infoThemeStatus");
+        if (infoThemeEl) {
+            infoThemeEl.textContent = formatThemeLabel(pref, resolved);
+        }
+    }
+
+    function applyTheme(pref, options) {
+        const opts = options || {};
+        const normalized = normalizeThemePref(pref);
+        const resolved = resolveThemeMode(normalized);
+        const root = document.documentElement;
+        const prevResolved = root.getAttribute("data-resolved-theme");
+
+        if (opts.animate !== false && prevResolved && prevResolved !== resolved && !prefersReducedMotion()) {
+            root.classList.add("is-theme-switching");
+            if (themeSwitchTimer) window.clearTimeout(themeSwitchTimer);
+            themeSwitchTimer = window.setTimeout(function () {
+                root.classList.remove("is-theme-switching");
+            }, 420);
+        }
+
+        root.setAttribute("data-theme-preference", normalized);
+        root.setAttribute("data-resolved-theme", resolved);
+        root.style.colorScheme = resolved;
+        if (document.body) {
+            document.body.setAttribute("data-theme-preference", normalized);
+        }
+
+        try {
+            localStorage.setItem(THEME_STORAGE_KEY, normalized);
+        } catch (_err) {
+            // Storage optional in private browsing
+        }
+
+        syncThemeControls(normalized, resolved);
+
+        document.dispatchEvent(new CustomEvent("spendly:theme-change", {
+            detail: { preference: normalized, resolved: resolved }
+        }));
+
+        const isAuthed = document.body && document.body.getAttribute("data-authenticated") === "true";
+        if (isAuthed && opts.persist !== false) {
+            fetch("/api/profile/theme", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "Accept": "application/json"
+                },
+                body: JSON.stringify({ theme_preference: normalized })
+            }).catch(function () {
+                // Keep UI responsive even on transient offline state
+            });
+        }
+
+        return resolved;
+    }
+
+    function initThemeSystem() {
+        const root = document.documentElement;
+        const currentPref = normalizeThemePref(root.getAttribute("data-theme-preference"));
+        const resolved = resolveThemeMode(currentPref);
+        root.setAttribute("data-resolved-theme", resolved);
+        root.style.colorScheme = resolved;
+        syncThemeControls(currentPref, resolved);
+
+        document.addEventListener("click", function (event) {
+            const btn = event.target.closest("[data-theme-option]");
+            if (!btn) return;
+            const chosen = normalizeThemePref(btn.getAttribute("data-theme-option"));
+            applyTheme(chosen, { persist: true, animate: true });
+        });
+
+        if (window.matchMedia) {
+            const mq = window.matchMedia("(prefers-color-scheme: dark)");
+            const onSystemChange = function () {
+                const activePref = normalizeThemePref(document.documentElement.getAttribute("data-theme-preference"));
+                if (activePref === "system") {
+                    applyTheme("system", { persist: false, animate: true });
+                }
+            };
+            if (typeof mq.addEventListener === "function") {
+                mq.addEventListener("change", onSystemChange);
+            } else if (typeof mq.addListener === "function") {
+                mq.addListener(onSystemChange);
+            }
+        }
+    }
+
+    window.SpendlyTheme = {
+        getPreference: function () {
+            return normalizeThemePref(document.documentElement.getAttribute("data-theme-preference"));
+        },
+        getResolvedTheme: function () {
+            return document.documentElement.getAttribute("data-resolved-theme") === "dark" ? "dark" : "light";
+        },
+        setPreference: function (pref, options) {
+            return applyTheme(pref, options);
+        },
+    };
+
+    /* ------------------------------------------------------------------ */
     /* Keyboard-Accessible Global Command Palette (Cmd/Ctrl+K)            */
     /* ------------------------------------------------------------------ */
 
@@ -1137,6 +1268,40 @@
                     perform: function () { window.location.href = "/logout"; },
                 });
             }
+
+            const activePref = normalizeThemePref(document.documentElement.getAttribute("data-theme-preference"));
+            items.push(
+                {
+                    id: "theme-dark",
+                    group: "Appearance",
+                    icon: "◐",
+                    title: "Theme: Dark mode",
+                    subtitle: activePref === "dark" ? "Currently active" : "Deep slate fintech palette",
+                    tag: activePref === "dark" ? "Active" : "Theme",
+                    keywords: "dark mode theme night obsidian",
+                    perform: function () { applyTheme("dark", { persist: true, animate: true }); },
+                },
+                {
+                    id: "theme-light",
+                    group: "Appearance",
+                    icon: "☀",
+                    title: "Theme: Light mode",
+                    subtitle: activePref === "light" ? "Currently active" : "Warm paper daylight palette",
+                    tag: activePref === "light" ? "Active" : "Theme",
+                    keywords: "light mode theme day bright",
+                    perform: function () { applyTheme("light", { persist: true, animate: true }); },
+                },
+                {
+                    id: "theme-system",
+                    group: "Appearance",
+                    icon: "◎",
+                    title: "Theme: Match System",
+                    subtitle: activePref === "system" ? "Currently active" : "Follow your OS appearance",
+                    tag: activePref === "system" ? "Active" : "Theme",
+                    keywords: "system auto theme preference os",
+                    perform: function () { applyTheme("system", { persist: true, animate: true }); },
+                }
+            );
 
             return items;
         }
@@ -1351,6 +1516,7 @@
     };
 
     document.addEventListener("DOMContentLoaded", function () {
+        initThemeSystem();
         initNavbarScroll();
         initPageTransitions();
         initTextReveals();

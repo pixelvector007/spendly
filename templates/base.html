@@ -11,12 +11,35 @@
         if (!window.matchMedia || !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
             document.documentElement.classList.add('js-motion');
         }
+        (function () {
+            var serverPref = "{{ user_theme_preference | default('system') }}";
+            var isAuthed = {{ 'true' if 'user_id' in session else 'false' }};
+            var pref = serverPref;
+            if (isAuthed) {
+                if (pref === 'light' || pref === 'dark' || pref === 'system') {
+                    try { localStorage.setItem('spendly_theme_preference', pref); } catch (e) {}
+                }
+            } else {
+                try {
+                    var stored = localStorage.getItem('spendly_theme_preference');
+                    if (stored === 'light' || stored === 'dark' || stored === 'system') pref = stored;
+                } catch (e) {}
+            }
+            if (pref !== 'light' && pref !== 'dark' && pref !== 'system') pref = 'system';
+            var sysDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+            var resolved = pref === 'system' ? (sysDark ? 'dark' : 'light') : pref;
+            var root = document.documentElement;
+            root.setAttribute('data-theme-preference', pref);
+            root.setAttribute('data-resolved-theme', resolved);
+            root.style.colorScheme = resolved;
+        })();
     </script>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
     {% block head %}{% endblock %}
 </head>
 <body data-dominant-category="{{ dominant_category_key | default('default') }}"
-      data-authenticated="{{ 'true' if 'user_id' in session else 'false' }}">
+      data-authenticated="{{ 'true' if 'user_id' in session else 'false' }}"
+      data-theme-preference="{{ user_theme_preference | default('system') }}">
 
     <div class="scroll-progress-track" aria-hidden="true">
         <div class="scroll-progress-bar" id="scrollProgressBar"></div>
@@ -34,6 +57,40 @@
                     <span class="brand-name">Spendly</span>
                 </a>
                 <div class="nav-links">
+                    <div class="theme-switcher" id="navThemeSwitcher" role="group" aria-label="Color theme mode">
+                        <button type="button"
+                                class="theme-switcher-btn"
+                                data-theme-option="light"
+                                aria-label="Light theme"
+                                title="Light theme"
+                                aria-pressed="false">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <circle cx="12" cy="12" r="4"/>
+                                <path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>
+                            </svg>
+                        </button>
+                        <button type="button"
+                                class="theme-switcher-btn"
+                                data-theme-option="dark"
+                                aria-label="Dark theme"
+                                title="Dark theme"
+                                aria-pressed="false">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+                            </svg>
+                        </button>
+                        <button type="button"
+                                class="theme-switcher-btn"
+                                data-theme-option="system"
+                                aria-label="Match system theme"
+                                title="System theme"
+                                aria-pressed="false">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <rect x="2" y="3" width="20" height="14" rx="2"/>
+                                <path d="M8 21h8"/><path d="M12 17v4"/>
+                            </svg>
+                        </button>
+                    </div>
                     <button type="button"
                             class="nav-cmd-trigger"
                             id="openCommandPaletteBtn"

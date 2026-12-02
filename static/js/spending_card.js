@@ -42,6 +42,10 @@
         return Math.max(min, Math.min(max, val));
     }
 
+    function isDarkTheme() {
+        return document.documentElement && document.documentElement.getAttribute("data-resolved-theme") === "dark";
+    }
+
     function rgba(rgb, alpha) {
         return "rgba(" + Math.round(rgb[0]) + ", " + Math.round(rgb[1]) + ", " + Math.round(rgb[2]) + ", " + Number(alpha.toFixed(3)) + ")";
     }
@@ -257,17 +261,47 @@
 
         let activeFilterKey = "all";
         let onLegendClick = null;
+        let lastCardData = null;
 
         function applyVariables(cardData) {
             if (!cardData) return;
+            lastCardData = cardData;
+            const dark = isDarkTheme();
 
             stage.setAttribute("data-dominant-category", cardData.dominant_category_key || "default");
             stage.setAttribute("data-empty", cardData.is_empty ? "true" : "false");
 
-            stage.style.setProperty("--card-base-start", cardData.base_start || "rgba(248, 249, 252, 0.98)");
-            stage.style.setProperty("--card-base-end", cardData.base_end || "rgba(235, 239, 246, 0.96)");
-            stage.style.setProperty("--card-glow-color", cardData.glow_color || "rgba(148, 163, 184, 0.24)");
-            stage.style.setProperty("--card-dominant-dot", cardData.dominant_dot || "rgba(100, 116, 139, 0.85)");
+            if (dark) {
+                const domKey = cardData.dominant_category_key || "default";
+                const domPal = PALETTE[domKey] || PALETTE.other;
+                const groups = Array.isArray(cardData.categories) ? cardData.categories : [];
+                const topShare = groups.length ? Number(groups[0].share || 0) : 0;
+                const secRgb = groups.length > 1
+                    ? (PALETTE[groups[1].key] || PALETTE.other).primary
+                    : domPal.tint;
+                const darkStart = cardData.is_empty
+                    ? [22, 27, 39]
+                    : mixOverPearl(domPal.primary, 0.14 + topShare * 0.08, [20, 25, 36]);
+                const darkEnd = cardData.is_empty
+                    ? [15, 19, 29]
+                    : mixOverPearl(secRgb, 0.11, [14, 18, 28]);
+
+                stage.style.setProperty("--card-base-start", rgba(darkStart, 0.98));
+                stage.style.setProperty("--card-base-end", rgba(darkEnd, 0.96));
+                stage.style.setProperty(
+                    "--card-glow-color",
+                    cardData.is_empty ? "rgba(94, 114, 148, 0.22)" : rgba(domPal.primary, clamp(0.24 + topShare * 0.22, 0.24, 0.44))
+                );
+                stage.style.setProperty(
+                    "--card-dominant-dot",
+                    cardData.is_empty ? "rgba(148, 163, 184, 0.85)" : (cardData.dominant_dot || rgba(domPal.primary, 0.96))
+                );
+            } else {
+                stage.style.setProperty("--card-base-start", cardData.base_start || "rgba(248, 249, 252, 0.98)");
+                stage.style.setProperty("--card-base-end", cardData.base_end || "rgba(235, 239, 246, 0.96)");
+                stage.style.setProperty("--card-glow-color", cardData.glow_color || "rgba(148, 163, 184, 0.24)");
+                stage.style.setProperty("--card-dominant-dot", cardData.dominant_dot || "rgba(100, 116, 139, 0.85)");
+            }
 
             const slots = Array.isArray(cardData.slots) ? cardData.slots : [];
             for (let i = 0; i < 6; i += 1) {
@@ -281,6 +315,12 @@
                 stage.style.setProperty("--card-g" + n + "-y", slot.y + "%");
             }
         }
+
+        document.addEventListener("spendly:theme-change", function () {
+            if (lastCardData) {
+                applyVariables(lastCardData);
+            }
+        });
 
         function renderLegend(categories) {
             if (!legendEl) return;
