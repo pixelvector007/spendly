@@ -338,6 +338,7 @@
         const openAddBtns = [
             document.getElementById("openAddExpenseBtn"),
             document.getElementById("txAddExpenseBtn"),
+            document.getElementById("mobileFabAddExpense"),
             emptyAddBtn,
             categoryEmptyAddBtn
         ].filter(Boolean);

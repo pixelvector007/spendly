@@ -689,6 +689,15 @@
         function stopCropDrag(event) {
             if (!cropState.dragging) return;
             if (event && event.pointerId !== undefined && event.pointerId !== cropState.pointerId) return;
+            if (typeof cropStage.releasePointerCapture === "function" && cropState.pointerId !== null) {
+                try {
+                    if (cropStage.hasPointerCapture && cropStage.hasPointerCapture(cropState.pointerId)) {
+                        cropStage.releasePointerCapture(cropState.pointerId);
+                    }
+                } catch (_err) {
+                    /* Ignore */
+                }
+            }
             cropState.dragging = false;
             cropState.pointerId = null;
             cropStage.classList.remove("is-dragging");
@@ -696,6 +705,7 @@
 
         cropStage.addEventListener("pointerup", stopCropDrag);
         cropStage.addEventListener("pointercancel", stopCropDrag);
+        cropStage.addEventListener("lostpointercapture", stopCropDrag);
 
         cropStage.addEventListener("wheel", function (event) {
             if (!cropState.active) return;

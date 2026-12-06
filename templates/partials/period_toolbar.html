@@ -1,14 +1,22 @@
 <div class="period-toolbar" data-reveal>
-    <div class="period-segmented" role="group" aria-label="Filter financial data by time period" id="periodSelector">
-        <span class="period-active-pill" id="periodActivePill" aria-hidden="true"></span>
-        <button type="button" class="period-pill{% if selected_period == 'all' %} is-active{% endif %}" data-period="all" aria-pressed="{{ 'true' if selected_period == 'all' else 'false' }}">All time</button>
-        <button type="button" class="period-pill{% if selected_period == 'this-week' %} is-active{% endif %}" data-period="this-week" aria-pressed="{{ 'true' if selected_period == 'this-week' else 'false' }}">This week</button>
-        <button type="button" class="period-pill{% if selected_period == 'this-month' %} is-active{% endif %}" data-period="this-month" aria-pressed="{{ 'true' if selected_period == 'this-month' else 'false' }}">This month</button>
-        <button type="button" class="period-pill{% if selected_period == 'last-month' %} is-active{% endif %}" data-period="last-month" aria-pressed="{{ 'true' if selected_period == 'last-month' else 'false' }}">Last month</button>
-        <button type="button" class="period-pill{% if selected_period == 'custom' %} is-active{% endif %}" data-period="custom" aria-pressed="{{ 'true' if selected_period == 'custom' else 'false' }}">Custom</button>
+    <div class="period-segmented liquid-slider"
+         role="group"
+         aria-label="Filter financial data by time period"
+         id="periodSelector"
+         data-liquid-slider="period"
+         data-slider-active-class="is-active"
+         data-slider-axis="x">
+        <span class="period-active-pill liquid-slider-pill" id="periodActivePill" aria-hidden="true"></span>
+        <button type="button" class="period-pill liquid-slider-option{% if selected_period == 'all' %} is-active{% endif %}" data-period="all" aria-pressed="{{ 'true' if selected_period == 'all' else 'false' }}">All Time</button>
+        <button type="button" class="period-pill liquid-slider-option{% if selected_period == 'today' %} is-active{% endif %}" data-period="today" aria-pressed="{{ 'true' if selected_period == 'today' else 'false' }}">Today</button>
+        <button type="button" class="period-pill liquid-slider-option{% if selected_period == 'this-week' %} is-active{% endif %}" data-period="this-week" aria-pressed="{{ 'true' if selected_period == 'this-week' else 'false' }}">This Week</button>
+        <button type="button" class="period-pill liquid-slider-option{% if selected_period == 'this-month' %} is-active{% endif %}" data-period="this-month" aria-pressed="{{ 'true' if selected_period == 'this-month' else 'false' }}">This Month</button>
+        <button type="button" class="period-pill liquid-slider-option{% if selected_period == 'last-month' %} is-active{% endif %}" data-period="last-month" aria-pressed="{{ 'true' if selected_period == 'last-month' else 'false' }}">Last Month</button>
+        <button type="button" class="period-pill liquid-slider-option{% if selected_period == 'this-year' %} is-active{% endif %}" data-period="this-year" aria-pressed="{{ 'true' if selected_period == 'this-year' else 'false' }}">This Year</button>
+        <button type="button" class="period-pill liquid-slider-option{% if selected_period == 'custom' %} is-active{% endif %}" data-period="custom" aria-pressed="{{ 'true' if selected_period == 'custom' else 'false' }}">Custom Range</button>
     </div>
 
-    <div class="period-custom-range{% if selected_period == 'custom' %} is-open{% endif %}" id="customPeriodForm" {% if selected_period != 'custom' %}hidden{% endif %}>
+    <div class="period-custom-range glass-inset{% if selected_period == 'custom' %} is-open{% endif %}" id="customPeriodForm" {% if selected_period != 'custom' %}hidden{% endif %}>
         <input type="date" id="periodStartInput" class="period-date-input" aria-label="Start date" value="{{ selected_start_date }}">
         <span class="period-date-sep" aria-hidden="true">to</span>
         <input type="date" id="periodEndInput" class="period-date-input" aria-label="End date" value="{{ selected_end_date }}">

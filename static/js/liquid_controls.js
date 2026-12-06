@@ -1,0 +1,770 @@
+(function () {
+    "use strict";
+
+    function clamp(val, min, max) {
+        return Math.max(min, Math.min(max, val));
+    }
+
+    function prefersReducedMotion() {
+        return Boolean(
+            (window.SpendlyMotion &&
+                typeof window.SpendlyMotion.prefersReducedMotion === "function" &&
+                window.SpendlyMotion.prefersReducedMotion()) ||
+                (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches)
+        );
+    }
+
+    const controllers = new WeakMap();
+    const allControllers = new Set();
+
+    function createSliderController(container, userOptions) {
+        const opts = Object.assign(
+            {
+                optionSelector: ".liquid-slider-option",
+                activeClass: container.getAttribute("data-slider-active-class") || "",
+                axis: container.getAttribute("data-slider-axis") || "auto",
+                onSelect: null,
+            },
+            userOptions || {}
+        );
+
+        let pill = container.querySelector(".liquid-slider-pill");
+        if (!pill) {
+            pill = document.createElement("span");
+            pill.className = "liquid-slider-pill";
+            pill.setAttribute("aria-hidden", "true");
+            container.insertBefore(pill, container.firstChild);
+        }
+
+        const state = {
+            initialized: false,
+            isDragging: false,
+            gesturePending: false,
+            hasMoved: false,
+            pointerId: null,
+            startClientX: 0,
+            startClientY: 0,
+            grabOffsetX: 0,
+            activeIdx: -1,
+            hoverIdx: -1,
+            slots: [],
+            isMultiRow: false,
+            x: 0,
+            y: 0,
+            w: 0,
+            h: 0,
+            vx: 0,
+            vy: 0,
+            targetX: 0,
+            targetY: 0,
+            targetW: 0,
+            targetH: 0,
+            scale: 1,
+            targetScale: 1,
+            rafId: null,
+            lastTs: 0,
+            suppressClickUntil: 0,
+            bypassClickOnce: false,
+            destroyed: false,
+        };
+
+        function resolveActiveClass(optionEls) {
+            if (opts.activeClass) return opts.activeClass;
+            if (optionEls.some(function (el) { return el.classList.contains("is-selected"); })) {
+                return "is-selected";
+            }
+            return "is-active";
+        }
+
+        function isOptionActive(el) {
+            if (!el) return false;
+            if (opts.activeClass) return el.classList.contains(opts.activeClass);
+            return (
+                el.classList.contains("is-active") ||
+                el.classList.contains("is-selected") ||
+                el.getAttribute("aria-pressed") === "true" ||
+                el.getAttribute("aria-checked") === "true" ||
+                el.getAttribute("aria-selected") === "true"
+            );
+        }
+
+        function getOptionElements() {
+            const nodes = Array.from(container.querySelectorAll(opts.optionSelector));
+            return nodes.filter(function (el) {
+                return el !== pill && !el.hidden && el.offsetWidth > 0 && el.offsetHeight > 0;
+            });
+        }
+
+        function ensurePillElement() {
+            if (!pill || !container.contains(pill)) {
+                const existing = container.querySelector(".liquid-slider-pill");
+                if (existing) {
+                    pill = existing;
+                } else {
+                    if (!pill) {
+                        pill = document.createElement("span");
+                        pill.className = "liquid-slider-pill";
+                        pill.setAttribute("aria-hidden", "true");
+                    }
+                    container.insertBefore(pill, container.firstChild);
+                }
+            }
+        }
+
+        function measureSlots() {
+            ensurePillElement();
+            const optionEls = getOptionElements();
+            const measured = [];
+            let firstTop = null;
+            let multiRow = false;
+
+            optionEls.forEach(function (el) {
+                el.setAttribute("draggable", "false");
+                const left = el.offsetLeft;
+                const top = el.offsetTop;
+                const width = el.offsetWidth;
+                const height = el.offsetHeight;
+                if (width <= 0 || height <= 0) return;
+
+                if (firstTop === null) {
+                    firstTop = top;
+                } else if (Math.abs(top - firstTop) > Math.max(8, height * 0.45)) {
+                    multiRow = true;
+                }
+
+                measured.push({
+                    el: el,
+                    left: left,
+                    top: top,
+                    width: width,
+                    height: height,
+                    centerX: left + width / 2,
+                    centerY: top + height / 2,
+                });
+            });
+
+            state.slots = measured;
+            state.isMultiRow = opts.axis === "2d" ? true : (opts.axis === "x" ? false : multiRow);
+
+            const foundActive = measured.findIndex(function (s) {
+                return isOptionActive(s.el);
+            });
+            state.activeIdx = foundActive;
+        }
+
+        function keepOptionVisible(el, immediate) {
+            if (!el || state.isMultiRow) return;
+            const maxScroll = Math.max(0, container.scrollWidth - container.clientWidth);
+            if (maxScroll <= 1) return;
+
+            const pad = 12;
+            const left = el.offsetLeft;
+            const right = left + el.offsetWidth;
+            const viewLeft = container.scrollLeft;
+            const viewRight = viewLeft + container.clientWidth;
+
+            let nextScroll = viewLeft;
+            if (left - pad < viewLeft) {
+                nextScroll = Math.max(0, left - pad);
+            } else if (right + pad > viewRight) {
+                nextScroll = Math.min(maxScroll, right + pad - container.clientWidth);
+            } else {
+                return;
+            }
+
+            if (immediate || prefersReducedMotion() || typeof container.scrollTo !== "function") {
+                container.scrollLeft = nextScroll;
+            } else {
+                container.scrollTo({ left: nextScroll, behavior: "smooth" });
+            }
+        }
+
+        function renderPill() {
+            if (!state.slots.length || state.w <= 0 || state.h <= 0) {
+                pill.classList.remove("is-ready");
+                container.classList.remove("has-sliding-pill");
+                return;
+            }
+
+            const reduced = prefersReducedMotion();
+            const scale = reduced ? 1 : state.scale;
+            const leftPx = state.x - state.w / 2;
+            const topPx = state.y - state.h / 2;
+
+            pill.style.width = state.w.toFixed(2) + "px";
+            pill.style.height = state.h.toFixed(2) + "px";
+            pill.style.transform =
+                "translate3d(" + leftPx.toFixed(2) + "px, " + topPx.toFixed(2) + "px, 0) scale(" + scale.toFixed(4) + ")";
+
+            pill.classList.add("is-ready");
+            pill.classList.toggle("is-grabbing", state.isDragging);
+            container.classList.add("has-sliding-pill");
+
+            state.slots.forEach(function (slot, idx) {
+                slot.el.classList.toggle("is-drag-target", state.isDragging && state.hoverIdx === idx);
+            });
+        }
+
+        function stopLoop() {
+            if (state.rafId && window.cancelAnimationFrame) {
+                window.cancelAnimationFrame(state.rafId);
+            }
+            state.rafId = null;
+            state.lastTs = 0;
+        }
+
+        function stepPhysics(ts) {
+            if (state.destroyed) {
+                stopLoop();
+                return;
+            }
+
+            if (!state.lastTs) state.lastTs = ts;
+            const rawDt = Math.min(0.05, Math.max(0.001, (ts - state.lastTs) / 1000));
+            state.lastTs = ts;
+
+            if (prefersReducedMotion()) {
+                state.x = state.targetX;
+                state.y = state.targetY;
+                state.w = state.targetW;
+                state.h = state.targetH;
+                state.vx = 0;
+                state.vy = 0;
+                state.scale = 1;
+                state.targetScale = 1;
+                renderPill();
+                stopLoop();
+                return;
+            }
+
+            if (state.isDragging) {
+                const followAlpha = 1 - Math.exp(-36 * rawDt);
+                const prevX = state.x;
+                const prevY = state.y;
+                state.x += (state.targetX - state.x) * followAlpha;
+                state.y += (state.targetY - state.y) * followAlpha;
+                state.w += (state.targetW - state.w) * followAlpha;
+                state.h += (state.targetH - state.h) * followAlpha;
+                state.vx = (state.x - prevX) / rawDt;
+                state.vy = (state.y - prevY) / rawDt;
+
+                const scaleAlpha = 1 - Math.exp(-24 * rawDt);
+                state.scale += (state.targetScale - state.scale) * scaleAlpha;
+            } else {
+                const steps = Math.max(1, Math.ceil(rawDt / 0.004));
+                const subDt = rawDt / steps;
+                const stiffness = 440;
+                const damping = 42;
+
+                for (let s = 0; s < steps; s += 1) {
+                    const fx = (state.targetX - state.x) * stiffness - state.vx * damping;
+                    const fy = (state.targetY - state.y) * stiffness - state.vy * damping;
+                    state.vx += fx * subDt;
+                    state.vy += fy * subDt;
+                    state.x += state.vx * subDt;
+                    state.y += state.vy * subDt;
+                }
+
+                const sizeAlpha = 1 - Math.exp(-28 * rawDt);
+                state.w += (state.targetW - state.w) * sizeAlpha;
+                state.h += (state.targetH - state.h) * sizeAlpha;
+                state.scale += (1 - state.scale) * sizeAlpha;
+            }
+
+            renderPill();
+
+            const posSettled =
+                Math.abs(state.targetX - state.x) < 0.08 &&
+                Math.abs(state.targetY - state.y) < 0.08;
+            const sizeSettled =
+                Math.abs(state.targetW - state.w) < 0.08 &&
+                Math.abs(state.targetH - state.h) < 0.08;
+            const velSettled = !state.isDragging && Math.abs(state.vx) < 1.5 && Math.abs(state.vy) < 1.5;
+            const scaleSettled = Math.abs(state.targetScale - state.scale) < 0.001;
+
+            if (state.isDragging && posSettled && sizeSettled && scaleSettled) {
+                state.x = state.targetX;
+                state.y = state.targetY;
+                state.w = state.targetW;
+                state.h = state.targetH;
+                state.vx = 0;
+                state.vy = 0;
+                state.scale = state.targetScale;
+                renderPill();
+                stopLoop();
+                return;
+            }
+
+            if (!state.isDragging && posSettled && velSettled && sizeSettled && scaleSettled) {
+                state.x = state.targetX;
+                state.y = state.targetY;
+                state.w = state.targetW;
+                state.h = state.targetH;
+                state.vx = 0;
+                state.vy = 0;
+                state.scale = 1;
+                renderPill();
+                stopLoop();
+                return;
+            }
+
+            state.rafId = window.requestAnimationFrame(stepPhysics);
+        }
+
+        function ensureLoop() {
+            if (!state.rafId && window.requestAnimationFrame) {
+                state.lastTs = 0;
+                state.rafId = window.requestAnimationFrame(stepPhysics);
+            }
+        }
+
+        function setTargetToSlot(slot, immediate) {
+            if (!slot) {
+                pill.classList.remove("is-ready");
+                return;
+            }
+
+            state.targetX = slot.centerX;
+            state.targetY = slot.centerY;
+            state.targetW = slot.width;
+            state.targetH = slot.height;
+
+            if (!state.initialized || immediate || prefersReducedMotion()) {
+                stopLoop();
+                state.x = slot.centerX;
+                state.y = slot.centerY;
+                state.w = slot.width;
+                state.h = slot.height;
+                state.vx = 0;
+                state.vy = 0;
+                state.scale = 1;
+                state.targetScale = 1;
+                state.initialized = true;
+                renderPill();
+            } else {
+                ensureLoop();
+            }
+        }
+
+        function sync(immediate) {
+            measureSlots();
+            if (!state.slots.length || state.activeIdx < 0) {
+                stopLoop();
+                pill.classList.remove("is-ready");
+                return;
+            }
+            const activeSlot = state.slots[state.activeIdx];
+            setTargetToSlot(activeSlot, immediate);
+            keepOptionVisible(activeSlot.el, immediate);
+        }
+
+        function getLocalCoords(clientX, clientY) {
+            const rect = container.getBoundingClientRect();
+            const originLeft = rect.left + (container.clientLeft || 0);
+            const originTop = rect.top + (container.clientTop || 0);
+            const scaleX = rect.width ? (container.clientWidth / rect.width) : 1;
+            const scaleY = rect.height ? (container.clientHeight / rect.height) : 1;
+            return {
+                x: (clientX - originLeft) * scaleX + (container.scrollLeft || 0),
+                y: (clientY - originTop) * scaleY + (container.scrollTop || 0),
+            };
+        }
+
+        function findNearestSlotIdx(localX, localY) {
+            let bestIdx = 0;
+            let bestScore = Infinity;
+            state.slots.forEach(function (slot, idx) {
+                const dx = localX - slot.centerX;
+                const dy = state.isMultiRow ? (localY - slot.centerY) * 1.45 : 0;
+                const score = dx * dx + dy * dy;
+                if (score < bestScore) {
+                    bestScore = score;
+                    bestIdx = idx;
+                }
+            });
+            return bestIdx;
+        }
+
+        function panContainerWhileDragging(clientX) {
+            if (state.isMultiRow) return;
+            const maxScroll = Math.max(0, container.scrollWidth - container.clientWidth);
+            if (maxScroll <= 1) return;
+            const rect = container.getBoundingClientRect();
+            const edgeZone = 26;
+            if (clientX < rect.left + edgeZone) {
+                container.scrollLeft = Math.max(0, container.scrollLeft - 10);
+            } else if (clientX > rect.right - edgeZone) {
+                container.scrollLeft = Math.min(maxScroll, container.scrollLeft + 10);
+            }
+        }
+
+        function releasePointer() {
+            if (typeof container.releasePointerCapture === "function" && state.pointerId !== null) {
+                try {
+                    if (container.hasPointerCapture && container.hasPointerCapture(state.pointerId)) {
+                        container.releasePointerCapture(state.pointerId);
+                    }
+                } catch (_err) {
+                    /* Ignore synthetic pointer cleanup edge cases */
+                }
+            }
+        }
+
+        function resetGestureClasses() {
+            container.classList.remove("is-dragging");
+            pill.classList.remove("is-grabbing");
+            state.slots.forEach(function (s) {
+                s.el.classList.remove("is-drag-target");
+            });
+        }
+
+        function abortGesture() {
+            releasePointer();
+            state.gesturePending = false;
+            state.isDragging = false;
+            state.hasMoved = false;
+            state.pointerId = null;
+            state.hoverIdx = -1;
+            state.targetScale = 1;
+            resetGestureClasses();
+            sync(false);
+        }
+
+        function onPointerDown(event) {
+            if (event.button !== undefined && event.button !== 0) return;
+
+            measureSlots();
+            if (state.slots.length < 2) return;
+
+            const coords = getLocalCoords(event.clientX, event.clientY);
+            const activeSlot = state.activeIdx >= 0 ? state.slots[state.activeIdx] : state.slots[0];
+            const insideActive =
+                coords.x >= activeSlot.left - 4 &&
+                coords.x <= activeSlot.left + activeSlot.width + 4 &&
+                coords.y >= activeSlot.top - 4 &&
+                coords.y <= activeSlot.top + activeSlot.height + 4;
+
+            state.gesturePending = true;
+            state.isDragging = false;
+            state.hasMoved = false;
+            state.pointerId = event.pointerId !== undefined ? event.pointerId : null;
+            state.startClientX = event.clientX;
+            state.startClientY = event.clientY;
+            state.grabOffsetX = insideActive ? clamp(coords.x - state.x, -activeSlot.width / 2, activeSlot.width / 2) : 0;
+        }
+
+        function updateDragTarget(clientX, clientY) {
+            panContainerWhileDragging(clientX);
+            const coords = getLocalCoords(clientX, clientY);
+            const nearestIdx = findNearestSlotIdx(coords.x - state.grabOffsetX, coords.y);
+            const nearestSlot = state.slots[nearestIdx];
+
+            state.hoverIdx = nearestIdx;
+            state.targetW = nearestSlot.width;
+            state.targetH = nearestSlot.height;
+            state.targetY = nearestSlot.centerY;
+
+            const firstSlot = state.slots[0];
+            const lastSlot = state.slots[state.slots.length - 1];
+            if (state.isMultiRow) {
+                const minRowX = nearestSlot.width / 2;
+                const maxRowX = Math.max(minRowX, container.clientWidth - nearestSlot.width / 2);
+                state.targetX = clamp(coords.x - state.grabOffsetX, minRowX, maxRowX);
+            } else {
+                const minCenter = firstSlot.centerX;
+                const maxCenter = lastSlot.centerX;
+                state.targetX = clamp(coords.x - state.grabOffsetX, minCenter, maxCenter);
+            }
+
+            ensureLoop();
+        }
+
+        function onPointerMove(event) {
+            if (!state.gesturePending && !state.isDragging) return;
+            if (state.pointerId !== null && event.pointerId !== undefined && event.pointerId !== state.pointerId) {
+                return;
+            }
+            if (event.pointerType === "mouse" && event.buttons === 0) {
+                finishGesture(event, false);
+                return;
+            }
+
+            const dx = event.clientX - state.startClientX;
+            const dy = event.clientY - state.startClientY;
+
+            if (!state.isDragging) {
+                const absX = Math.abs(dx);
+                const absY = Math.abs(dy);
+                if (!state.isMultiRow && absY > 7 && absY > absX * 1.1) {
+                    /* Vertical swipe intended for page scroll: abort immediately */
+                    state.gesturePending = false;
+                    state.pointerId = null;
+                    return;
+                }
+                const movedEnough = state.isMultiRow ? (absX > 6 || absY > 6) : (absX > 5 && absX >= absY * 1.1);
+                if (!movedEnough) return;
+
+                state.isDragging = true;
+                state.hasMoved = true;
+                state.targetScale = 1.03;
+                container.classList.add("is-dragging");
+                pill.classList.add("is-grabbing");
+
+                if (typeof container.setPointerCapture === "function" && state.pointerId !== null) {
+                    try {
+                        container.setPointerCapture(state.pointerId);
+                    } catch (_err) {
+                        /* Ignore if synthetic event lacks capture handle */
+                    }
+                }
+            }
+
+            if (typeof event.preventDefault === "function" && event.cancelable) {
+                event.preventDefault();
+            }
+            updateDragTarget(event.clientX, event.clientY);
+        }
+
+        function commitSelection(targetIdx) {
+            const slot = state.slots[targetIdx];
+            if (!slot) return;
+            const targetEl = slot.el;
+            const activeCls = resolveActiveClass(state.slots.map(function (s) { return s.el; }));
+
+            state.slots.forEach(function (s, idx) {
+                const match = idx === targetIdx;
+                s.el.classList.toggle(activeCls, match);
+                if (s.el.hasAttribute("aria-pressed")) {
+                    s.el.setAttribute("aria-pressed", match ? "true" : "false");
+                }
+                if (s.el.hasAttribute("aria-checked")) {
+                    s.el.setAttribute("aria-checked", match ? "true" : "false");
+                }
+                if (s.el.hasAttribute("aria-selected")) {
+                    s.el.setAttribute("aria-selected", match ? "true" : "false");
+                }
+            });
+
+            state.activeIdx = targetIdx;
+            setTargetToSlot(slot, false);
+            keepOptionVisible(targetEl, false);
+
+            if (typeof opts.onSelect === "function") {
+                opts.onSelect(targetEl, targetIdx);
+            } else {
+                state.bypassClickOnce = true;
+                targetEl.click();
+                state.bypassClickOnce = false;
+            }
+        }
+
+        function finishGesture(event, cancelled) {
+            if (!state.gesturePending && !state.isDragging) return;
+            if (event && state.pointerId !== null && event.pointerId !== undefined && event.pointerId !== state.pointerId) {
+                return;
+            }
+
+            const dragged = state.isDragging && state.hasMoved;
+            releasePointer();
+
+            state.gesturePending = false;
+            state.isDragging = false;
+            state.hasMoved = false;
+            state.pointerId = null;
+            state.targetScale = 1;
+
+            if (!dragged) {
+                resetGestureClasses();
+                return;
+            }
+
+            state.suppressClickUntil = performance.now() + 340;
+
+            let destIdx = state.activeIdx;
+            if (!cancelled) {
+                if (event && typeof event.clientX === "number" && typeof event.clientY === "number") {
+                    const coords = getLocalCoords(event.clientX, event.clientY);
+                    destIdx = findNearestSlotIdx(coords.x - state.grabOffsetX, coords.y);
+                } else if (state.hoverIdx >= 0) {
+                    destIdx = state.hoverIdx;
+                }
+            }
+
+            state.hoverIdx = -1;
+            resetGestureClasses();
+
+            if (cancelled || destIdx < 0 || !state.slots[destIdx]) {
+                sync(false);
+                return;
+            }
+
+            state.vx *= 0.25;
+            state.vy *= 0.25;
+            commitSelection(destIdx);
+        }
+
+        function onCaptureClick(event) {
+            if (state.bypassClickOnce) return;
+            if (performance.now() < state.suppressClickUntil) {
+                event.preventDefault();
+                event.stopPropagation();
+                return;
+            }
+            const optionEl = event.target.closest(opts.optionSelector);
+            if (!optionEl || !container.contains(optionEl) || optionEl === pill) return;
+            window.requestAnimationFrame(function () {
+                if (!state.isDragging) sync(false);
+            });
+        }
+
+        function onDragStart(event) {
+            event.preventDefault();
+        }
+
+        function onWindowBlur() {
+            if (state.gesturePending || state.isDragging) {
+                abortGesture();
+            }
+        }
+
+        container.addEventListener("pointerdown", onPointerDown);
+        container.addEventListener("pointermove", onPointerMove);
+        container.addEventListener("pointerup", function (event) {
+            finishGesture(event, false);
+        });
+        container.addEventListener("pointercancel", function (event) {
+            finishGesture(event, true);
+        });
+        container.addEventListener("lostpointercapture", function (event) {
+            if (state.isDragging) finishGesture(event, false);
+        });
+        container.addEventListener("click", onCaptureClick, true);
+        container.addEventListener("dragstart", onDragStart);
+        window.addEventListener("blur", onWindowBlur);
+
+        let resizeObserver = null;
+        if ("ResizeObserver" in window) {
+            resizeObserver = new ResizeObserver(function () {
+                if (!state.isDragging) sync(true);
+            });
+            resizeObserver.observe(container);
+        } else {
+            window.addEventListener("resize", function () {
+                if (!state.isDragging) sync(true);
+            });
+        }
+
+        let lastObservedSig = "";
+        function computeSnapshotSignature() {
+            const optionEls = getOptionElements();
+            const activeIdx = optionEls.findIndex(function (el) {
+                return isOptionActive(el);
+            });
+            return optionEls.length + ":" + activeIdx;
+        }
+
+        let mutationObserver = null;
+        if ("MutationObserver" in window) {
+            lastObservedSig = computeSnapshotSignature();
+            mutationObserver = new MutationObserver(function (records) {
+                if (state.isDragging) return;
+                const childChanged = records.some(function (r) {
+                    return r.type === "childList" && r.target !== pill;
+                });
+                const nextSig = computeSnapshotSignature();
+                if (!childChanged && nextSig === lastObservedSig) {
+                    return;
+                }
+                lastObservedSig = nextSig;
+                sync(childChanged);
+            });
+            mutationObserver.observe(container, {
+                subtree: true,
+                childList: true,
+                attributes: true,
+                attributeFilter: ["class", "aria-pressed", "aria-checked", "aria-selected", "hidden"],
+            });
+        }
+
+        sync(true);
+
+        const controller = {
+            sync: sync,
+            refresh: function () {
+                sync(true);
+            },
+            getState: function () {
+                return {
+                    isDragging: state.isDragging,
+                    activeIdx: state.activeIdx,
+                    x: state.x,
+                    y: state.y,
+                    w: state.w,
+                    h: state.h,
+                    slotCount: state.slots.length,
+                    isReady: pill.classList.contains("is-ready"),
+                };
+            },
+            setOnSelect: function (fn) {
+                opts.onSelect = typeof fn === "function" ? fn : null;
+            },
+            destroy: function () {
+                state.destroyed = true;
+                stopLoop();
+                if (resizeObserver) resizeObserver.disconnect();
+                if (mutationObserver) mutationObserver.disconnect();
+                window.removeEventListener("blur", onWindowBlur);
+                controllers.delete(container);
+                allControllers.delete(controller);
+            },
+        };
+
+        controllers.set(container, controller);
+        allControllers.add(controller);
+        return controller;
+    }
+
+    function attach(container, options) {
+        if (!container) return null;
+        const existing = controllers.get(container);
+        if (existing) {
+            if (options && typeof options.onSelect === "function") {
+                existing.setOnSelect(options.onSelect);
+            }
+            existing.refresh();
+            return existing;
+        }
+        return createSliderController(container, options);
+    }
+
+    function initAll() {
+        document.querySelectorAll("[data-liquid-slider]").forEach(function (el) {
+            attach(el);
+        });
+    }
+
+    function syncAll(immediate) {
+        allControllers.forEach(function (ctrl) {
+            ctrl.sync(Boolean(immediate));
+        });
+    }
+
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", initAll);
+    } else {
+        initAll();
+    }
+
+    window.addEventListener("load", function () {
+        syncAll(true);
+    });
+
+    window.SpendlyLiquidSlider = {
+        attach: attach,
+        get: function (el) {
+            return controllers.get(el) || null;
+        },
+        initAll: initAll,
+        syncAll: syncAll,
+    };
+})();

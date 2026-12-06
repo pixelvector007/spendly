@@ -6,7 +6,7 @@
     }
 
     function rubberBand(overshoot, maxGive) {
-        const limit = maxGive || 16;
+        const limit = maxGive || 14;
         const abs = Math.abs(overshoot);
         const damped = (abs * limit) / (abs + limit * 1.45);
         return overshoot < 0 ? -damped : damped;
@@ -34,7 +34,12 @@
         const items = Array.from(itemsWrap.querySelectorAll(".liquid-dock-item"));
         if (!items.length) return;
 
-        /* Build synchronized inert optical-lens mirror strip inside the droplet */
+        /* Prevent native HTML anchor ghost drag from breaking pointer holds */
+        items.forEach(function (item) {
+            item.setAttribute("draggable", "false");
+        });
+
+        /* Maintain inert mirror strip inside the droplet lens without interfering with interactive items */
         function rebuildLensStrip() {
             lensStrip.innerHTML = "";
             items.forEach(function (item) {
@@ -50,7 +55,6 @@
         }
         rebuildLensStrip();
 
-        let trackRect = null;
         let trackW = 0;
         let trackH = 0;
         let dropletW = 0;
@@ -98,11 +102,8 @@
             x: 0,
             vx: 0,
             targetX: 0,
-            sx: 1,
-            sy: 1,
-            vsx: 0,
-            vsy: 0,
-            pressTarget: 1,
+            scale: 1,
+            targetScale: 1,
             sheenX: 50,
             isDragging: false,
             hasMoved: false,
@@ -120,26 +121,30 @@
             ignoreScrollUntil: 0
         };
 
+        /* Measure unscaled layout offsets directly so transforms never cause feedback jitter */
         function measureGeometry(preservePosition) {
-            trackRect = track.getBoundingClientRect();
-            trackW = trackRect.width;
-            trackH = trackRect.height;
+            const nextW = track.clientWidth;
+            const nextH = track.clientHeight;
+            if (!nextW || !nextH) return;
 
-            if (!trackW || !trackH) return;
+            trackW = nextW;
+            trackH = nextH;
 
             lensStrip.style.width = trackW + "px";
             lensStrip.style.height = trackH + "px";
 
             slots = items.map(function (el) {
-                const r = el.getBoundingClientRect();
-                const left = r.left - trackRect.left;
+                const left = el.offsetLeft;
+                const width = el.offsetWidth;
                 return {
                     el: el,
                     left: left,
-                    width: r.width,
-                    centerX: left + r.width / 2
+                    width: width,
+                    centerX: left + width / 2
                 };
             });
+
+            if (!slots.length || !slots[0].width) return;
 
             dropletW = slots[0].width;
             dropletH = trackH;
@@ -147,14 +152,15 @@
             droplet.style.height = dropletH.toFixed(2) + "px";
 
             const activeCenter = slots[activeIdx] ? slots[activeIdx].centerX : trackW / 2;
-            state.targetX = activeCenter;
+            if (!state.isDragging) {
+                state.targetX = activeCenter;
+            }
             if (!preservePosition && !state.isDragging) {
                 state.x = activeCenter;
                 state.vx = 0;
-                state.sx = 1;
-                state.sy = 1;
-                state.vsx = 0;
-                state.vsy = 0;
+                state.scale = 1;
+                state.targetScale = 1;
+                state.sheenX = 50;
             }
             renderFrame();
         }
@@ -176,108 +182,91 @@
             if (!slots.length || !dropletW || !dropletH) return;
 
             const reduced = prefersReducedMotion();
-            const sx = reduced ? 1 : state.sx;
-            const sy = reduced ? 1 : state.sy;
+            const scale = reduced ? 1 : state.scale;
             const leftPx = state.x - dropletW / 2;
 
             droplet.style.transform =
-                "translate3d(" + leftPx.toFixed(2) + "px, 0px, 0) scale(" + sx.toFixed(4) + ", " + sy.toFixed(4) + ")";
+                "translate3d(" + leftPx.toFixed(2) + "px, 0px, 0) scale(" + scale.toFixed(4) + ")";
             droplet.style.setProperty("--droplet-sheen-x", state.sheenX.toFixed(1) + "%");
 
-            const effHalfW = (dropletW * sx) / 2;
-            const maskL1 = Math.max(0, state.x - effHalfW - 1);
-            const maskL2 = Math.max(0, state.x - effHalfW + 3);
-            const maskR1 = Math.max(0, state.x + effHalfW - 3);
-            const maskR2 = Math.max(0, state.x + effHalfW + 1);
-
-            itemsWrap.style.setProperty("--dock-mask-l1", maskL1.toFixed(1) + "px");
-            itemsWrap.style.setProperty("--dock-mask-l2", maskL2.toFixed(1) + "px");
-            itemsWrap.style.setProperty("--dock-mask-r1", maskR1.toFixed(1) + "px");
-            itemsWrap.style.setProperty("--dock-mask-r2", maskR2.toFixed(1) + "px");
-
-            const lensMag = reduced ? 1.0 : (state.isDragging ? 1.13 : 1.1);
-            const mx = lensMag / Math.pow(sx, 0.86);
-            const my = lensMag / sy;
-            const tx = dropletW / 2 - state.x * mx;
-            const ty = dropletH / 2 - (dropletH / 2) * my;
-
+            const tx = dropletW / 2 - state.x;
             lensStrip.style.transform =
-                "translate3d(" + tx.toFixed(2) + "px, " + ty.toFixed(2) + "px, 0) scale(" + mx.toFixed(4) + ", " + my.toFixed(4) + ")";
+                "translate3d(" + tx.toFixed(2) + "px, 0px, 0)";
 
             slots.forEach(function (slot, idx) {
-                const dist = Math.abs(slot.centerX - state.x);
-                const focus = clamp(1 - dist / Math.max(1, slot.width * 0.95), 0, 1);
-                slot.el.style.setProperty("--item-focus", focus.toFixed(3));
                 slot.el.classList.toggle("is-target", state.isDragging && state.hoverIdx === idx);
             });
         }
 
         function stepPhysics(ts) {
             if (!state.lastTs) state.lastTs = ts;
-            const dt = clamp((ts - state.lastTs) / 1000, 0.004, 0.032);
+            const rawDt = Math.min(0.05, Math.max(0.001, (ts - state.lastTs) / 1000));
             state.lastTs = ts;
 
             if (prefersReducedMotion()) {
                 state.x = state.targetX;
                 state.vx = 0;
-                state.sx = 1;
-                state.sy = 1;
-                state.vsx = 0;
-                state.vsy = 0;
+                state.scale = 1;
+                state.targetScale = 1;
                 renderFrame();
                 state.rafId = null;
                 state.lastTs = 0;
                 return;
             }
 
-            /* Horizontal position spring: crisp finger-locked tracking while dragging, fluid snap on release */
-            const posStiffness = state.isDragging ? 950 : 340;
-            const posDamping = state.isDragging ? 52 : 24;
-            const posForce = (state.targetX - state.x) * posStiffness - state.vx * posDamping;
-            state.vx += posForce * dt;
-            state.x += state.vx * dt;
+            if (state.isDragging) {
+                /* Unconditionally stable exponential follow: zero numerical oscillation when held */
+                const followAlpha = 1 - Math.exp(-34 * rawDt);
+                const prevX = state.x;
+                state.x += (state.targetX - state.x) * followAlpha;
+                state.vx = (state.x - prevX) / rawDt;
 
-            /* Velocity-coupled droplet stretch & squash */
-            const speedNorm = clamp(Math.abs(state.vx) / 1150, 0, 1);
-            const targetSx = state.isDragging
-                ? state.pressTarget * (1 + speedNorm * 0.24)
-                : 1 + speedNorm * 0.16;
-            const targetSy = state.isDragging
-                ? state.pressTarget * (1 - speedNorm * 0.1)
-                : 1 - speedNorm * 0.07;
+                const scaleAlpha = 1 - Math.exp(-22 * rawDt);
+                state.scale += (state.targetScale - state.scale) * scaleAlpha;
+            } else {
+                /* Fixed-timestep critically damped snap on release */
+                const steps = Math.max(1, Math.ceil(rawDt / 0.004));
+                const subDt = rawDt / steps;
+                const stiffness = 360;
+                const damping = 38; /* zeta ~= 1.0 (critically damped, no wobble) */
 
-            const scaleStiffness = 280;
-            const scaleDamping = 20;
-            const forceSx = (targetSx - state.sx) * scaleStiffness - state.vsx * scaleDamping;
-            const forceSy = (targetSy - state.sy) * scaleStiffness - state.vsy * scaleDamping;
-            state.vsx += forceSx * dt;
-            state.vsy += forceSy * dt;
-            state.sx = clamp(state.sx + state.vsx * dt, 0.84, 1.36);
-            state.sy = clamp(state.sy + state.vsy * dt, 0.84, 1.18);
+                for (let s = 0; s < steps; s += 1) {
+                    const force = (state.targetX - state.x) * stiffness - state.vx * damping;
+                    state.vx += force * subDt;
+                    state.x += state.vx * subDt;
+                }
 
+                const scaleAlpha = 1 - Math.exp(-20 * rawDt);
+                state.scale += (1 - state.scale) * scaleAlpha;
+            }
+
+            const speedDeadzone = Math.abs(state.vx) < 20 ? 0 : state.vx;
             const targetSheen = state.isDragging
-                ? clamp(50 - state.vx / 34, 16, 84)
+                ? clamp(50 - speedDeadzone / 48, 26, 74)
                 : 50;
-            state.sheenX += (targetSheen - state.sheenX) * Math.min(1, dt * 12);
+            state.sheenX += (targetSheen - state.sheenX) * (1 - Math.exp(-14 * rawDt));
 
             renderFrame();
 
-            const settled =
-                !state.isDragging &&
-                Math.abs(state.targetX - state.x) < 0.25 &&
-                Math.abs(state.vx) < 2.5 &&
-                Math.abs(1 - state.sx) < 0.002 &&
-                Math.abs(1 - state.sy) < 0.002 &&
-                Math.abs(state.vsx) < 0.02 &&
-                Math.abs(state.vsy) < 0.02;
+            const posSettled = Math.abs(state.targetX - state.x) < 0.08;
+            const velSettled = !state.isDragging && Math.abs(state.vx) < 1.5;
+            const scaleSettled = Math.abs(state.targetScale - state.scale) < 0.001;
 
-            if (settled) {
+            if (state.isDragging && posSettled && scaleSettled) {
+                /* Lock exactly in place while finger/cursor holds stationary */
                 state.x = state.targetX;
                 state.vx = 0;
-                state.sx = 1;
-                state.sy = 1;
-                state.vsx = 0;
-                state.vsy = 0;
+                state.scale = state.targetScale;
+                renderFrame();
+                state.rafId = null;
+                state.lastTs = 0;
+                return;
+            }
+
+            if (!state.isDragging && posSettled && velSettled && scaleSettled) {
+                state.x = state.targetX;
+                state.vx = 0;
+                state.scale = 1;
                 state.sheenX = 50;
                 renderFrame();
                 state.rafId = null;
@@ -305,7 +294,9 @@
             const currentPath = window.location.pathname || "/";
 
             syncActiveClasses(idx);
-            state.targetX = slots[idx].centerX;
+            if (slots[idx]) {
+                state.targetX = slots[idx].centerX;
+            }
 
             if (state.navTimer) {
                 window.clearTimeout(state.navTimer);
@@ -343,7 +334,7 @@
             ensurePhysicsLoop();
 
             const mainContent = document.querySelector(".main-content");
-            const delay = prefersReducedMotion() ? 0 : (animateSnap ? 190 : 140);
+            const delay = prefersReducedMotion() ? 0 : (animateSnap ? 170 : 120);
 
             if (delay === 0) {
                 window.location.href = targetHref;
@@ -356,8 +347,12 @@
                 }
                 window.setTimeout(function () {
                     window.location.href = targetHref;
-                }, 110);
+                }, 100);
             }, delay);
+        }
+
+        function getTrackRect() {
+            return track.getBoundingClientRect();
         }
 
         function isInsideDropZone(clientX, clientY) {
@@ -377,10 +372,14 @@
                 state.navTimer = null;
             }
 
-            measureGeometry(true);
+            if (!slots.length) {
+                measureGeometry(false);
+            }
             if (!slots.length) return;
 
-            const localX = event.clientX - trackRect.left;
+            const rect = getTrackRect();
+            const scaleRatio = rect.width ? (trackW / rect.width) : 1;
+            const localX = (event.clientX - rect.left) * scaleRatio;
             const dropletHalf = dropletW / 2;
             const hitDroplet = localX >= state.x - dropletHalf - 4 && localX <= state.x + dropletHalf + 4;
 
@@ -391,14 +390,15 @@
             state.startClientY = event.clientY;
             state.pressedOnDroplet = hitDroplet;
             state.pressedIdx = findNearestSlotIndex(localX);
-            state.grabOffset = hitDroplet ? (localX - state.x) : 0;
-            state.pressTarget = 1.07;
+            state.grabOffset = hitDroplet ? clamp(localX - state.x, -dropletHalf, dropletHalf) : 0;
+            state.targetScale = 1.03;
             state.hoverIdx = hitDroplet ? activeIdx : state.pressedIdx;
 
+            shell.classList.remove("is-minimized");
             dock.classList.add("is-grabbed");
             droplet.classList.add("is-grabbing");
 
-            if (typeof dock.setPointerCapture === "function") {
+            if (typeof dock.setPointerCapture === "function" && event.pointerId !== undefined) {
                 try {
                     dock.setPointerCapture(event.pointerId);
                 } catch (_err) {
@@ -413,26 +413,29 @@
             if (!state.isDragging || (state.pointerId !== null && event.pointerId !== state.pointerId)) {
                 return;
             }
+            if (event.pointerType === "mouse" && event.buttons === 0) {
+                finishPointerGesture(event, false);
+                return;
+            }
 
             const dx = event.clientX - state.startClientX;
             const dy = event.clientY - state.startClientY;
-            if (!state.hasMoved && (Math.abs(dx) > 5 || Math.abs(dy) > 5)) {
+            if (!state.hasMoved && (Math.abs(dx) > 4 || Math.abs(dy) > 4)) {
                 state.hasMoved = true;
             }
 
-            /* Gently center the grabbed capsule under the pointer as drag progresses */
-            if (state.hasMoved && Math.abs(state.grabOffset) > 0.1) {
-                state.grabOffset *= 0.86;
-            }
+            if (!state.hasMoved) return;
 
-            const localX = event.clientX - trackRect.left - state.grabOffset;
+            const rect = getTrackRect();
+            const scaleRatio = rect.width ? (trackW / rect.width) : 1;
+            const localX = (event.clientX - rect.left) * scaleRatio - state.grabOffset;
             const minCenter = slots[0].centerX;
             const maxCenter = slots[slots.length - 1].centerX;
 
             if (localX < minCenter) {
-                state.targetX = minCenter + rubberBand(localX - minCenter, 16);
+                state.targetX = minCenter + rubberBand(localX - minCenter, 14);
             } else if (localX > maxCenter) {
-                state.targetX = maxCenter + rubberBand(localX - maxCenter, 16);
+                state.targetX = maxCenter + rubberBand(localX - maxCenter, 14);
             } else {
                 state.targetX = localX;
             }
@@ -445,7 +448,8 @@
         }
 
         function finishPointerGesture(event, cancelled) {
-            if (!state.isDragging || (state.pointerId !== null && event.pointerId !== undefined && event.pointerId !== state.pointerId)) {
+            if (!state.isDragging) return;
+            if (event && state.pointerId !== null && event.pointerId !== undefined && event.pointerId !== state.pointerId) {
                 return;
             }
 
@@ -460,8 +464,11 @@
             }
 
             const wasMoved = state.hasMoved;
-            const validDrop = !cancelled && isInsideDropZone(event.clientX, event.clientY);
-            const rawLocalX = event.clientX - trackRect.left;
+            const hasCoords = event && typeof event.clientX === "number" && typeof event.clientY === "number";
+            const validDrop = !cancelled && (!hasCoords || isInsideDropZone(event.clientX, event.clientY));
+            const rect = getTrackRect();
+            const scaleRatio = rect.width ? (trackW / rect.width) : 1;
+            const rawLocalX = hasCoords ? (event.clientX - rect.left) * scaleRatio : state.x;
             const targetLocalX = wasMoved ? (rawLocalX - state.grabOffset) : rawLocalX;
             const destIdx = validDrop
                 ? findNearestSlotIndex(clamp(targetLocalX, slots[0].centerX, slots[slots.length - 1].centerX))
@@ -470,22 +477,21 @@
             state.isDragging = false;
             state.hasMoved = false;
             state.pointerId = null;
-            state.pressTarget = 1;
+            state.targetScale = 1;
             state.hoverIdx = null;
-            state.suppressClickUntil = performance.now() + 360;
+            state.suppressClickUntil = performance.now() + 340;
 
             dock.classList.remove("is-grabbed");
             droplet.classList.remove("is-grabbing");
 
             if (!validDrop) {
-                /* Released outside valid destination: smoothly return to current active item */
                 state.targetX = slots[activeIdx].centerX;
-                state.vx *= 0.25;
+                state.vx *= 0.2;
                 ensurePhysicsLoop();
                 return;
             }
 
-            state.vx *= 0.38;
+            state.vx *= 0.35;
             navigateToItem(destIdx, true);
         }
 
@@ -497,10 +503,23 @@
         dock.addEventListener("pointercancel", function (event) {
             finishPointerGesture(event, true);
         });
-
-        /* Prevent native browser link/image dragging from interrupting pointer tracking */
+        dock.addEventListener("lostpointercapture", function (event) {
+            if (state.isDragging) {
+                finishPointerGesture(event, false);
+            }
+        });
+        dock.addEventListener("contextmenu", function (event) {
+            if (state.isDragging || event.target.closest(".liquid-dock-item")) {
+                event.preventDefault();
+            }
+        });
         dock.addEventListener("dragstart", function (event) {
             event.preventDefault();
+        });
+        window.addEventListener("blur", function () {
+            if (state.isDragging) {
+                finishPointerGesture(null, true);
+            }
         });
 
         items.forEach(function (item, idx) {
@@ -571,17 +590,21 @@
 
         if ("ResizeObserver" in window) {
             const ro = new ResizeObserver(function () {
-                measureGeometry(state.isDragging);
+                if (state.isDragging) return;
+                measureGeometry(false);
             });
             ro.observe(track);
         } else {
             window.addEventListener("resize", function () {
-                measureGeometry(state.isDragging);
+                if (state.isDragging) return;
+                measureGeometry(false);
             });
         }
 
         window.addEventListener("load", function () {
-            measureGeometry(state.isDragging);
+            if (!state.isDragging) {
+                measureGeometry(false);
+            }
         });
 
         dock.addEventListener("focusin", function (event) {
@@ -636,8 +659,8 @@
                     activeIndex: activeIdx,
                     x: state.x,
                     targetX: state.targetX,
-                    sx: state.sx,
-                    sy: state.sy,
+                    sx: state.scale,
+                    sy: state.scale,
                     isDragging: state.isDragging
                 };
             }

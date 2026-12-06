@@ -419,9 +419,11 @@ def suggest_expense_category(title="", description=""):
 
 PERIOD_LABELS = {
     "all": "All time",
+    "today": "Today",
     "this-week": "This week",
     "this-month": "This month",
     "last-month": "Last month",
+    "this-year": "This year",
     "custom": "Custom range",
 }
 
@@ -802,6 +804,10 @@ def _resolve_period_range(period, start_date_raw=None, end_date_raw=None, today=
     ref_day = today or date.today()
     key = (period or "all").strip().lower()
 
+    if key == "today":
+        today_iso = ref_day.isoformat()
+        return "today", today_iso, today_iso, PERIOD_LABELS["today"]
+
     if key == "this-week":
         week_start = ref_day - timedelta(days=ref_day.weekday())
         week_end = week_start + timedelta(days=6)
@@ -818,6 +824,11 @@ def _resolve_period_range(period, start_date_raw=None, end_date_raw=None, today=
         last_prev_month = first_this_month - timedelta(days=1)
         first_prev_month = last_prev_month.replace(day=1)
         return "last-month", first_prev_month.isoformat(), last_prev_month.isoformat(), PERIOD_LABELS["last-month"]
+
+    if key == "this-year":
+        year_start = ref_day.replace(month=1, day=1)
+        year_end = ref_day.replace(month=12, day=31)
+        return "this-year", year_start.isoformat(), year_end.isoformat(), PERIOD_LABELS["this-year"]
 
     if key == "custom":
         start_d = _parse_iso_date(start_date_raw)

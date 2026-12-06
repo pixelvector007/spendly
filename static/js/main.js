@@ -1338,6 +1338,88 @@
             return extra.concat(buildDefaultCommands());
         }
 
+        function createCommandIconSvg(item) {
+            const svgNs = "http://www.w3.org/2000/svg";
+            const id = (item && item.id) || "";
+            const iconKey = (item && item.icon) || "";
+            const svg = document.createElementNS(svgNs, "svg");
+            svg.setAttribute("viewBox", "0 0 24 24");
+            svg.setAttribute("aria-hidden", "true");
+
+            function addShape(tag, attrs) {
+                const node = document.createElementNS(svgNs, tag);
+                Object.keys(attrs).forEach(function (k) {
+                    node.setAttribute(k, attrs[k]);
+                });
+                svg.appendChild(node);
+            }
+
+            if (id === "nav-dashboard" || id === "nav-home" || iconKey === "⌂") {
+                addShape("path", { d: "M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" });
+            } else if (id === "nav-transactions" || iconKey === "☰") {
+                addShape("path", { d: "M4 6h16" });
+                addShape("path", { d: "M4 12h16" });
+                addShape("path", { d: "M4 18h10" });
+            } else if (id === "nav-budgets" || (iconKey === "◎" && id !== "theme-system")) {
+                addShape("circle", { cx: "12", cy: "12", r: "9" });
+                addShape("circle", { cx: "12", cy: "12", r: "4" });
+            } else if (id === "nav-analytics" || iconKey === "◔") {
+                addShape("path", { d: "M21.21 15.89A10 10 0 1 1 8 2.83" });
+                addShape("path", { d: "M22 12A10 10 0 0 0 12 2v10z" });
+            } else if (id === "nav-profile" || iconKey === "◈") {
+                addShape("circle", { cx: "12", cy: "8", r: "4" });
+                addShape("path", { d: "M4 20c1.8-3.8 5-5.5 8-5.5s6.2 1.7 8 5.5" });
+            } else if (iconKey === "+") {
+                addShape("path", { d: "M12 5v14" });
+                addShape("path", { d: "M5 12h14" });
+            } else if (iconKey === "↑") {
+                addShape("path", { d: "M12 19V5" });
+                addShape("path", { d: "m5 12 7-7 7 7" });
+            } else if (iconKey === "₹") {
+                addShape("path", { d: "M6 3h12" });
+                addShape("path", { d: "M6 8h12" });
+                addShape("path", { d: "M6 13l8.5 8" });
+                addShape("path", { d: "M6 13h3a4 4 0 0 0 0-8" });
+            } else if (iconKey === "⌕") {
+                addShape("circle", { cx: "11", cy: "11", r: "7" });
+                addShape("path", { d: "m20 20-3.5-3.5" });
+            } else if (iconKey === "↺" || iconKey === "↻") {
+                addShape("path", { d: "M21 12a9 9 0 1 1-3-6.7" });
+                addShape("path", { d: "M21 3v6h-6" });
+            } else if (iconKey === "◷" || iconKey === "▤") {
+                addShape("rect", { x: "3", y: "4", width: "18", height: "17", rx: "3" });
+                addShape("path", { d: "M8 2v4" });
+                addShape("path", { d: "M16 2v4" });
+                addShape("path", { d: "M3 10h18" });
+            } else if (id === "theme-dark") {
+                addShape("path", { d: "M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" });
+            } else if (id === "theme-light" || iconKey === "☀") {
+                addShape("circle", { cx: "12", cy: "12", r: "4" });
+                addShape("path", { d: "M12 2v2" });
+                addShape("path", { d: "M12 20v2" });
+                addShape("path", { d: "m4.93 4.93 1.41 1.41" });
+                addShape("path", { d: "m17.66 17.66 1.41 1.41" });
+                addShape("path", { d: "M2 12h2" });
+                addShape("path", { d: "M20 12h2" });
+            } else if (id === "theme-system") {
+                addShape("rect", { x: "3", y: "4", width: "18", height: "12", rx: "2" });
+                addShape("path", { d: "M8 20h8" });
+                addShape("path", { d: "M12 16v4" });
+            } else if (id === "nav-privacy" || iconKey === "◐") {
+                addShape("path", { d: "M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" });
+            } else if (iconKey === "§") {
+                addShape("path", { d: "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" });
+                addShape("path", { d: "M14 2v6h6" });
+            } else if (iconKey === "↗" || iconKey === "→") {
+                addShape("path", { d: "M5 12h14" });
+                addShape("path", { d: "m13 6 6 6-6 6" });
+            } else {
+                addShape("circle", { cx: "12", cy: "12", r: "8" });
+            }
+
+            return svg;
+        }
+
         function renderList(queryText) {
             const query = (queryText || "").trim().toLowerCase();
             const allItems = collectCommands();
@@ -1389,7 +1471,7 @@
                 const badge = document.createElement("span");
                 badge.className = "cmd-palette-item-badge";
                 badge.setAttribute("aria-hidden", "true");
-                badge.textContent = item.icon || "◈";
+                badge.appendChild(createCommandIconSvg(item));
 
                 const textWrap = document.createElement("span");
                 textWrap.className = "cmd-palette-item-text";

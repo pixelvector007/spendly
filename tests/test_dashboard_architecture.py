@@ -201,7 +201,7 @@ def test_navigation_active_states_and_top_right_avatar_dropdown(isolated_client)
     ]:
         html = client.get(route).get_data(as_text=True)
         assert f'href="{route}"' in html
-        assert f">{expected_label}</a>" in html
+        assert f"<span>{expected_label}</span>" in html
         assert 'id="navAccountMenuBtn"' in html
         assert 'id="navAccountDropdown"' in html
         assert "My Profile" in html
@@ -338,3 +338,30 @@ def test_dashboard_css_and_templates_follow_design_token_rules():
         assert hex_pattern.findall(html_text) == []
         assert 'style="' not in html_text
         assert "style='" not in html_text
+
+    style_css = (ROOT_DIR / "static" / "css" / "style.css").read_text(encoding="utf-8")
+    landing_css = (ROOT_DIR / "static" / "css" / "landing.css").read_text(encoding="utf-8")
+    profile_css = (ROOT_DIR / "static" / "css" / "profile.css").read_text(encoding="utf-8")
+    dashboard_css = (ROOT_DIR / "static" / "css" / "dashboard.css").read_text(encoding="utf-8")
+
+    # Verify minimalist Apple neutral card tokens & selective Liquid Glass surfaces
+    for token in [
+        "--glass-blur-regular",
+        "--glass-tint-elevated",
+        "--glass-input-bg",
+        ".btn-danger-glass",
+        ".fab-add-btn",
+        "backdrop-filter",
+        "prefers-reduced-motion",
+    ]:
+        assert token in style_css
+
+    assert "var(--paper-card)" in landing_css
+    assert "var(--glass-tint-elevated)" in landing_css
+    assert "var(--paper-card)" in profile_css
+    assert "var(--glass-tint-elevated)" in profile_css
+    assert "var(--paper-card)" in dashboard_css
+    assert "backdrop-filter" not in dashboard_css
+    dash_html = (ROOT_DIR / "templates" / "dashboard.html").read_text(encoding="utf-8")
+    assert 'dash-hero-header glass-' not in dash_html
+    assert 'id="mobileFabAddExpense"' in (ROOT_DIR / "templates" / "partials" / "financial_modals.html").read_text(encoding="utf-8")
