@@ -54,7 +54,7 @@
         const tooltipMeta = document.getElementById("chartTooltipMeta");
         const breakdownSection = document.getElementById("categoryBreakdownSection");
 
-        if (!chartWrap || !donutSvg || !donutSlicesGroup) {
+        if (!chartWrap) {
             return;
         }
 
@@ -140,11 +140,13 @@
             state.hoveredCategory = focusKey || null;
             const effectiveKey = state.hoveredCategory || (state.activeCategory !== "all" ? state.activeCategory : null);
 
-            donutSvg.classList.toggle("has-focus", Boolean(effectiveKey));
-            donutSlicesGroup.querySelectorAll(".donut-slice").forEach(function (slice) {
-                const sliceKey = slice.getAttribute("data-category-key");
-                slice.classList.toggle("is-highlighted", Boolean(effectiveKey && sliceKey === effectiveKey));
-            });
+            if (donutSvg && donutSlicesGroup) {
+                donutSvg.classList.toggle("has-focus", Boolean(effectiveKey));
+                donutSlicesGroup.querySelectorAll(".donut-slice").forEach(function (slice) {
+                    const sliceKey = slice.getAttribute("data-category-key");
+                    slice.classList.toggle("is-highlighted", Boolean(effectiveKey && sliceKey === effectiveKey));
+                });
+            }
 
             if (chartBar) {
                 chartBar.classList.toggle("has-focus", Boolean(effectiveKey));
@@ -167,6 +169,7 @@
         /* -------------------------------------------------------------- */
 
         function renderDonut(categories, animate) {
+            if (!donutSvg || !donutSlicesGroup) return;
             donutSlicesGroup.innerHTML = "";
             const list = Array.isArray(categories) ? categories : [];
             if (!list.length) {

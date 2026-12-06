@@ -165,16 +165,15 @@ def test_interactive_ux_markup_and_assets_present(client):
 
     client.post("/login", data={"email": "demo@spendly.com", "password": "demo123"})
     dash_html = client.get("/dashboard").get_data(as_text=True)
+    tx_html = client.get("/transactions").get_data(as_text=True)
     analytics_html = client.get("/analytics").get_data(as_text=True)
     profile_html = client.get("/profile").get_data(as_text=True)
 
     for marker in [
         'id="openAddExpenseBtn"',
         'id="periodActivePill"',
-        'id="txSearchInput"',
         'id="txSkeletonLoader"',
         'id="categorySkeletonLoader"',
-        'id="categoryDonutSvg"',
         'id="monthlyTrendSvg"',
         'id="chartTooltip"',
         'id="expenseFormModal"',
@@ -185,6 +184,15 @@ def test_interactive_ux_markup_and_assets_present(client):
     ]:
         assert marker in dash_html
 
+    for tx_marker in [
+        'id="txSearchInput"',
+        'id="txFilterBar"',
+        'id="txTypeFilterBar"',
+        'id="txSortDropdown"',
+    ]:
+        assert tx_marker in tx_html
+
+    assert 'id="categoryDonutSvg"' in analytics_html
     assert 'id="spendingTrendSvg"' in analytics_html
     assert 'id="editAvatarLiveCanvas"' in profile_html
 
@@ -315,6 +323,7 @@ def test_command_palette_insights_and_mobile_polish_present(client):
     client.post("/login", data={"email": "demo@spendly.com", "password": "demo123"})
     analytics_html = client.get("/analytics").get_data(as_text=True)
     dash_html = client.get("/dashboard").get_data(as_text=True)
+    tx_html = client.get("/transactions").get_data(as_text=True)
     for marker in [
         'id="spendingInsightsGrid"',
         'id="txDayFilterPill"',
@@ -322,7 +331,7 @@ def test_command_palette_insights_and_mobile_polish_present(client):
         'data-date-preset="yesterday"',
         'inputmode="decimal"',
     ]:
-        assert marker in analytics_html or marker in dash_html
+        assert marker in analytics_html or marker in dash_html or marker in tx_html
 
     match = re.search(
         r'<script type="application/json" id="dashboardAnalyticsInitialData">(.*?)</script>',

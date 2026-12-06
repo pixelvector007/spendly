@@ -137,12 +137,11 @@ def test_dashboard_calculations_income_expenses_balance_budget_and_quick_actions
     assert dash_resp.status_code == 200
     html = dash_resp.get_data(as_text=True)
 
-    # Financial overview 4 metrics + quick actions + budget warning + recent tx + trends
+    # Minimalist Apple homepage: balance + income/expenses + ONE trend visualization + clean recent rows
     for token in [
         "Total Balance",
         "Total Income",
         "Total Expenses",
-        "Remaining Monthly Budget",
         "₹20,800.00",
         "₹25,000.00",
         "₹4,200.00",
@@ -153,17 +152,27 @@ def test_dashboard_calculations_income_expenses_balance_budget_and_quick_actions
         "Monthly Stipend",
         "Team Lunch",
         "Running Sneakers",
-        "Income",
-        "Expense",
         'id="viewAllTransactionsBtn"',
         'id="monthlyTrendSvg"',
-        'id="categoryDonutSvg"',
-        'id="budgetExceededWarning"',
+        'id="periodSelector"',
     ]:
         assert token in html
 
-    # Verify exceeded warning is visible (not hidden)
-    warning_match = re.search(r'<div[^>]*id="budgetExceededWarning"[^>]*>', html)
+    # Monthly budget cards, search toolbar clutter, and duplicate charts must stay off the homepage
+    assert "Remaining Monthly Budget" not in html
+    assert 'id="budgetsSection"' not in html
+    assert 'id="budgetOverallBanner"' not in html
+    assert 'id="budgetExceededWarning"' not in html
+    assert 'id="categoryDonutSvg"' not in html
+    assert 'id="txSearchInput"' not in html
+    assert 'id="txFilterBar"' not in html
+
+    # Verify Budgets section remains accessible via /budgets with intact exceeded warning
+    budgets_resp = client.get("/budgets")
+    assert budgets_resp.status_code == 200
+    budgets_html = budgets_resp.get_data(as_text=True)
+    assert 'id="budgetsSection"' in budgets_html
+    warning_match = re.search(r'<div[^>]*id="budgetExceededWarning"[^>]*>', budgets_html)
     assert warning_match is not None
     assert "hidden" not in warning_match.group(0)
 
@@ -186,6 +195,22 @@ def test_dashboard_calculations_income_expenses_balance_budget_and_quick_actions
     assert len(overview["monthly_timeline"]) >= 1
     assert overview["monthly_timeline"][-1]["expense_total"] == 4200.0
     assert overview["monthly_timeline"][-1]["income_total"] == 25000.0
+
+    # Verify /dashboard limits Recent Transactions to latest 5 rows even with >5 entries
+    for extra_i in range(4):
+        client.post(
+            "/api/expenses",
+            json={
+                "title": f"Extra Coffee {extra_i}",
+                "amount": 100 + extra_i,
+                "category": "Food & Dining",
+                "date": today_iso,
+            },
+        )
+    capped_dash = client.get("/dashboard").get_data(as_text=True)
+    assert len(re.findall(r'<tr class="tx-row', capped_dash)) == 5
+    full_tx = client.get("/transactions").get_data(as_text=True)
+    assert len(re.findall(r'<tr class="tx-row', full_tx)) == 7
 
 
 def test_navigation_active_states_and_top_right_avatar_dropdown(isolated_client):

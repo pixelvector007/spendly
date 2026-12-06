@@ -1,7 +1,6 @@
 {% extends "base.html" %}
-{% from "partials/macros.html" import category_icon %}
 
-{% block title %}Home Dashboard · Spendly{% endblock %}
+{% block title %}Home · Spendly{% endblock %}
 
 {% block head %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/profile.css') }}">
@@ -9,39 +8,27 @@
 {% endblock %}
 
 {% block content %}
-<section class="profile-section financial-page"
+<section class="profile-section financial-page dash-minimal-page"
          id="dashboardPage"
          data-financial-app="dashboard"
          data-active-period="{{ selected_period }}"
-         data-default-limit="6">
-    <div class="profile-container">
-        <header class="dash-hero-header" data-reveal="scale">
-            <div class="dash-hero-copy">
-                <span class="dash-kicker">
-                    <span class="dash-kicker-dot" aria-hidden="true"></span>
-                    <span>Financial Overview</span>
-                </span>
-                <h1 class="dash-title">Welcome back, {{ user["name"].split()[0] if user["name"] else "there" }}</h1>
-                <p class="dash-subtitle">Real-time balance, monthly budgets, category mix, and spending trends at a glance.</p>
+         data-default-limit="5">
+    <div class="profile-container dash-minimal-container">
+        <header class="dash-minimal-top" data-reveal>
+            <div class="dash-minimal-heading">
+                <h1 class="dash-minimal-title">Welcome back, {{ user["name"].split()[0] if user["name"] else "there" }}</h1>
+                <p class="dash-minimal-subtitle">Your financial overview at a glance.</p>
             </div>
 
-            <div class="dash-quick-actions" aria-label="Quick financial actions">
+            <div class="dash-minimal-actions" aria-label="Quick actions">
                 <button type="button" class="btn-primary dash-action-btn dash-action-btn--expense" id="openAddExpenseBtn">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
-                    <span>Add Expense</span>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+                    <span>Expense</span>
                 </button>
                 <button type="button" class="dash-action-btn dash-action-btn--income" id="openAddIncomeBtn">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>
-                    <span>Add Income</span>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>
+                    <span>Income</span>
                 </button>
-                <a href="{{ url_for('transactions') }}" class="btn-ghost dash-action-btn">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/></svg>
-                    <span>View Transactions</span>
-                </a>
-                <a href="{{ url_for('budgets') }}" class="btn-ghost dash-action-btn" id="quickManageBudgetLink">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 9 9"/><path d="M12 12 17.5 8"/></svg>
-                    <span>Manage Budget</span>
-                </a>
             </div>
         </header>
 
@@ -49,183 +36,78 @@
 
         {% include "partials/period_toolbar.html" %}
 
-        <section class="profile-overview-section" id="financialOverviewSection" aria-labelledby="financialOverviewHeading">
-            <h2 id="financialOverviewHeading" class="profile-section-heading" data-reveal-words data-scroll-heading data-scroll-scrub>Financial Summary</h2>
-            <div class="dash-overview-grid" data-stagger-group>
-                <article class="profile-stat-card dash-metric-card dash-metric-card--balance" data-stagger-item>
-                    <div class="profile-stat-top">
-                        <p class="profile-stat-label">Total Balance</p>
+        <section class="profile-overview-section dash-summary-surface"
+                 id="financialOverviewSection"
+                 data-reveal="scale"
+                 aria-labelledby="financialOverviewHeading">
+            <h2 id="financialOverviewHeading" class="sr-only">Financial Summary</h2>
+
+            <div class="dash-summary-layout">
+                <div class="dash-balance-block">
+                    <div class="dash-balance-label-row">
+                        <span class="dash-balance-label">Total Balance</span>
                         <span class="dash-indicator-pill {{ 'is-positive' if is_balance_positive else 'is-negative' }}" id="statBalanceIndicator">
                             {{ 'Net surplus' if is_balance_positive else 'Net deficit' }}
                         </span>
                     </div>
-                    <p class="profile-stat-value profile-stat-value--hero profile-tabular {{ 'is-positive-val' if is_balance_positive else 'is-negative-val' }}" id="statTotalBalance" data-count-up data-count-delay="40">{{ formatted_net_balance }}</p>
-                    <p class="profile-stat-caption" id="statBalanceCaption">Income minus expenses ({{ selected_period_label }})</p>
-                </article>
+                    <p class="dash-balance-amount profile-tabular {{ 'is-positive-val' if is_balance_positive else 'is-negative-val' }}"
+                       id="statTotalBalance"
+                       data-count-up
+                       data-count-delay="40">{{ formatted_net_balance }}</p>
+                    <p class="dash-balance-caption" id="statBalanceCaption">Income minus expenses ({{ selected_period_label }})</p>
+                </div>
 
-                <article class="profile-stat-card dash-metric-card dash-metric-card--income" data-stagger-item>
-                    <div class="profile-stat-top">
-                        <p class="profile-stat-label">Total Income</p>
-                        <span class="dash-indicator-pill is-positive" id="statIncomeIndicator">Inflow</span>
+                <div class="dash-flow-pair">
+                    <div class="dash-flow-item">
+                        <span class="dash-flow-label">Total Income</span>
+                        <p class="dash-flow-value profile-tabular is-positive-val"
+                           id="statTotalIncome"
+                           data-count-up
+                           data-count-delay="80">{{ formatted_total_income }}</p>
+                        <p class="dash-flow-caption" id="statIncomeCaption">{{ income_count }} income {{ 'entry' if income_count == 1 else 'entries' }} · {{ selected_period_label }}</p>
                     </div>
-                    <p class="profile-stat-value profile-stat-value--metric profile-tabular is-positive-val" id="statTotalIncome" data-count-up data-count-delay="80">{{ formatted_total_income }}</p>
-                    <p class="profile-stat-caption" id="statIncomeCaption">{{ income_count }} income {{ 'entry' if income_count == 1 else 'entries' }} · {{ selected_period_label }}</p>
-                </article>
 
-                <article class="profile-stat-card dash-metric-card dash-metric-card--expense" data-stagger-item>
-                    <div class="profile-stat-top">
-                        <p class="profile-stat-label">Total Expenses</p>
-                        <span class="dash-indicator-pill is-negative" id="statExpenseIndicator">Outflow</span>
-                    </div>
-                    <p class="profile-stat-value profile-stat-value--metric profile-tabular" id="statTotalSpent" data-count-up data-count-delay="120">{{ formatted_total_spent }}</p>
-                    <p class="profile-stat-caption" id="statPeriodCaption">{{ expense_count }} {{ 'expense' if expense_count == 1 else 'expenses' }} · {{ selected_period_label }}</p>
-                </article>
+                    <div class="dash-flow-divider" aria-hidden="true"></div>
 
-                {% set overall_b = budgets_overview.overall %}
-                <article class="profile-stat-card dash-metric-card dash-metric-card--budget" data-stagger-item>
-                    <div class="profile-stat-top">
-                        <p class="profile-stat-label">Remaining Monthly Budget</p>
-                        <span class="dash-indicator-pill {{ 'is-negative' if overall_b.is_over else ('is-warn' if overall_b.status == 'warn' else ('is-positive' if overall_b.limit > 0 else 'is-neutral')) }}" id="statBudgetIndicator">
-                            {% if overall_b.limit <= 0 %}Not set{% elif overall_b.is_over %}Exceeded{% elif overall_b.status == 'warn' %}Near cap{% else %}On track{% endif %}
-                        </span>
+                    <div class="dash-flow-item">
+                        <span class="dash-flow-label">Total Expenses</span>
+                        <p class="dash-flow-value profile-tabular"
+                           id="statTotalSpent"
+                           data-count-up
+                           data-count-delay="120">{{ formatted_total_spent }}</p>
+                        <p class="dash-flow-caption" id="statPeriodCaption">{{ expense_count }} {{ 'expense' if expense_count == 1 else 'expenses' }} · {{ selected_period_label }}</p>
                     </div>
-                    <p class="profile-stat-value profile-stat-value--metric profile-tabular {{ 'is-negative-val' if overall_b.is_over else '' }}" id="statRemainingBudget">
-                        {% if overall_b.limit > 0 %}
-                        {{ ('Over ' if overall_b.is_over else '') ~ overall_b.formatted_remaining }}
-                        {% else %}
-                        Not set
-                        {% endif %}
-                    </p>
-                    <p class="profile-stat-caption" id="statBudgetCaption">
-                        {% if overall_b.limit > 0 %}
-                        {{ overall_b.formatted_spent }} spent of {{ overall_b.formatted_limit }} ({{ budgets_overview.month_label }})
-                        {% else %}
-                        No budget configured for {{ budgets_overview.month_label }}
-                        {% endif %}
-                    </p>
-                </article>
+                </div>
             </div>
         </section>
 
-        <section class="profile-card budgets-card"
-                 id="budgetsSection"
-                 data-month="{{ budgets_overview.month }}"
+        <section class="dash-clean-section"
+                 id="categoryBreakdownSection"
                  data-reveal="perspective"
-                 aria-labelledby="budgetsHeading">
-            <div class="profile-card-header">
-                <div class="profile-card-title-group">
-                    <h2 id="budgetsHeading" class="profile-card-title">Monthly Budget</h2>
-                    <span class="profile-card-meta" id="budgetMonthLabel">{{ budgets_overview.month_label }}</span>
+                 aria-labelledby="spending-overview-heading">
+            <div class="dash-section-head">
+                <div class="dash-section-title-wrap">
+                    <h2 id="spending-overview-heading" class="dash-section-title">Spending Overview</h2>
+                    <span class="dash-section-meta profile-tabular" id="monthlyTrendMeta">{{ monthly_timeline|length }} {{ 'month' if monthly_timeline|length == 1 else 'months' }}</span>
                 </div>
-                <div class="dash-card-header-actions">
-                    <button type="button" class="tx-add-inline-btn" id="openBudgetModalBtn">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
-                        <span>Set Budget</span>
-                    </button>
-                    <a href="{{ url_for('budgets') }}" class="btn-ghost dash-subtle-link">Manage Budgets</a>
-                </div>
-            </div>
-
-            <div class="budget-overall-banner"
-                 id="budgetOverallBanner"
-                 tabindex="0"
-                 role="button"
-                 aria-label="Edit overall monthly budget"
-                 {% if not budgets_overview.items %}hidden{% endif %}>
-                <div class="budget-overall-top">
-                    <div class="budget-overall-heading">
-                        <span class="budget-overall-title" id="budgetOverallTitle">
-                            {{ 'Overall Monthly Budget' if overall_b.has_explicit_overall else 'Combined Category Budgets' }}
-                        </span>
-                        <span class="budget-status-pill budget-status-pill--{{ overall_b.status }}" id="budgetOverallStatus">
-                            {% if overall_b.status == 'exceeded' %}Exceeded limit{% elif overall_b.status == 'warn' %}Approaching limit{% else %}On track{% endif %} ({{ overall_b.pct_used }}%)
-                        </span>
-                    </div>
-                    <div class="budget-overall-figures profile-tabular">
-                        <span id="budgetOverallNumbers">{{ overall_b.formatted_spent }} of {{ overall_b.formatted_limit }}</span>
-                    </div>
-                </div>
-                <div class="budget-bar-track budget-bar-track--lg">
-                    <div class="budget-bar-fill budget-bar-fill--{{ overall_b.status }}"
-                         id="budgetOverallFill"
-                         data-pct="{{ overall_b.bar_pct }}"></div>
-                </div>
-                <div class="dash-budget-footer-row">
-                    <p class="budget-overall-remaining profile-tabular" id="budgetOverallRemaining">
-                        {% if overall_b.is_over %}
-                        Exceeded by {{ overall_b.formatted_remaining }} — review recent categories to rebalance.
-                        {% else %}
-                        {{ overall_b.formatted_remaining }} remaining ({{ overall_b.pct_used }}% consumed)
-                        {% endif %}
-                    </p>
-                </div>
-            </div>
-
-            <div class="dash-budget-warning" id="budgetExceededWarning" role="alert" {% if not overall_b.is_over %}hidden{% endif %}>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
-                <span>You have exceeded your {{ budgets_overview.month_label }} monthly budget by <strong id="budgetExceededDelta">{{ overall_b.formatted_remaining }}</strong>.</span>
-            </div>
-
-            <div class="budget-category-grid" id="budgetCategoryGrid" {% if not budgets_overview.items %}hidden{% endif %}></div>
-
-            <div class="empty-state-panel" id="budgetEmptyState" {% if budgets_overview.items %}hidden{% endif %}>
-                <p class="empty-state-title">No monthly budget configured for {{ budgets_overview.month_label }}</p>
-                <p class="empty-state-sub">Set a monthly spending cap to monitor remaining budget and live consumption alerts.</p>
-                <div class="empty-state-actions">
-                    <button type="button" class="btn-ghost empty-state-cta" id="budgetEmptyAddBtn">Set Monthly Budget</button>
-                </div>
-            </div>
-        </section>
-
-        <section class="profile-card" id="categoryBreakdownSection" data-reveal="perspective" aria-labelledby="category-breakdown-heading">
-            <div class="profile-card-header">
-                <div class="profile-card-title-group">
-                    <h2 id="category-breakdown-heading" class="profile-card-title">Spending by Category &amp; Trends</h2>
-                    <span class="profile-card-meta profile-tabular" id="categoryCountMeta">{{ categories|length }} categories</span>
-                </div>
-                <a href="{{ url_for('analytics') }}" class="btn-ghost dash-subtle-link">Full Analytics</a>
+                <a href="{{ url_for('analytics') }}" class="dash-quiet-link">
+                    <span>Analytics</span>
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                </a>
             </div>
 
             <div class="category-skeleton-wrap" id="categorySkeletonLoader" hidden aria-hidden="true">
                 <div class="category-skeleton-charts">
-                    <div class="skeleton-circle"></div>
                     <div class="skeleton-bars">
                         <span class="skeleton-line skeleton-line--lg"></span>
                         <span class="skeleton-line skeleton-line--md"></span>
-                        <span class="skeleton-line skeleton-line--lg"></span>
                     </div>
                 </div>
             </div>
 
-            <div class="category-chart-wrap" id="categoryChartWrap" {% if not categories and not monthly_timeline %}hidden{% endif %}>
-                <div class="analytics-charts-grid" data-stagger-group>
-                    <div class="analytics-chart-panel" data-stagger-item>
-                        <div class="analytics-panel-head">
-                            <span class="analytics-panel-title">Spending by Category</span>
-                            <span class="analytics-panel-hint">Click slice to filter</span>
-                        </div>
-                        <div class="donut-chart-box">
-                            <svg id="categoryDonutSvg" class="donut-chart-svg" viewBox="0 0 180 180" role="img" aria-label="Category spending donut chart">
-                                <circle cx="90" cy="90" r="60" fill="none" stroke-width="18" class="donut-track-ring"/>
-                                <g id="categoryDonutSlices"></g>
-                            </svg>
-                            <div class="donut-center" aria-hidden="true">
-                                <span class="donut-center-label" id="donutCenterLabel">Total spent</span>
-                                <span class="donut-center-total profile-tabular" id="donutCenterTotal">{{ formatted_total_spent }}</span>
-                                <span class="donut-center-sub" id="donutCenterSub">{{ categories|length }} categories</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="analytics-chart-panel" data-stagger-item>
-                        <div class="analytics-panel-head">
-                            <span class="analytics-panel-title">Monthly Spending Trends</span>
-                            <span class="analytics-panel-hint" id="monthlyTrendMeta">{{ monthly_timeline|length }} {{ 'month' if monthly_timeline|length == 1 else 'months' }}</span>
-                        </div>
-                        <div class="trend-chart-box">
-                            <svg id="monthlyTrendSvg" class="trend-chart-svg" viewBox="0 0 360 160" role="img" aria-label="Monthly spending trend chart"></svg>
-                        </div>
-                    </div>
+            <div class="category-chart-wrap dash-trend-wrap" id="categoryChartWrap" {% if not monthly_timeline and not categories %}hidden{% endif %}>
+                <div class="trend-chart-box dash-trend-box">
+                    <svg id="monthlyTrendSvg" class="trend-chart-svg" viewBox="0 0 360 160" role="img" aria-label="Monthly spending overview chart"></svg>
                 </div>
 
                 <div class="chart-tooltip glass-elevated" id="chartTooltip" role="tooltip" aria-hidden="true">
@@ -238,38 +120,96 @@
                 </div>
             </div>
 
-            <ul class="category-list" id="categoryList" data-stagger-group {% if not categories %}hidden{% endif %}>
-                {% for item in categories[:6] %}
-                <li class="category-item" tabindex="0" data-stagger-item data-category-filter="{{ item.key }}">
-                    <div class="category-item-row">
-                        <div class="category-item-left">
-                            <span class="category-icon-tile category-icon-{{ item.key }}" aria-hidden="true">{{ category_icon(item.key) }}</span>
-                            <span class="category-badge category-{{ item.key }}">{{ item.category }}</span>
-                            <span class="category-count">{{ item.count }} {{ 'item' if item.count == 1 else 'items' }}</span>
-                        </div>
-                        <div class="category-item-right profile-tabular">
-                            <span class="category-amount" data-count-up data-count-delay="120">{{ item.formatted_total }}</span>
-                            <span class="category-pct" data-count-up data-count-delay="160">{{ item.pct }}%</span>
-                        </div>
-                    </div>
-                    <div class="category-bar-track">
-                        <div class="category-bar-fill category-fill-{{ item.key }}" data-pct="{{ item.pct }}"></div>
-                    </div>
-                </li>
-                {% endfor %}
-            </ul>
-
-            <div class="empty-state-panel" id="categoryEmptyState" {% if categories %}hidden{% endif %}>
-                <p class="empty-state-title" id="categoryEmptyStateTitle">No spending categories recorded yet.</p>
-                <p class="empty-state-sub">Add an expense to visualize category shares and monthly spending patterns.</p>
+            <div class="empty-state-panel dash-empty-minimal" id="categoryEmptyState" {% if categories or monthly_timeline %}hidden{% endif %}>
+                <p class="empty-state-title" id="categoryEmptyStateTitle">No spending activity yet</p>
+                <p class="empty-state-sub">Add an expense to see your monthly spending pattern.</p>
                 <div class="empty-state-actions">
-                    <button type="button" class="btn-ghost empty-state-cta" id="categoryEmptyAddBtn">Log an expense</button>
+                    <button type="button" class="btn-ghost empty-state-cta" id="categoryEmptyAddBtn">Log Expense</button>
                 </div>
             </div>
         </section>
 
-        {% set tx_is_full_view = false %}
-        {% include "partials/transactions_section.html" %}
+        <section class="dash-clean-section dash-recent-section"
+                 id="recentTransactionsSection"
+                 data-reveal="perspective"
+                 aria-labelledby="recent-transactions-heading">
+            <div class="dash-section-head">
+                <h2 id="recent-transactions-heading" class="dash-section-title">Recent Transactions</h2>
+                <a href="{{ url_for('transactions') }}" class="dash-quiet-link" id="viewAllTransactionsBtn">
+                    <span>View All</span>
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                </a>
+            </div>
+
+            <div class="tx-skeleton-list" id="txSkeletonLoader" hidden aria-hidden="true">
+                <div class="skeleton-row"><span class="skeleton-line skeleton-line--lg"></span><span class="skeleton-line skeleton-line--sm"></span><span class="skeleton-line skeleton-line--md"></span></div>
+                <div class="skeleton-row"><span class="skeleton-line skeleton-line--md"></span><span class="skeleton-line skeleton-line--sm"></span><span class="skeleton-line skeleton-line--md"></span></div>
+                <div class="skeleton-row"><span class="skeleton-line skeleton-line--lg"></span><span class="skeleton-line skeleton-line--sm"></span><span class="skeleton-line skeleton-line--md"></span></div>
+            </div>
+
+            <div class="dash-tx-wrap" id="txTableWrap" data-minimal-list="true" {% if not recent_expenses %}hidden{% endif %}>
+                <table class="profile-table dash-tx-table" id="txTable">
+                    <thead class="sr-only">
+                        <tr>
+                            <th>Transaction</th>
+                            <th>Category</th>
+                            <th>Date</th>
+                            <th class="is-right">Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody id="txTableBody">
+                        {% for expense in recent_expenses[:5] %}
+                        <tr class="tx-row{% if expense.transaction_type == 'income' %} tx-row--income{% endif %}"
+                            tabindex="0"
+                            data-index="{{ loop.index0 }}"
+                            data-id="{{ expense.id }}"
+                            data-title="{{ expense.title }}"
+                            data-iso-date="{{ expense.iso_date }}"
+                            data-date="{{ expense.date }}"
+                            data-description="{{ expense.description }}"
+                            data-category="{{ expense.category }}"
+                            data-category-key="{{ expense.category_key }}"
+                            data-tx-type="{{ expense.transaction_type }}"
+                            data-raw-amount="{{ expense.amount }}"
+                            data-amount="{{ expense.formatted_amount }}"
+                            data-payment-method="{{ expense.payment_method or '' }}"
+                            data-has-receipt="{{ '1' if expense.has_receipt else '0' }}"
+                            data-receipt-url="{{ expense.receipt_url or '' }}">
+                            <td class="dash-tx-cell-title">
+                                <span class="tx-title-main">{{ expense.title }}</span>
+                            </td>
+                            <td class="dash-tx-cell-cat">
+                                <span class="dash-tx-category-label">{{ expense.category }}</span>
+                            </td>
+                            <td class="dash-tx-cell-date profile-td-date">{{ expense.date }}</td>
+                            <td class="dash-tx-cell-amount profile-td-amount is-right profile-tabular">
+                                <span class="tx-amount-cell">
+                                    <span class="tx-amount-value tx-amount-value--{{ expense.transaction_type }}">{{ '+' if expense.transaction_type == 'income' else '' }}{{ expense.formatted_amount }}</span>
+                                    <span class="tx-row-actions">
+                                        <button type="button" class="tx-row-action-btn tx-row-edit-btn" data-row-action="edit" aria-label="Edit {{ expense.title }}" title="Edit transaction">
+                                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                                        </button>
+                                        <button type="button" class="tx-row-action-btn tx-row-action-btn--danger" data-row-action="delete" aria-label="Delete {{ expense.title }}" title="Delete transaction">
+                                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                                        </button>
+                                    </span>
+                                </span>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="empty-state-panel dash-empty-minimal" id="txEmptyState" {% if recent_expenses %}hidden{% endif %}>
+                <p class="empty-state-title" id="txEmptyStateTitle">No transactions yet</p>
+                <p class="empty-state-sub" id="txEmptyStateSub">Your latest five transactions will appear here.</p>
+                <div class="empty-state-actions">
+                    <button type="button" class="btn-ghost empty-state-cta" id="txEmptyAddBtn">Add Transaction</button>
+                    <button type="button" class="btn-ghost empty-state-cta" id="txEmptyResetBtn" hidden>All Time</button>
+                </div>
+            </div>
+        </section>
     </div>
 </section>
 {% endblock %}

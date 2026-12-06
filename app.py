@@ -1737,7 +1737,7 @@ def dashboard():
     user = _get_authenticated_user()
     if user is None:
         return redirect(url_for("login"))
-    return _render_financial_page("dashboard.html", user, default_limit=6, active_page="dashboard")
+    return _render_financial_page("dashboard.html", user, default_limit=5, active_page="dashboard")
 
 
 @app.route("/transactions")

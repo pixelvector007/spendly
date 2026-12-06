@@ -70,19 +70,25 @@ def test_dashboard_renders_demo_user_seeded_database_data(client):
     assert "Total Balance" in html
     assert "Total Income" in html
     assert "Total Expenses" in html
-    assert "Remaining Monthly Budget" in html
+    assert "Remaining Monthly Budget" not in html
     assert "₹7,069.00" in html
     assert "8 expenses" in html
     assert "Shopping" in html
     assert "Recent Transactions" in html
-    assert "Spending by Category" in html
-    assert "Monthly Spending Trends" in html
+    assert "Spending Overview" in html
     assert "Weekly groceries" in html
     assert "Courier and stationery" in html
     assert "Casual shirt and essentials" in html
     assert "Weekend movie tickets" in html
     assert "Pharmacy and vitamins" in html
     assert "css/dashboard.css" in html
+
+    analytics_html = client.get("/analytics").get_data(as_text=True)
+    assert "Category Breakdown" in analytics_html
+    assert "Monthly Spending Trends" in analytics_html
+
+    budgets_html = client.get("/budgets").get_data(as_text=True)
+    assert "Monthly Budgets" in budgets_html
 
     demo_user = db.get_user_by_email("demo@spendly.com")
     assert "password_hash" not in html
@@ -126,8 +132,8 @@ def test_dashboard_renders_empty_state_for_newly_registered_user(client):
     assert "NS" in html
     assert "₹0.00" in html
     assert "0 expenses" in html
-    assert "No transactions recorded yet." in html
-    assert "No spending categories recorded yet." in html
+    assert "No transactions yet" in html
+    assert "No spending activity yet" in html
 
 
 def test_dashboard_and_apis_enforce_per_user_isolation(client):

@@ -2127,11 +2127,17 @@
                 if (!stillPresent) activeCategory = "all";
             }
 
-            if (txFilterBar && txTableWrap && tbody) {
+            const isMinimalList = Boolean(txTableWrap && txTableWrap.getAttribute("data-minimal-list") === "true");
+            if (isMinimalList && categoryChartWrap && categoryEmptyState) {
+                const hasTrendPoints = Array.isArray(data.monthly_timeline) && data.monthly_timeline.length > 0;
+                const hasSpendingData = categories.length > 0 || hasTrendPoints;
+                categoryChartWrap.hidden = !hasSpendingData;
+                categoryEmptyState.hidden = hasSpendingData;
+            }
+
+            if (txFilterBar) {
                 if (categories.length === 0 && transactions.length === 0) {
                     txFilterBar.hidden = true;
-                    txTableWrap.hidden = true;
-                    tbody.innerHTML = "";
                 } else {
                     txFilterBar.hidden = false;
                     const seen = {};
@@ -2152,68 +2158,92 @@
                     });
                     txFilterBar.innerHTML = chipsHtml.join("");
                     if (txCategorySlider) txCategorySlider.refresh();
+                }
+            }
 
-                    if (transactions.length === 0) {
-                        txTableWrap.hidden = true;
-                        tbody.innerHTML = "";
-                    } else {
-                        txTableWrap.hidden = false;
-                        tbody.innerHTML = transactions.map(function (tx, index) {
-                            const key = escapeHtml(tx.category_key || "other");
-                            const txType = (tx.transaction_type || (key === "income" ? "income" : "expense")) === "income"
-                                ? "income"
-                                : "expense";
-                            const flashClass = (pendingHighlightExpenseId && Number(tx.id) === Number(pendingHighlightExpenseId))
-                                ? " is-just-updated"
-                                : "";
-                            const txTitle = tx.title || tx.description || tx.category || "Transaction";
-                            const txDesc = tx.description || "";
-                            const hasDistinctNote = Boolean(txDesc && txDesc.toLowerCase() !== txTitle.toLowerCase());
-                            const paymentMethod = tx.payment_method || "";
-                            const paymentTag = paymentMethod
-                                ? '<span class="tx-payment-tag">' + escapeHtml(paymentMethod) + "</span>"
-                                : "";
-                            const hasReceipt = Boolean(tx.has_receipt && tx.receipt_url);
-                            const receiptChip = hasReceipt
-                                ? '<span class="tx-receipt-tag" title="Receipt attached" aria-label="Receipt attached"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>Receipt</span>'
-                                : "";
-                            const subNoteHtml = hasDistinctNote
-                                ? '<span class="tx-sub-note">' + escapeHtml(txDesc) + "</span>"
-                                : "";
-                            const amountPrefix = txType === "income" ? "+" : "";
-                            const typeLabel = txType === "income" ? "Income" : "Expense";
+            if (txTableWrap && tbody) {
+                const displayTransactions = isMinimalList ? transactions.slice(0, 5) : transactions;
+                if (displayTransactions.length === 0) {
+                    txTableWrap.hidden = true;
+                    tbody.innerHTML = "";
+                } else {
+                    txTableWrap.hidden = false;
+                    tbody.innerHTML = displayTransactions.map(function (tx, index) {
+                        const key = escapeHtml(tx.category_key || "other");
+                        const txType = (tx.transaction_type || (key === "income" ? "income" : "expense")) === "income"
+                            ? "income"
+                            : "expense";
+                        const flashClass = (pendingHighlightExpenseId && Number(tx.id) === Number(pendingHighlightExpenseId))
+                            ? " is-just-updated"
+                            : "";
+                        const txTitle = tx.title || tx.description || tx.category || "Transaction";
+                        const txDesc = tx.description || "";
+                        const paymentMethod = tx.payment_method || "";
+                        const hasReceipt = Boolean(tx.has_receipt && tx.receipt_url);
+                        const amountPrefix = txType === "income" ? "+" : "";
+                        const rowAttrs =
+                            'class="tx-row' + (txType === "income" ? " tx-row--income" : "") + flashClass + '" tabindex="0" data-index="' + index + '"' +
+                            ' data-id="' + escapeHtml(tx.id) + '"' +
+                            ' data-title="' + escapeHtml(txTitle) + '"' +
+                            ' data-iso-date="' + escapeHtml(tx.iso_date || "") + '"' +
+                            ' data-date="' + escapeHtml(tx.date) + '"' +
+                            ' data-description="' + escapeHtml(txDesc) + '"' +
+                            ' data-category="' + escapeHtml(tx.category) + '"' +
+                            ' data-category-key="' + key + '"' +
+                            ' data-tx-type="' + txType + '"' +
+                            ' data-raw-amount="' + escapeHtml(tx.amount) + '"' +
+                            ' data-amount="' + escapeHtml(tx.formatted_amount) + '"' +
+                            ' data-payment-method="' + escapeHtml(paymentMethod) + '"' +
+                            ' data-has-receipt="' + (hasReceipt ? "1" : "0") + '"' +
+                            ' data-receipt-url="' + escapeHtml(tx.receipt_url || "") + '"';
+                        const rowActionsHtml =
+                            '<span class="tx-row-actions">' +
+                                '<button type="button" class="tx-row-action-btn tx-row-edit-btn" data-row-action="edit" aria-label="Edit ' + escapeHtml(txTitle) + '" title="Edit transaction">' + ACTION_SVGS.edit + "</button>" +
+                                '<button type="button" class="tx-row-action-btn tx-row-action-btn--danger" data-row-action="delete" aria-label="Delete ' + escapeHtml(txTitle) + '" title="Delete transaction">' + ACTION_SVGS.delete + "</button>" +
+                            "</span>";
+
+                        if (isMinimalList) {
                             return (
-                                '<tr class="tx-row' + (txType === "income" ? " tx-row--income" : "") + flashClass + '" tabindex="0" data-index="' + index + '"' +
-                                    ' data-id="' + escapeHtml(tx.id) + '"' +
-                                    ' data-title="' + escapeHtml(txTitle) + '"' +
-                                    ' data-iso-date="' + escapeHtml(tx.iso_date || "") + '"' +
-                                    ' data-date="' + escapeHtml(tx.date) + '"' +
-                                    ' data-description="' + escapeHtml(txDesc) + '"' +
-                                    ' data-category="' + escapeHtml(tx.category) + '"' +
-                                    ' data-category-key="' + key + '"' +
-                                    ' data-tx-type="' + txType + '"' +
-                                    ' data-raw-amount="' + escapeHtml(tx.amount) + '"' +
-                                    ' data-amount="' + escapeHtml(tx.formatted_amount) + '"' +
-                                    ' data-payment-method="' + escapeHtml(paymentMethod) + '"' +
-                                    ' data-has-receipt="' + (hasReceipt ? "1" : "0") + '"' +
-                                    ' data-receipt-url="' + escapeHtml(tx.receipt_url || "") + '">' +
-                                    '<td class="profile-td-date">' + escapeHtml(tx.date) + "</td>" +
-                                    '<td class="profile-td-desc"><span class="tx-desc-wrap"><span class="tx-cat-dot category-dot-' + key + '" aria-hidden="true"></span><span class="tx-title-stack"><span class="tx-title-line"><span class="tx-title-main">' + escapeHtml(txTitle) + "</span>" + paymentTag + receiptChip + "</span>" + subNoteHtml + "</span></span></td>" +
-                                    '<td><span class="category-badge category-' + key + '">' + escapeHtml(tx.category) + "</span></td>" +
-                                    '<td><span class="tx-type-badge tx-type-badge--' + txType + '">' + typeLabel + "</span></td>" +
-                                    '<td class="profile-td-amount is-right profile-tabular">' +
+                                "<tr " + rowAttrs + ">" +
+                                    '<td class="dash-tx-cell-title"><span class="tx-title-main">' + escapeHtml(txTitle) + "</span></td>" +
+                                    '<td class="dash-tx-cell-cat"><span class="dash-tx-category-label">' + escapeHtml(tx.category) + "</span></td>" +
+                                    '<td class="dash-tx-cell-date profile-td-date">' + escapeHtml(tx.date) + "</td>" +
+                                    '<td class="dash-tx-cell-amount profile-td-amount is-right profile-tabular">' +
                                         '<span class="tx-amount-cell">' +
                                             '<span class="tx-amount-value tx-amount-value--' + txType + '">' + amountPrefix + escapeHtml(tx.formatted_amount) + "</span>" +
-                                            '<span class="tx-row-actions">' +
-                                                '<button type="button" class="tx-row-action-btn tx-row-edit-btn" data-row-action="edit" aria-label="Edit ' + escapeHtml(txTitle) + '" title="Edit transaction">' + ACTION_SVGS.edit + "</button>" +
-                                                '<button type="button" class="tx-row-action-btn tx-row-action-btn--danger" data-row-action="delete" aria-label="Delete ' + escapeHtml(txTitle) + '" title="Delete transaction">' + ACTION_SVGS.delete + "</button>" +
-                                            "</span>" +
+                                            rowActionsHtml +
                                         "</span>" +
                                     "</td>" +
                                 "</tr>"
                             );
-                        }).join("");
-                    }
+                        }
+
+                        const hasDistinctNote = Boolean(txDesc && txDesc.toLowerCase() !== txTitle.toLowerCase());
+                        const paymentTag = paymentMethod
+                            ? '<span class="tx-payment-tag">' + escapeHtml(paymentMethod) + "</span>"
+                            : "";
+                        const receiptChip = hasReceipt
+                            ? '<span class="tx-receipt-tag" title="Receipt attached" aria-label="Receipt attached"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>Receipt</span>'
+                            : "";
+                        const subNoteHtml = hasDistinctNote
+                            ? '<span class="tx-sub-note">' + escapeHtml(txDesc) + "</span>"
+                            : "";
+                        const typeLabel = txType === "income" ? "Income" : "Expense";
+                        return (
+                            "<tr " + rowAttrs + ">" +
+                                '<td class="profile-td-date">' + escapeHtml(tx.date) + "</td>" +
+                                '<td class="profile-td-desc"><span class="tx-desc-wrap"><span class="tx-cat-dot category-dot-' + key + '" aria-hidden="true"></span><span class="tx-title-stack"><span class="tx-title-line"><span class="tx-title-main">' + escapeHtml(txTitle) + "</span>" + paymentTag + receiptChip + "</span>" + subNoteHtml + "</span></span></td>" +
+                                '<td><span class="category-badge category-' + key + '">' + escapeHtml(tx.category) + "</span></td>" +
+                                '<td><span class="tx-type-badge tx-type-badge--' + txType + '">' + typeLabel + "</span></td>" +
+                                '<td class="profile-td-amount is-right profile-tabular">' +
+                                    '<span class="tx-amount-cell">' +
+                                        '<span class="tx-amount-value tx-amount-value--' + txType + '">' + amountPrefix + escapeHtml(tx.formatted_amount) + "</span>" +
+                                        rowActionsHtml +
+                                    "</span>" +
+                                "</td>" +
+                            "</tr>"
+                        );
+                    }).join("");
                 }
             }
 
