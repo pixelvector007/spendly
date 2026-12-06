@@ -344,11 +344,14 @@ def test_dashboard_css_and_templates_follow_design_token_rules():
     profile_css = (ROOT_DIR / "static" / "css" / "profile.css").read_text(encoding="utf-8")
     dashboard_css = (ROOT_DIR / "static" / "css" / "dashboard.css").read_text(encoding="utf-8")
 
-    # Verify minimalist Apple neutral card tokens & selective Liquid Glass surfaces
+    # Verify cohesive Liquid Glass design tokens & shared sliding components across all stylesheets
     for token in [
         "--glass-blur-regular",
-        "--glass-tint-elevated",
+        "--glass-tint",
+        "--glass-highlight",
         "--glass-input-bg",
+        ".liquid-slider",
+        ".liquid-slider-pill",
         ".btn-danger-glass",
         ".fab-add-btn",
         "backdrop-filter",
@@ -356,12 +359,16 @@ def test_dashboard_css_and_templates_follow_design_token_rules():
     ]:
         assert token in style_css
 
-    assert "var(--paper-card)" in landing_css
-    assert "var(--glass-tint-elevated)" in landing_css
-    assert "var(--paper-card)" in profile_css
-    assert "var(--glass-tint-elevated)" in profile_css
-    assert "var(--paper-card)" in dashboard_css
-    assert "backdrop-filter" not in dashboard_css
-    dash_html = (ROOT_DIR / "templates" / "dashboard.html").read_text(encoding="utf-8")
-    assert 'dash-hero-header glass-' not in dash_html
+    assert "var(--glass-tint)" in landing_css
+    assert "var(--glass-tint)" in profile_css
+    assert "var(--glass-tint)" in dashboard_css
+    assert "backdrop-filter:" in dashboard_css
+    period_html = (ROOT_DIR / "templates" / "partials" / "period_toolbar.html").read_text(encoding="utf-8")
+    for period_key in ("all", "today", "this-week", "this-month", "last-month", "this-year", "custom"):
+        assert f'data-period="{period_key}"' in period_html
+    assert 'data-liquid-slider="period"' in period_html
+    base_html = (ROOT_DIR / "templates" / "base.html").read_text(encoding="utf-8")
+    assert "liquid_controls.js" in base_html
+    assert 'data-liquid-slider="nav"' in base_html
+    assert 'data-liquid-slider="theme"' in base_html
     assert 'id="mobileFabAddExpense"' in (ROOT_DIR / "templates" / "partials" / "financial_modals.html").read_text(encoding="utf-8")

@@ -36,10 +36,16 @@
                     <span class="mockup-dot mockup-dot-green"></span>
                 </div>
                 <span class="mockup-window-title" id="mockupWindowTitle">Spendly · Monthly Overview</span>
-                <div class="mockup-period-switch" role="group" aria-label="Preview time period">
-                    <button type="button" class="mockup-period-btn" data-mockup-period="week" aria-pressed="false">Week</button>
-                    <button type="button" class="mockup-period-btn is-active" data-mockup-period="month" aria-pressed="true">Month</button>
-                    <button type="button" class="mockup-period-btn" data-mockup-period="quarter" aria-pressed="false">Quarter</button>
+                <div class="mockup-period-switch liquid-slider"
+                     role="group"
+                     aria-label="Preview time period"
+                     data-liquid-slider="mockup-period"
+                     data-slider-active-class="is-active"
+                     data-slider-axis="x">
+                    <span class="liquid-slider-pill" aria-hidden="true"></span>
+                    <button type="button" class="mockup-period-btn liquid-slider-option" data-mockup-period="week" aria-pressed="false">Week</button>
+                    <button type="button" class="mockup-period-btn liquid-slider-option is-active" data-mockup-period="month" aria-pressed="true">Month</button>
+                    <button type="button" class="mockup-period-btn liquid-slider-option" data-mockup-period="quarter" aria-pressed="false">Quarter</button>
                 </div>
             </div>
 

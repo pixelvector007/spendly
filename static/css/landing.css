@@ -58,9 +58,9 @@
 .hero-badge {
     display: inline-flex;
     align-items: center;
-    background: var(--paper-card);
-    border: 1px solid var(--border);
-    box-shadow: var(--shadow-xs);
+    background: var(--glass-tint-subtle);
+    border: 1px solid var(--glass-border-outer);
+    box-shadow: var(--glass-highlight-soft), var(--shadow-xs);
     color: var(--ink-muted);
     font-family: var(--font-body);
     font-size: 0.76rem;
@@ -146,24 +146,28 @@
 }
 
 .hero-btn-secondary {
-    background: var(--paper-card);
+    background: var(--glass-tint-subtle);
     color: var(--ink);
-    border: 1px solid var(--border-strong);
-    box-shadow: var(--shadow-xs);
+    border: 1px solid var(--glass-border-outer);
+    box-shadow: var(--glass-highlight-soft), var(--glass-shadow);
 }
 
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .hero-badge,
+    .hero-btn-secondary,
+    .hero-mockup,
+    .story-stage-card,
     .video-modal-content {
-        backdrop-filter: var(--glass-blur-elevated);
-        -webkit-backdrop-filter: var(--glass-blur-elevated);
+        backdrop-filter: var(--glass-blur-regular);
+        -webkit-backdrop-filter: var(--glass-blur-regular);
     }
 }
 
 .hero-btn-secondary:hover {
-    background: var(--paper-warm);
-    border-color: var(--ink-faint);
+    background: var(--glass-tint);
+    border-color: var(--glass-border-strong);
     color: var(--ink);
-    box-shadow: var(--shadow-sm);
+    box-shadow: var(--glass-highlight), var(--glass-shadow-hover);
 }
 
 /* ------------------------------------------------------------------ */
@@ -182,19 +186,19 @@
 
 .hero-mockup {
     width: 100%;
-    background: var(--paper-card);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
+    background: var(--glass-tint);
+    border: 1px solid var(--glass-border-outer);
+    border-radius: var(--radius-xl);
     padding: 1.35rem 1.5rem 1.5rem;
     text-align: left;
-    box-shadow: var(--shadow-md);
+    box-shadow: var(--glass-highlight), var(--glass-shadow-elevated);
     animation: heroMockupEnter 480ms var(--ease-out) 180ms both;
     transition: box-shadow var(--dur-base) var(--ease-out),
                 border-color var(--dur-base) var(--ease-out);
 }
 
 .hero-mockup:hover {
-    border-color: var(--border-strong);
+    border-color: var(--glass-border-strong);
 }
 
 .mockup-topbar {
@@ -230,16 +234,20 @@
 }
 
 .mockup-period-switch {
+    position: relative;
     display: inline-flex;
     align-items: center;
     gap: 2px;
-    padding: 2px;
-    border-radius: var(--radius-sm);
-    background: var(--paper);
-    border: 1px solid var(--border);
+    padding: 3px;
+    border-radius: 10px;
+    background: var(--glass-bg-subtle);
+    border: 1px solid var(--glass-border-outer);
+    box-shadow: var(--glass-highlight-soft);
 }
 
 .mockup-period-btn {
+    position: relative;
+    z-index: 2;
     appearance: none;
     border: none;
     background: transparent;
@@ -248,11 +256,9 @@
     font-size: 0.72rem;
     font-weight: 500;
     padding: 0.24rem 0.62rem;
-    border-radius: 6px;
+    border-radius: 7px;
     cursor: pointer;
-    transition: background-color var(--dur-fast) var(--ease-out),
-                color var(--dur-fast) var(--ease-out),
-                box-shadow var(--dur-fast) var(--ease-out);
+    transition: color var(--dur-fast) var(--ease-out);
 }
 
 .mockup-period-btn:hover {
@@ -279,18 +285,18 @@
 }
 
 .mockup-stat-card {
-    background: var(--paper);
-    border: 1px solid var(--border-soft);
+    background: var(--glass-tint-subtle);
+    border: 1px solid var(--glass-border-outer);
     border-radius: var(--radius-md);
     padding: 1.05rem 1.15rem;
-    box-shadow: none;
+    box-shadow: var(--glass-highlight-soft);
     transition: border-color var(--dur-base) var(--ease-out),
-                background-color var(--dur-base) var(--ease-out);
+                background var(--dur-base) var(--ease-out);
 }
 
 .mockup-stat-card:hover {
-    border-color: var(--border);
-    background: var(--paper-warm);
+    border-color: var(--glass-border-strong);
+    background: var(--glass-tint);
 }
 
 .mockup-stat-label {
@@ -321,11 +327,11 @@
 .mockup-stat-meta.is-neutral { color: var(--ink-muted); }
 
 .mockup-bars-card {
-    background: var(--paper);
-    border: 1px solid var(--border-soft);
+    background: var(--glass-tint-subtle);
+    border: 1px solid var(--glass-border-outer);
     border-radius: var(--radius-md);
     padding: 0.95rem 1.05rem;
-    box-shadow: none;
+    box-shadow: var(--glass-highlight-soft);
     display: flex;
     flex-direction: column;
     gap: 0.45rem;
@@ -476,9 +482,9 @@
 
 .story-step.is-active-step {
     opacity: 1;
-    background: var(--paper-card);
-    border-color: var(--border);
-    box-shadow: var(--shadow-sm);
+    background: var(--glass-tint);
+    border-color: var(--glass-border-outer);
+    box-shadow: var(--glass-highlight-soft), var(--glass-shadow);
 }
 
 .story-step-index {
@@ -523,15 +529,15 @@
 .story-stage-card {
     position: relative;
     overflow: hidden;
-    background: var(--paper-card);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
+    background: var(--glass-tint);
+    border: 1px solid var(--glass-border-outer);
+    border-radius: var(--radius-xl);
     padding: 1.4rem 1.55rem 1.65rem;
     min-height: 360px;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    box-shadow: var(--shadow-md);
+    box-shadow: var(--glass-highlight), var(--glass-shadow-elevated);
     transition: border-color 320ms var(--ease-out),
                 box-shadow 320ms var(--ease-out);
 }
@@ -603,10 +609,10 @@
 .story-entry-card,
 .story-atmo-card,
 .story-trend-card {
-    background: var(--paper);
-    border: 1px solid var(--border-soft);
-    box-shadow: none;
-    border-radius: var(--radius-md);
+    background: var(--glass-tint-subtle);
+    border: 1px solid var(--glass-border-outer);
+    box-shadow: var(--glass-highlight-soft);
+    border-radius: var(--radius-lg);
     padding: 1.35rem 1.4rem;
 }
 
@@ -1056,14 +1062,14 @@ html[data-resolved-theme="dark"] .hero-btn:hover {
 }
 
 html[data-resolved-theme="dark"] .hero-btn-secondary {
-    background: var(--paper-card);
+    background: var(--glass-tint-subtle);
     color: var(--ink);
-    border-color: var(--border-strong);
+    border-color: var(--glass-border-outer);
 }
 
 html[data-resolved-theme="dark"] .hero-btn-secondary:hover {
-    background: #24242b;
-    border-color: var(--ink-faint);
+    background: var(--glass-tint);
+    border-color: var(--glass-border-strong);
     color: var(--ink);
 }
 

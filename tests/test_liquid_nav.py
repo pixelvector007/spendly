@@ -324,3 +324,273 @@ assert(dock.classList.contains("has-droplet-ready"), "Droplet vanished after rel
     res = subprocess.run([node_bin, "-e", harness], capture_output=True, text=True, check=False)
     assert res.returncode == 0, f"Node physics verification failed:\nSTDOUT: {res.stdout}\nSTDERR: {res.stderr}"
 
+
+def test_all_seven_time_periods_supported_by_backend_and_ui(client):
+    """Dashboard and overview API support All Time, Today, This Week, This Month, Last Month, This Year, and Custom Range."""
+    client.post("/login", data={"email": "demo@spendly.com", "password": "demo123"})
+
+    dash_html = client.get("/dashboard").get_data(as_text=True)
+    for label in ("All Time", "Today", "This Week", "This Month", "Last Month", "This Year", "Custom Range"):
+        assert label in dash_html
+
+    for period_key in ("all", "today", "this-week", "this-month", "last-month", "this-year"):
+        resp = client.get(f"/api/profile/overview?period={period_key}")
+        assert resp.status_code == 200
+        payload = resp.get_json()
+        assert payload["period"] == period_key
+        assert isinstance(payload["summary"]["expense_count"], int)
+
+    today_payload = client.get("/api/profile/overview?period=today").get_json()
+    assert today_payload["start_date"] == today_payload["end_date"]
+    year_payload = client.get("/api/profile/overview?period=this-year").get_json()
+    assert year_payload["start_date"].endswith("-01-01")
+    assert year_payload["end_date"].endswith("-12-31")
+
+
+def test_reusable_liquid_slider_drag_hold_release_and_scroll_lock():
+    """Verify SpendlyLiquidSlider tracks drag & hold smoothly, preserves vertical scroll, and supports 2D category grids."""
+    node_bin = shutil.which("node") or "/opt/homebrew/bin/node"
+    assert Path(node_bin).exists(), "Node binary required for SpendlyLiquidSlider JS runtime test"
+
+    controls_js_path = (ROOT_DIR / "static" / "js" / "liquid_controls.js").as_posix()
+    harness = f"""
+const fs = require("fs");
+const vm = require("vm");
+const assert = require("assert");
+
+function makeClassList(initial = []) {{
+    const set = new Set(initial);
+    return {{
+        add: (...cls) => cls.forEach((c) => set.add(c)),
+        remove: (...cls) => cls.forEach((c) => set.delete(c)),
+        toggle: (c, force) => {{
+            if (force === undefined) {{
+                if (set.has(c)) {{ set.delete(c); return false; }}
+                set.add(c); return true;
+            }}
+            if (force) set.add(c); else set.delete(c);
+            return Boolean(force);
+        }},
+        contains: (c) => set.has(c),
+    }};
+}}
+
+function makeStyle() {{
+    const props = {{}};
+    return {{
+        setProperty: (k, v) => {{ props[k] = String(v); }},
+        getPropertyValue: (k) => props[k] || "",
+        _props: props,
+    }};
+}}
+
+function makeEl(tag, opts = {{}}) {{
+    const listeners = {{}};
+    const attrs = Object.assign({{}}, opts.attrs || {{}});
+    const el = {{
+        tagName: tag.toUpperCase(),
+        id: opts.id || "",
+        hidden: false,
+        classList: makeClassList(opts.classes || []),
+        style: makeStyle(),
+        children: [],
+        offsetLeft: opts.offsetLeft || 0,
+        offsetTop: opts.offsetTop || 0,
+        offsetWidth: opts.offsetWidth || 0,
+        offsetHeight: opts.offsetHeight || 0,
+        clientWidth: opts.clientWidth || 0,
+        clientHeight: opts.clientHeight || 0,
+        clientLeft: 0,
+        clientTop: 0,
+        scrollWidth: opts.scrollWidth || opts.clientWidth || 0,
+        scrollLeft: 0,
+        scrollTop: 0,
+        setAttribute: (k, v) => {{ attrs[k] = String(v); }},
+        getAttribute: (k) => (k in attrs ? attrs[k] : null),
+        hasAttribute: (k) => k in attrs,
+        insertBefore: (n, ref) => {{
+            n.parentNode = el;
+            const idx = ref ? el.children.indexOf(ref) : -1;
+            if (idx >= 0) el.children.splice(idx, 0, n); else el.children.unshift(n);
+            return n;
+        }},
+        appendChild: (n) => {{ n.parentNode = el; el.children.push(n); return n; }},
+        contains: (other) => el === other || el.children.includes(other),
+        querySelector: (sel) => {{
+            if (sel === ".liquid-slider-pill") return el.children.find((c) => c.classList.contains("liquid-slider-pill")) || null;
+            return null;
+        }},
+        querySelectorAll: (sel) => {{
+            if (sel.includes("liquid-slider-option") || sel.includes("period-pill") || sel.includes("expense-cat-pill")) {{
+                return el.children.filter((c) => !c.classList.contains("liquid-slider-pill"));
+            }}
+            return [];
+        }},
+        closest: (sel) => (sel && sel.includes("option") && el.classList.contains("liquid-slider-option")) ? el : null,
+        getBoundingClientRect: () => ({{
+            left: opts.rectLeft || 0,
+            top: opts.rectTop || 80,
+            right: (opts.rectLeft || 0) + (el.clientWidth || 340),
+            bottom: (opts.rectTop || 80) + (el.clientHeight || 38),
+            width: el.clientWidth || 340,
+            height: el.clientHeight || 38,
+        }}),
+        scrollTo: (arg) => {{
+            if (arg && typeof arg.left === "number") el.scrollLeft = arg.left;
+        }},
+        addEventListener: (ev, fn) => {{
+            listeners[ev] = listeners[ev] || [];
+            listeners[ev].push(fn);
+        }},
+        dispatchEvent: (ev) => {{
+            if (ev.preventDefault === undefined) ev.preventDefault = () => {{}};
+            if (ev.stopPropagation === undefined) ev.stopPropagation = () => {{}};
+            (listeners[ev.type] || []).forEach((fn) => fn(ev));
+        }},
+        setPointerCapture: (id) => {{ el._capturedId = id; }},
+        hasPointerCapture: (id) => el._capturedId === id,
+        releasePointerCapture: (id) => {{ if (el._capturedId === id) el._capturedId = null; }},
+        click: () => {{
+            el._clicks = (el._clicks || 0) + 1;
+            el.dispatchEvent({{ type: "click", target: el }});
+        }},
+    }};
+    return el;
+}}
+
+let nowMs = 2000;
+let rafQueue = new Map();
+let nextRafId = 1;
+
+const periodBar = makeEl("div", {{
+    id: "periodSelector",
+    classes: ["period-segmented", "liquid-slider"],
+    clientWidth: 340,
+    clientHeight: 38,
+    scrollWidth: 630,
+    attrs: {{ "data-liquid-slider": "period", "data-slider-active-class": "is-active", "data-slider-axis": "x" }},
+}});
+const periodPill = makeEl("span", {{ id: "periodActivePill", classes: ["period-active-pill", "liquid-slider-pill"] }});
+periodBar.appendChild(periodPill);
+
+const periods = [
+    ["all", 90], ["today", 75], ["this-week", 95], ["this-month", 100],
+    ["last-month", 100], ["this-year", 85], ["custom", 110]
+];
+let curX = 4;
+const periodBtns = periods.map(([key, w], idx) => {{
+    const btn = makeEl("button", {{
+        classes: idx === 0 ? ["period-pill", "liquid-slider-option", "is-active"] : ["period-pill", "liquid-slider-option"],
+        offsetLeft: curX,
+        offsetTop: 4,
+        offsetWidth: w,
+        offsetHeight: 30,
+        attrs: {{ "data-period": key, "aria-pressed": idx === 0 ? "true" : "false" }},
+    }});
+    curX += w + 2;
+    periodBar.appendChild(btn);
+    return btn;
+}});
+
+const sandbox = {{
+    Math, Number, Array, Object, Boolean, String, Infinity, Set, WeakMap,
+    performance: {{ now: () => nowMs }},
+    document: {{
+        readyState: "complete",
+        createElement: (tag) => makeEl(tag),
+        querySelectorAll: (sel) => sel === "[data-liquid-slider]" ? [periodBar] : [],
+        addEventListener: () => {{}},
+    }},
+    window: {{
+        matchMedia: () => ({{ matches: false }}),
+        requestAnimationFrame: (cb) => {{ const id = nextRafId++; rafQueue.set(id, cb); return id; }},
+        cancelAnimationFrame: (id) => rafQueue.delete(id),
+        addEventListener: () => {{}},
+    }},
+}};
+sandbox.window.window = sandbox.window;
+vm.createContext(sandbox);
+vm.runInContext(fs.readFileSync({controls_js_path!r}, "utf-8"), sandbox);
+
+function stepRaf(dtMs) {{
+    nowMs += dtMs;
+    const pending = Array.from(rafQueue.entries());
+    rafQueue.clear();
+    pending.forEach(([, cb]) => cb(nowMs));
+}}
+
+function readPillX() {{
+    const m = /translate3d\\(([-0-9.]+)px/.exec(periodPill.style.transform || "");
+    assert(m, "Missing transform on pill: " + periodPill.style.transform);
+    return parseFloat(m[1]);
+}}
+
+const ctrl = sandbox.window.SpendlyLiquidSlider.get(periodBar);
+assert(ctrl, "Period slider controller should auto-initialize");
+assert(ctrl.getState().isReady, "Pill should be visible initially");
+
+// 1. Vertical swipe must NOT lock horizontal drag (preserves vertical page scroll)
+periodBar.dispatchEvent({{ type: "pointerdown", button: 0, pointerId: 1, clientX: 45, clientY: 100, pointerType: "touch" }});
+periodBar.dispatchEvent({{ type: "pointermove", pointerId: 1, clientX: 47, clientY: 120, pointerType: "touch", cancelable: true }});
+assert.strictEqual(ctrl.getState().isDragging, false, "Vertical swipe must not trigger horizontal drag");
+periodBar.dispatchEvent({{ type: "pointerup", button: 0, pointerId: 1, clientX: 47, clientY: 120, pointerType: "touch" }});
+
+// 2. Horizontal slide from All Time (slot 0) to This Month (center ~ 320) & prolonged stationary hold
+periodBar.dispatchEvent({{ type: "pointerdown", button: 0, pointerId: 2, clientX: 45, clientY: 98, pointerType: "mouse", buttons: 1 }});
+periodBar.dispatchEvent({{ type: "pointermove", pointerId: 2, clientX: 318, clientY: 99, pointerType: "mouse", buttons: 1, cancelable: true }});
+assert.strictEqual(ctrl.getState().isDragging, true, "Horizontal move must lock drag");
+
+const holdX = [];
+[16, 32, 48, 16, 32, 16, 16, 16, 16, 16, 16, 16, 16].forEach((dt) => {{
+    stepRaf(dt);
+    holdX.push(readPillX());
+}});
+for (let i = 1; i < holdX.length; i++) {{
+    assert(holdX[i] >= holdX[i - 1] - 0.05, "Oscillation detected during period hold: " + JSON.stringify(holdX));
+}}
+assert(ctrl.getState().isReady, "Sliding pill disappeared while held");
+assert.strictEqual(rafQueue.size, 0, "Stationary hold must stop rAF loop without jitter");
+
+// Release onto This Month -> index 3 (offsetLeft = 4 + 90 + 2 + 75 + 2 + 95 + 2 = 270)
+periodBar.dispatchEvent({{ type: "pointerup", button: 0, pointerId: 2, clientX: 318, clientY: 99, pointerType: "mouse" }});
+for (let i = 0; i < 40; i++) {{
+    if (rafQueue.size === 0) break;
+    stepRaf(16);
+}}
+assert.strictEqual(rafQueue.size, 0, "Snap after release must settle idle");
+assert(Math.abs(readPillX() - periodBtns[3].offsetLeft) < 0.25, "Pill must land accurately on This Month");
+assert(periodBtns[3].classList.contains("is-active"), "This Month should become active");
+assert.strictEqual(periodBtns[3].getAttribute("aria-pressed"), "true");
+assert.strictEqual(periodBtns[3]._clicks, 1, "Release must trigger selection cleanly once");
+
+// 3. Verify 2D multi-row Category Grid slider works smoothly
+const catGrid = makeEl("div", {{
+    id: "expenseCategoryGrid",
+    classes: ["expense-category-grid", "liquid-slider"],
+    clientWidth: 360,
+    clientHeight: 90,
+    attrs: {{ "data-liquid-slider": "expense-category", "data-slider-active-class": "is-selected", "data-slider-axis": "2d" }},
+}});
+const catPill = makeEl("span", {{ classes: ["liquid-slider-pill"] }});
+catGrid.appendChild(catPill);
+const catCoords = [[4, 4], [122, 4], [240, 4], [4, 46], [122, 46]];
+const catBtns = catCoords.map(([lx, ty], i) => {{
+    const b = makeEl("button", {{
+        classes: i === 0 ? ["expense-cat-pill", "liquid-slider-option", "is-selected"] : ["expense-cat-pill", "liquid-slider-option"],
+        offsetLeft: lx, offsetTop: ty, offsetWidth: 114, offsetHeight: 36,
+    }});
+    catGrid.appendChild(b);
+    return b;
+}});
+const catCtrl = sandbox.window.SpendlyLiquidSlider.attach(catGrid, {{ axis: "2d", activeClass: "is-selected" }});
+assert(catCtrl.getState().isReady, "2D grid pill ready");
+catGrid.dispatchEvent({{ type: "pointerdown", button: 0, pointerId: 3, clientX: 40, clientY: 98, pointerType: "touch" }});
+catGrid.dispatchEvent({{ type: "pointermove", pointerId: 3, clientX: 165, clientY: 140, pointerType: "touch", cancelable: true }});
+for (let i = 0; i < 12; i++) stepRaf(16);
+catGrid.dispatchEvent({{ type: "pointerup", button: 0, pointerId: 3, clientX: 165, clientY: 140, pointerType: "touch" }});
+for (let i = 0; i < 40; i++) {{ if (rafQueue.size === 0) break; stepRaf(16); }}
+assert(catBtns[4].classList.contains("is-selected"), "2D category drag should select bottom-middle category cell");
+"""
+    res = subprocess.run([node_bin, "-e", harness], capture_output=True, text=True, check=False)
+    assert res.returncode == 0, f"SpendlyLiquidSlider test failed:\nSTDOUT: {res.stdout}\nSTDERR: {res.stderr}"
+

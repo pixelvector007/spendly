@@ -750,12 +750,16 @@
                 opts.onOpen();
             }
 
-            const focusTarget = modalEl.querySelector("[data-modal-initial-focus]") || modalEl.querySelector("[data-modal-close]");
-            if (focusTarget) {
-                window.requestAnimationFrame(function () {
-                    focusTarget.focus();
+            window.requestAnimationFrame(function () {
+                modalEl.querySelectorAll("[data-liquid-slider]").forEach(function (sliderEl) {
+                    const ctrl = window.SpendlyLiquidSlider && window.SpendlyLiquidSlider.get(sliderEl);
+                    if (ctrl) ctrl.refresh();
                 });
-            }
+                const focusTarget = modalEl.querySelector("[data-modal-initial-focus]") || modalEl.querySelector("[data-modal-close]");
+                if (focusTarget) {
+                    focusTarget.focus();
+                }
+            });
         }
 
         function close() {

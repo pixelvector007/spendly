@@ -83,9 +83,16 @@
         <form id="expenseForm" class="spendly-modal-body" novalidate>
             <div class="auth-error" id="expenseFormError" role="alert" hidden></div>
 
-            <div class="tx-mode-switch" id="txModeSwitch" role="radiogroup" aria-label="Transaction type">
-                <button type="button" class="tx-mode-pill is-selected" role="radio" aria-checked="true" data-tx-mode="expense">Expense</button>
-                <button type="button" class="tx-mode-pill" role="radio" aria-checked="false" data-tx-mode="income">Income</button>
+            <div class="tx-mode-switch liquid-slider"
+                 id="txModeSwitch"
+                 role="radiogroup"
+                 aria-label="Transaction type"
+                 data-liquid-slider="tx-mode"
+                 data-slider-active-class="is-selected"
+                 data-slider-axis="x">
+                <span class="liquid-slider-pill" aria-hidden="true"></span>
+                <button type="button" class="tx-mode-pill liquid-slider-option is-selected" role="radio" aria-checked="true" data-tx-mode="expense">Expense</button>
+                <button type="button" class="tx-mode-pill liquid-slider-option" role="radio" aria-checked="false" data-tx-mode="income">Income</button>
             </div>
 
             <div class="form-group">
@@ -134,10 +141,17 @@
                             hidden></button>
                 </div>
                 <input type="hidden" id="expenseCategoryInput" name="category" value="Food & Dining">
-                <div class="expense-category-grid" id="expenseCategoryGrid" role="radiogroup" aria-labelledby="expenseCategoryLabel">
+                <div class="expense-category-grid liquid-slider"
+                     id="expenseCategoryGrid"
+                     role="radiogroup"
+                     aria-labelledby="expenseCategoryLabel"
+                     data-liquid-slider="expense-category"
+                     data-slider-active-class="is-selected"
+                     data-slider-axis="2d">
+                    <span class="liquid-slider-pill" aria-hidden="true"></span>
                     {% for cat_key, cat_name in expense_categories %}
                     <button type="button"
-                            class="expense-cat-pill{% if loop.first %} is-selected{% endif %}"
+                            class="expense-cat-pill liquid-slider-option{% if loop.first %} is-selected{% endif %}"
                             role="radio"
                             aria-checked="{{ 'true' if loop.first else 'false' }}"
                             data-category-key="{{ cat_key }}"
@@ -329,11 +343,17 @@
             <div class="form-group">
                 <label id="recurringFreqLabel">Frequency</label>
                 <input type="hidden" id="recurringFrequencyInput" name="frequency" value="monthly">
-                <div class="recurring-freq-grid" role="radiogroup" aria-labelledby="recurringFreqLabel">
-                    <button type="button" class="expense-cat-pill" role="radio" aria-checked="false" data-recurring-freq="daily">Daily</button>
-                    <button type="button" class="expense-cat-pill" role="radio" aria-checked="false" data-recurring-freq="weekly">Weekly</button>
-                    <button type="button" class="expense-cat-pill is-selected" role="radio" aria-checked="true" data-recurring-freq="monthly">Monthly</button>
-                    <button type="button" class="expense-cat-pill" role="radio" aria-checked="false" data-recurring-freq="yearly">Yearly</button>
+                <div class="recurring-freq-grid liquid-slider"
+                     role="radiogroup"
+                     aria-labelledby="recurringFreqLabel"
+                     data-liquid-slider="recurring-freq"
+                     data-slider-active-class="is-selected"
+                     data-slider-axis="x">
+                    <span class="liquid-slider-pill" aria-hidden="true"></span>
+                    <button type="button" class="expense-cat-pill liquid-slider-option" role="radio" aria-checked="false" data-recurring-freq="daily">Daily</button>
+                    <button type="button" class="expense-cat-pill liquid-slider-option" role="radio" aria-checked="false" data-recurring-freq="weekly">Weekly</button>
+                    <button type="button" class="expense-cat-pill liquid-slider-option is-selected" role="radio" aria-checked="true" data-recurring-freq="monthly">Monthly</button>
+                    <button type="button" class="expense-cat-pill liquid-slider-option" role="radio" aria-checked="false" data-recurring-freq="yearly">Yearly</button>
                 </div>
             </div>
 

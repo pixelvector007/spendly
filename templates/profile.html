@@ -99,10 +99,16 @@
                         <div class="profile-info-row">
                             <dt>Appearance</dt>
                             <dd>
-                                <div class="theme-switcher theme-switcher--inline" role="group" aria-label="Choose appearance theme">
-                                    <button type="button" class="theme-switcher-opt" data-theme-option="light" aria-pressed="false">Light</button>
-                                    <button type="button" class="theme-switcher-opt" data-theme-option="dark" aria-pressed="false">Dark</button>
-                                    <button type="button" class="theme-switcher-opt" data-theme-option="system" aria-pressed="false">System</button>
+                                <div class="theme-switcher theme-switcher--inline liquid-slider"
+                                     role="group"
+                                     aria-label="Choose appearance theme"
+                                     data-liquid-slider="theme-inline"
+                                     data-slider-active-class="is-active"
+                                     data-slider-axis="x">
+                                    <span class="liquid-slider-pill" aria-hidden="true"></span>
+                                    <button type="button" class="theme-switcher-opt liquid-slider-option" data-theme-option="light" aria-pressed="false">Light</button>
+                                    <button type="button" class="theme-switcher-opt liquid-slider-option" data-theme-option="dark" aria-pressed="false">Dark</button>
+                                    <button type="button" class="theme-switcher-opt liquid-slider-option" data-theme-option="system" aria-pressed="false">System</button>
                                 </div>
                             </dd>
                         </div>

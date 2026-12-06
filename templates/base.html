@@ -57,27 +57,32 @@
                     <span class="brand-name">Spendly</span>
                 </a>
                 {% if "user_id" in session %}
-                <div class="nav-primary-links" aria-label="Workspace sections">
+                <div class="nav-primary-links liquid-slider"
+                     aria-label="Workspace sections"
+                     data-liquid-slider="nav"
+                     data-slider-active-class="is-active"
+                     data-slider-axis="x">
+                    <span class="liquid-slider-pill" aria-hidden="true"></span>
                     <a href="{{ url_for('dashboard') }}"
-                       class="nav-link nav-primary-link{% if request.endpoint == 'dashboard' %} is-active{% endif %}"
+                       class="nav-link nav-primary-link liquid-slider-option{% if request.endpoint == 'dashboard' %} is-active{% endif %}"
                        {% if request.endpoint == 'dashboard' %}aria-current="page"{% endif %}>
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V19a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9.5"/><path d="M9.5 21V14a2.5 2.5 0 0 1 5 0v7"/></svg>
                         <span>Home</span>
                     </a>
                     <a href="{{ url_for('transactions') }}"
-                       class="nav-link nav-primary-link{% if request.endpoint == 'transactions' %} is-active{% endif %}"
+                       class="nav-link nav-primary-link liquid-slider-option{% if request.endpoint == 'transactions' %} is-active{% endif %}"
                        {% if request.endpoint == 'transactions' %}aria-current="page"{% endif %}>
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M8 8h8"/><path d="M8 12h8"/><path d="M8 16h5"/></svg>
                         <span>Transactions</span>
                     </a>
                     <a href="{{ url_for('budgets') }}"
-                       class="nav-link nav-primary-link{% if request.endpoint == 'budgets' %} is-active{% endif %}"
+                       class="nav-link nav-primary-link liquid-slider-option{% if request.endpoint == 'budgets' %} is-active{% endif %}"
                        {% if request.endpoint == 'budgets' %}aria-current="page"{% endif %}>
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 9 9"/><path d="M12 12 17.5 8"/></svg>
                         <span>Budgets</span>
                     </a>
                     <a href="{{ url_for('analytics') }}"
-                       class="nav-link nav-primary-link{% if request.endpoint == 'analytics' %} is-active{% endif %}"
+                       class="nav-link nav-primary-link liquid-slider-option{% if request.endpoint == 'analytics' %} is-active{% endif %}"
                        {% if request.endpoint == 'analytics' %}aria-current="page"{% endif %}>
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 16v-4"/><path d="M12 16V8"/><path d="M17 16v-6"/></svg>
                         <span>Analytics</span>
@@ -85,9 +90,16 @@
                 </div>
                 {% endif %}
                 <div class="nav-links">
-                    <div class="theme-switcher" id="navThemeSwitcher" role="group" aria-label="Color theme mode">
+                    <div class="theme-switcher liquid-slider"
+                         id="navThemeSwitcher"
+                         role="group"
+                         aria-label="Color theme mode"
+                         data-liquid-slider="theme"
+                         data-slider-active-class="is-active"
+                         data-slider-axis="x">
+                        <span class="liquid-slider-pill" aria-hidden="true"></span>
                         <button type="button"
-                                class="theme-switcher-btn"
+                                class="theme-switcher-btn liquid-slider-option"
                                 data-theme-option="light"
                                 aria-label="Light theme"
                                 title="Light theme"
@@ -98,7 +110,7 @@
                             </svg>
                         </button>
                         <button type="button"
-                                class="theme-switcher-btn"
+                                class="theme-switcher-btn liquid-slider-option"
                                 data-theme-option="dark"
                                 aria-label="Dark theme"
                                 title="Dark theme"
@@ -108,7 +120,7 @@
                             </svg>
                         </button>
                         <button type="button"
-                                class="theme-switcher-btn"
+                                class="theme-switcher-btn liquid-slider-option"
                                 data-theme-option="system"
                                 aria-label="Match system theme"
                                 title="System theme"
@@ -429,6 +441,7 @@
 
     {% block modals %}{% endblock %}
 
+    <script src="{{ url_for('static', filename='js/liquid_controls.js') }}"></script>
     <script src="{{ url_for('static', filename='js/main.js') }}"></script>
     <script src="{{ url_for('static', filename='js/liquid_nav.js') }}"></script>
     {% block scripts %}{% endblock %}

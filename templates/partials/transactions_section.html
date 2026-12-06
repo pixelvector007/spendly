@@ -37,19 +37,34 @@
     </div>
 
     <div class="tx-filter-stack">
-        <div class="tx-type-filter-bar" id="txTypeFilterBar" role="group" aria-label="Filter transactions by type">
-            <button type="button" class="tx-type-chip{% if selected_tx_type == 'all' %} is-active{% endif %}" data-filter-type="all">All Types</button>
-            <button type="button" class="tx-type-chip{% if selected_tx_type == 'expense' %} is-active{% endif %}" data-filter-type="expense">Expenses</button>
-            <button type="button" class="tx-type-chip{% if selected_tx_type == 'income' %} is-active{% endif %}" data-filter-type="income">Income</button>
+        <div class="tx-type-filter-bar liquid-slider"
+             id="txTypeFilterBar"
+             role="group"
+             aria-label="Filter transactions by type"
+             data-liquid-slider="tx-type"
+             data-slider-active-class="is-active"
+             data-slider-axis="x">
+            <span class="liquid-slider-pill" aria-hidden="true"></span>
+            <button type="button" class="tx-type-chip liquid-slider-option{% if selected_tx_type == 'all' %} is-active{% endif %}" data-filter-type="all">All Types</button>
+            <button type="button" class="tx-type-chip liquid-slider-option{% if selected_tx_type == 'expense' %} is-active{% endif %}" data-filter-type="expense">Expenses</button>
+            <button type="button" class="tx-type-chip liquid-slider-option{% if selected_tx_type == 'income' %} is-active{% endif %}" data-filter-type="income">Income</button>
         </div>
 
-        <div class="tx-filter-bar" id="txFilterBar" role="group" aria-label="Filter transactions by category" {% if not recent_expenses %}hidden{% endif %}>
-            <button type="button" class="tx-filter-chip is-active" data-filter-category="all">All Categories</button>
+        <div class="tx-filter-bar liquid-slider"
+             id="txFilterBar"
+             role="group"
+             aria-label="Filter transactions by category"
+             data-liquid-slider="tx-category"
+             data-slider-active-class="is-active"
+             data-slider-axis="x"
+             {% if not recent_expenses %}hidden{% endif %}>
+            <span class="liquid-slider-pill" aria-hidden="true"></span>
+            <button type="button" class="tx-filter-chip liquid-slider-option is-active" data-filter-category="all">All Categories</button>
             {% set seen_categories = [] %}
             {% for expense in recent_expenses %}
                 {% if expense.category not in seen_categories %}
                     {% set _ = seen_categories.append(expense.category) %}
-                    <button type="button" class="tx-filter-chip" data-filter-category="{{ expense.category_key }}">{{ expense.category }}</button>
+                    <button type="button" class="tx-filter-chip liquid-slider-option" data-filter-category="{{ expense.category_key }}">{{ expense.category }}</button>
                 {% endif %}
             {% endfor %}
         </div>

@@ -406,10 +406,44 @@
         const RECEIPT_ALLOWED_EXT_RE = /\.(png|jpe?g|webp)$/i;
 
         /* -------------------------------------------------------------- */
-        /* Sliding Segmented Period Pill                                  */
+        /* Sliding Liquid Glass Segmented Controls                        */
         /* -------------------------------------------------------------- */
 
+        const sliderApi = window.SpendlyLiquidSlider || null;
+        const periodSlider = (sliderApi && periodSelector)
+            ? sliderApi.attach(periodSelector, {
+                optionSelector: ".period-pill[data-period]",
+                activeClass: "is-active",
+                axis: "x"
+            })
+            : null;
+        if (sliderApi && txTypeFilterBar) {
+            sliderApi.attach(txTypeFilterBar, {
+                optionSelector: ".tx-type-chip[data-filter-type]",
+                activeClass: "is-active",
+                axis: "x"
+            });
+        }
+        const txCategorySlider = (sliderApi && txFilterBar)
+            ? sliderApi.attach(txFilterBar, {
+                optionSelector: ".tx-filter-chip[data-filter-category]",
+                activeClass: "is-active",
+                axis: "x"
+            })
+            : null;
+        if (sliderApi && txModeSwitch) {
+            sliderApi.attach(txModeSwitch, {
+                optionSelector: ".tx-mode-pill[data-tx-mode]",
+                activeClass: "is-selected",
+                axis: "x"
+            });
+        }
+
         function positionPeriodIndicator(immediate) {
+            if (periodSlider) {
+                periodSlider.sync(Boolean(immediate));
+                return;
+            }
             if (!periodSelector || !periodActivePill) return;
             const activePill = periodSelector.querySelector(".period-pill.is-active");
             if (!activePill) {
@@ -437,7 +471,7 @@
             }
         }
 
-        if (periodSelector && periodActivePill) {
+        if (!periodSlider && periodSelector && periodActivePill) {
             positionPeriodIndicator(true);
             if ("ResizeObserver" in window) {
                 const ro = new ResizeObserver(function () {
@@ -2102,7 +2136,8 @@
                     txFilterBar.hidden = false;
                     const seen = {};
                     const chipsHtml = [
-                        '<button type="button" class="tx-filter-chip' + (activeCategory === "all" ? " is-active" : "") + '" data-filter-category="all">All</button>'
+                        '<span class="liquid-slider-pill" aria-hidden="true"></span>',
+                        '<button type="button" class="tx-filter-chip liquid-slider-option' + (activeCategory === "all" ? " is-active" : "") + '" data-filter-category="all">All Categories</button>'
                     ];
                     const chipSource = categories.length ? categories : transactions;
                     chipSource.forEach(function (entry) {
@@ -2111,11 +2146,12 @@
                         if (!seen[key]) {
                             seen[key] = true;
                             chipsHtml.push(
-                                '<button type="button" class="tx-filter-chip' + (activeCategory === key ? " is-active" : "") + '" data-filter-category="' + escapeHtml(key) + '">' + escapeHtml(label) + "</button>"
+                                '<button type="button" class="tx-filter-chip liquid-slider-option' + (activeCategory === key ? " is-active" : "") + '" data-filter-category="' + escapeHtml(key) + '">' + escapeHtml(label) + "</button>"
                             );
                         }
                     });
                     txFilterBar.innerHTML = chipsHtml.join("");
+                    if (txCategorySlider) txCategorySlider.refresh();
 
                     if (transactions.length === 0) {
                         txTableWrap.hidden = true;
