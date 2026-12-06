@@ -43,14 +43,17 @@ def init_db():
             CREATE TABLE IF NOT EXISTS expenses (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 user_id INTEGER NOT NULL,
+                title TEXT DEFAULT NULL,
                 amount REAL NOT NULL,
                 category TEXT NOT NULL,
                 date TEXT NOT NULL,
                 description TEXT,
+                payment_method TEXT DEFAULT NULL,
                 receipt_filename TEXT DEFAULT NULL,
                 recurring_id INTEGER DEFAULT NULL,
                 recurring_occurrence_date TEXT DEFAULT NULL,
                 created_at TEXT DEFAULT (datetime('now')),
+                updated_at TEXT DEFAULT NULL,
                 FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
             );
 
@@ -90,12 +93,18 @@ def init_db():
             conn.execute("ALTER TABLE users ADD COLUMN theme_preference TEXT NOT NULL DEFAULT 'system'")
 
         exp_cols = {row["name"] for row in conn.execute("PRAGMA table_info(expenses)").fetchall()}
+        if "title" not in exp_cols:
+            conn.execute("ALTER TABLE expenses ADD COLUMN title TEXT DEFAULT NULL")
+        if "payment_method" not in exp_cols:
+            conn.execute("ALTER TABLE expenses ADD COLUMN payment_method TEXT DEFAULT NULL")
         if "receipt_filename" not in exp_cols:
             conn.execute("ALTER TABLE expenses ADD COLUMN receipt_filename TEXT DEFAULT NULL")
         if "recurring_id" not in exp_cols:
             conn.execute("ALTER TABLE expenses ADD COLUMN recurring_id INTEGER DEFAULT NULL")
         if "recurring_occurrence_date" not in exp_cols:
             conn.execute("ALTER TABLE expenses ADD COLUMN recurring_occurrence_date TEXT DEFAULT NULL")
+        if "updated_at" not in exp_cols:
+            conn.execute("ALTER TABLE expenses ADD COLUMN updated_at TEXT DEFAULT NULL")
 
         conn.execute(
             """
@@ -128,20 +137,20 @@ def seed_db():
 
         today = date.today()
         sample_expenses = [
-            (user_id, 320.0, "Food", today.replace(day=1).isoformat(), "Breakfast and filter coffee"),
-            (user_id, 450.0, "Transport", today.replace(day=4).isoformat(), "Metro card recharge"),
-            (user_id, 1899.0, "Bills", today.replace(day=7).isoformat(), "Electricity and broadband bill"),
-            (user_id, 650.0, "Health", today.replace(day=10).isoformat(), "Pharmacy and vitamins"),
-            (user_id, 540.0, "Entertainment", today.replace(day=14).isoformat(), "Weekend movie tickets"),
-            (user_id, 2150.0, "Shopping", today.replace(day=17).isoformat(), "Casual shirt and essentials"),
-            (user_id, 280.0, "Other", today.replace(day=21).isoformat(), "Courier and stationery"),
-            (user_id, 780.0, "Food", today.replace(day=25).isoformat(), "Weekly groceries"),
+            (user_id, "Breakfast and filter coffee", 320.0, "Food", today.replace(day=1).isoformat(), "Breakfast and filter coffee"),
+            (user_id, "Metro card recharge", 450.0, "Transport", today.replace(day=4).isoformat(), "Metro card recharge"),
+            (user_id, "Electricity and broadband bill", 1899.0, "Bills", today.replace(day=7).isoformat(), "Electricity and broadband bill"),
+            (user_id, "Pharmacy and vitamins", 650.0, "Health", today.replace(day=10).isoformat(), "Pharmacy and vitamins"),
+            (user_id, "Weekend movie tickets", 540.0, "Entertainment", today.replace(day=14).isoformat(), "Weekend movie tickets"),
+            (user_id, "Casual shirt and essentials", 2150.0, "Shopping", today.replace(day=17).isoformat(), "Casual shirt and essentials"),
+            (user_id, "Courier and stationery", 280.0, "Other", today.replace(day=21).isoformat(), "Courier and stationery"),
+            (user_id, "Weekly groceries", 780.0, "Food", today.replace(day=25).isoformat(), "Weekly groceries"),
         ]
 
         conn.executemany(
             """
-            INSERT INTO expenses (user_id, amount, category, date, description)
-            VALUES (?, ?, ?, ?, ?)
+            INSERT INTO expenses (user_id, title, amount, category, date, description)
+            VALUES (?, ?, ?, ?, ?, ?)
             """,
             sample_expenses,
         )
@@ -178,6 +187,22 @@ def get_user_by_id(user_id):
         return conn.execute(
             """
             SELECT id, name, email, profile_picture, theme_preference, created_at
+            FROM users
+            WHERE id = ?
+            """,
+            (user_id,),
+        ).fetchone()
+    finally:
+        conn.close()
+
+
+def get_user_auth_by_id(user_id):
+    """Return user record including password_hash for password verification."""
+    conn = get_db()
+    try:
+        return conn.execute(
+            """
+            SELECT id, name, email, password_hash, profile_picture, theme_preference, created_at
             FROM users
             WHERE id = ?
             """,
@@ -259,9 +284,106 @@ def update_user_theme_preference(user_id, theme_preference):
         conn.close()
 
 
+def update_user_password(user_id, password_hash):
+    """Persist a new hashed password for a user."""
+    conn = get_db()
+    try:
+        cursor = conn.execute(
+            """
+            UPDATE users
+            SET password_hash = ?
+            WHERE id = ?
+            """,
+            (password_hash, user_id),
+        )
+        conn.commit()
+        return cursor.rowcount > 0
+    finally:
+        conn.close()
+
+
+def get_user_receipt_filenames(user_id):
+    """Return all uploaded receipt filenames owned by a user."""
+    conn = get_db()
+    try:
+        rows = conn.execute(
+            """
+            SELECT receipt_filename
+            FROM expenses
+            WHERE user_id = ? AND receipt_filename IS NOT NULL AND TRIM(receipt_filename) != ''
+            """,
+            (user_id,),
+        ).fetchall()
+        return [row["receipt_filename"] for row in rows]
+    finally:
+        conn.close()
+
+
+def delete_user_by_id(user_id):
+    """Delete a user account and cascade associated financial records via foreign keys."""
+    conn = get_db()
+    try:
+        cursor = conn.execute(
+            """
+            DELETE FROM users
+            WHERE id = ?
+            """,
+            (user_id,),
+        )
+        conn.commit()
+        return cursor.rowcount > 0
+    finally:
+        conn.close()
+
+
 # ------------------------------------------------------------------ #
 # Expense Queries (Profile)                                           #
 # ------------------------------------------------------------------ #
+
+DEFAULT_CATEGORY_TITLES = {
+    "food": "Food & Dining Expense",
+    "food & dining": "Food & Dining Expense",
+    "transport": "Transportation Expense",
+    "transportation": "Transportation Expense",
+    "shopping": "Shopping Expense",
+    "entertainment": "Entertainment Expense",
+    "education": "Education Expense",
+    "health": "Healthcare Expense",
+    "healthcare": "Healthcare Expense",
+    "bills": "Bills & Utilities Expense",
+    "bills & utilities": "Bills & Utilities Expense",
+    "groceries": "Groceries Expense",
+    "travel": "Travel Expense",
+    "personal care": "Personal Care Expense",
+    "personal-care": "Personal Care Expense",
+    "income": "Income",
+    "other": "General Expense",
+}
+
+
+def generate_default_expense_title(description=None, category=None, max_length=100):
+    """Generate a concise, meaningful default title from an expense description or category."""
+    clean_desc = " ".join(str(description or "").split()).strip()
+    clean_cat = " ".join(str(category or "").split()).strip()
+
+    if clean_desc and clean_desc.lower() != clean_cat.lower():
+        candidate = clean_desc
+        if len(candidate) > 56:
+            trimmed = candidate[:56].rsplit(" ", 1)[0].rstrip(" ,;:-")
+            candidate = (trimmed or candidate[:53].rstrip()) + "..."
+        if candidate and candidate[0].islower():
+            candidate = candidate[0].upper() + candidate[1:]
+        return candidate[:max_length]
+
+    if clean_cat:
+        mapped = DEFAULT_CATEGORY_TITLES.get(clean_cat.lower())
+        if mapped:
+            return mapped[:max_length]
+        fallback = f"{clean_cat} Expense" if not clean_cat.lower().endswith("expense") else clean_cat
+        return fallback[:max_length]
+
+    return "General Expense"
+
 
 EXPENSE_SORT_CLAUSES = {
     "newest": "date DESC, id DESC",
@@ -278,6 +400,7 @@ def _build_expense_filters(
     exclude_income=False,
     search=None,
     exact_date=None,
+    tx_type=None,
 ):
     """Build a parameterized SQL WHERE clause and parameter list for expenses."""
     clauses = ["user_id = ?"]
@@ -288,7 +411,11 @@ def _build_expense_filters(
         clauses.append("LOWER(category) = ?")
         params.append(clean_category)
 
-    if exclude_income:
+    clean_type = (tx_type or "").strip().lower()
+    if clean_type == "income":
+        clauses.append("LOWER(TRIM(category)) = 'income'")
+        clauses.append("amount > 0")
+    elif clean_type == "expense" or exclude_income:
         clauses.append("LOWER(TRIM(category)) != 'income'")
         clauses.append("amount > 0")
 
@@ -309,9 +436,14 @@ def _build_expense_filters(
         escaped = clean_search.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
         like_pattern = f"%{escaped}%"
         clauses.append(
-            "(LOWER(COALESCE(description, '')) LIKE ? ESCAPE '\\' OR LOWER(category) LIKE ? ESCAPE '\\')"
+            "("
+            "LOWER(COALESCE(title, '')) LIKE ? ESCAPE '\\' "
+            "OR LOWER(COALESCE(description, '')) LIKE ? ESCAPE '\\' "
+            "OR LOWER(category) LIKE ? ESCAPE '\\' "
+            "OR LOWER(COALESCE(payment_method, '')) LIKE ? ESCAPE '\\'"
+            ")"
         )
-        params.extend([like_pattern, like_pattern])
+        params.extend([like_pattern, like_pattern, like_pattern, like_pattern])
 
     return " AND ".join(clauses), params
 
@@ -325,8 +457,9 @@ def get_recent_expenses_by_user(
     end_date=None,
     search=None,
     exact_date=None,
+    tx_type=None,
 ):
-    """Return recent expense rows for a user with optional category, date-range, search, exact date, and sort filters."""
+    """Return recent transaction rows for a user with optional category, type, date-range, search, exact date, and sort filters."""
     safe_limit = max(1, min(int(limit), 100))
     order_by = EXPENSE_SORT_CLAUSES.get((sort or "newest").strip().lower(), EXPENSE_SORT_CLAUSES["newest"])
     where_sql, params = _build_expense_filters(
@@ -337,13 +470,14 @@ def get_recent_expenses_by_user(
         exclude_income=False,
         search=search,
         exact_date=exact_date,
+        tx_type=tx_type,
     )
 
     conn = get_db()
     try:
         return conn.execute(
             f"""
-            SELECT id, amount, category, date, description, receipt_filename, created_at
+            SELECT id, title, amount, category, date, description, payment_method, receipt_filename, created_at, updated_at
             FROM expenses
             WHERE {where_sql}
             ORDER BY {order_by}
@@ -392,6 +526,33 @@ def get_user_expense_summary(user_id, start_date=None, end_date=None):
             "total_spent": float(totals_row["total_spent"]) if totals_row else 0.0,
             "top_category_name": top_row["category"] if top_row else None,
             "top_category_amount": float(top_row["total"]) if top_row else 0.0,
+        }
+    finally:
+        conn.close()
+
+
+def get_user_income_summary(user_id, start_date=None, end_date=None):
+    """Return income count and total income for a user within optional date bounds."""
+    where_sql, params = _build_expense_filters(
+        user_id,
+        start_date=start_date,
+        end_date=end_date,
+        tx_type="income",
+    )
+
+    conn = get_db()
+    try:
+        row = conn.execute(
+            f"""
+            SELECT COUNT(*) AS income_count, COALESCE(SUM(amount), 0.0) AS total_income
+            FROM expenses
+            WHERE {where_sql}
+            """,
+            params,
+        ).fetchone()
+        return {
+            "income_count": int(row["income_count"]) if row else 0,
+            "total_income": float(row["total_income"]) if row else 0.0,
         }
     finally:
         conn.close()
@@ -450,6 +611,37 @@ def get_user_spending_timeline(user_id, start_date=None, end_date=None, limit=60
         conn.close()
 
 
+def get_user_monthly_spending_timeline(user_id, months=6, end_date=None):
+    """Return chronological monthly expense and income aggregates for trend visualizations."""
+    safe_months = max(1, min(int(months), 24))
+    where_sql, params = _build_expense_filters(
+        user_id,
+        end_date=end_date,
+        exclude_income=False,
+    )
+
+    conn = get_db()
+    try:
+        rows = conn.execute(
+            f"""
+            SELECT
+                SUBSTR(date, 1, 7) AS month,
+                COALESCE(SUM(CASE WHEN LOWER(TRIM(category)) != 'income' AND amount > 0 THEN amount ELSE 0.0 END), 0.0) AS expense_total,
+                COALESCE(SUM(CASE WHEN LOWER(TRIM(category)) = 'income' AND amount > 0 THEN amount ELSE 0.0 END), 0.0) AS income_total,
+                COUNT(CASE WHEN LOWER(TRIM(category)) != 'income' AND amount > 0 THEN 1 END) AS expense_count
+            FROM expenses
+            WHERE {where_sql}
+            GROUP BY SUBSTR(date, 1, 7)
+            ORDER BY month DESC
+            LIMIT ?
+            """,
+            (*params, safe_months),
+        ).fetchall()
+        return list(reversed(rows))
+    finally:
+        conn.close()
+
+
 def get_user_largest_expense(user_id, start_date=None, end_date=None):
     """Return the highest single non-income expense row for a user within optional date bounds."""
     where_sql, params = _build_expense_filters(
@@ -462,7 +654,7 @@ def get_user_largest_expense(user_id, start_date=None, end_date=None):
     try:
         return conn.execute(
             f"""
-            SELECT id, amount, category, date, description
+            SELECT id, title, amount, category, date, description
             FROM expenses
             WHERE {where_sql}
             ORDER BY amount DESC, id DESC
@@ -480,7 +672,7 @@ def get_expense_by_id(expense_id, user_id):
     try:
         return conn.execute(
             """
-            SELECT id, user_id, amount, category, date, description, receipt_filename, created_at
+            SELECT id, user_id, title, amount, category, date, description, payment_method, receipt_filename, created_at, updated_at
             FROM expenses
             WHERE id = ? AND user_id = ?
             """,
@@ -490,22 +682,27 @@ def get_expense_by_id(expense_id, user_id):
         conn.close()
 
 
-def create_expense(user_id, amount, category, iso_date, description):
+def create_expense(user_id, amount, category, iso_date, description, title=None, payment_method=None):
     """Insert a new expense record for user_id and return the created row."""
+    clean_category = category.strip()
+    clean_description = (description or "").strip()
+    clean_title = (title or "").strip() or generate_default_expense_title(clean_description, clean_category)
+    clean_payment = (payment_method or "").strip() or None
+
     conn = get_db()
     try:
         cursor = conn.execute(
             """
-            INSERT INTO expenses (user_id, amount, category, date, description)
-            VALUES (?, ?, ?, ?, ?)
+            INSERT INTO expenses (user_id, title, amount, category, date, description, payment_method)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
             """,
-            (user_id, float(amount), category.strip(), iso_date, (description or "").strip()),
+            (user_id, clean_title, float(amount), clean_category, iso_date, clean_description, clean_payment),
         )
         conn.commit()
         expense_id = cursor.lastrowid
         return conn.execute(
             """
-            SELECT id, user_id, amount, category, date, description, receipt_filename, created_at
+            SELECT id, user_id, title, amount, category, date, description, payment_method, receipt_filename, created_at, updated_at
             FROM expenses
             WHERE id = ? AND user_id = ?
             """,
@@ -515,24 +712,30 @@ def create_expense(user_id, amount, category, iso_date, description):
         conn.close()
 
 
-def update_expense(expense_id, user_id, amount, category, iso_date, description):
+def update_expense(expense_id, user_id, amount, category, iso_date, description, title=None, payment_method=None):
     """Update an existing expense owned by user_id and return the updated row, or None."""
+    clean_category = category.strip()
+    clean_description = (description or "").strip()
+    clean_title = (title or "").strip() or generate_default_expense_title(clean_description, clean_category)
+    clean_payment = (payment_method or "").strip() or None
+
     conn = get_db()
     try:
         cursor = conn.execute(
             """
             UPDATE expenses
-            SET amount = ?, category = ?, date = ?, description = ?
+            SET title = ?, amount = ?, category = ?, date = ?, description = ?, payment_method = ?,
+                updated_at = datetime('now')
             WHERE id = ? AND user_id = ?
             """,
-            (float(amount), category.strip(), iso_date, (description or "").strip(), expense_id, user_id),
+            (clean_title, float(amount), clean_category, iso_date, clean_description, clean_payment, expense_id, user_id),
         )
         conn.commit()
         if cursor.rowcount == 0:
             return None
         return conn.execute(
             """
-            SELECT id, user_id, amount, category, date, description, receipt_filename, created_at
+            SELECT id, user_id, title, amount, category, date, description, payment_method, receipt_filename, created_at, updated_at
             FROM expenses
             WHERE id = ? AND user_id = ?
             """,
@@ -566,7 +769,7 @@ def update_expense_receipt(expense_id, user_id, receipt_filename):
         cursor = conn.execute(
             """
             UPDATE expenses
-            SET receipt_filename = ?
+            SET receipt_filename = ?, updated_at = datetime('now')
             WHERE id = ? AND user_id = ?
             """,
             (receipt_filename, expense_id, user_id),
@@ -576,7 +779,7 @@ def update_expense_receipt(expense_id, user_id, receipt_filename):
             return None
         return conn.execute(
             """
-            SELECT id, user_id, amount, category, date, description, receipt_filename, created_at
+            SELECT id, user_id, title, amount, category, date, description, payment_method, receipt_filename, created_at, updated_at
             FROM expenses
             WHERE id = ? AND user_id = ?
             """,
@@ -789,15 +992,17 @@ def process_due_recurring_expenses(user_id, as_of_date=None):
             steps = 0
 
             while occ_iso <= ref_iso and steps < 366:
+                rule_title = generate_default_expense_title(rule["description"], rule["category"])
                 cur = conn.execute(
                     """
                     INSERT OR IGNORE INTO expenses (
-                        user_id, amount, category, date, description, recurring_id, recurring_occurrence_date
+                        user_id, title, amount, category, date, description, recurring_id, recurring_occurrence_date
                     )
-                    VALUES (?, ?, ?, ?, ?, ?, ?)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     (
                         user_id,
+                        rule_title,
                         float(rule["amount"]),
                         rule["category"],
                         occ_iso,
@@ -810,6 +1015,7 @@ def process_due_recurring_expenses(user_id, as_of_date=None):
                     posted.append(
                         {
                             "recurring_id": int(rule["id"]),
+                            "title": rule_title,
                             "date": occ_iso,
                             "amount": float(rule["amount"]),
                             "category": rule["category"],
@@ -882,7 +1088,7 @@ def get_recurring_expense_history(rule_id, user_id, limit=25):
     try:
         return conn.execute(
             """
-            SELECT id, amount, category, date, description, receipt_filename, created_at
+            SELECT id, title, amount, category, date, description, payment_method, receipt_filename, created_at, updated_at
             FROM expenses
             WHERE user_id = ? AND recurring_id = ?
             ORDER BY date DESC, id DESC

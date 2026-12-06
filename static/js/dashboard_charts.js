@@ -44,6 +44,8 @@
 
         const trendSvg = document.getElementById("spendingTrendSvg");
         const trendMetaEl = document.getElementById("spendingTrendMeta");
+        const monthlyTrendSvg = document.getElementById("monthlyTrendSvg");
+        const monthlyTrendMetaEl = document.getElementById("monthlyTrendMeta");
         const chartBar = document.getElementById("categoryChartBar");
         const tooltipEl = document.getElementById("chartTooltip");
         const tooltipDot = document.getElementById("chartTooltipDot");
@@ -52,13 +54,14 @@
         const tooltipMeta = document.getElementById("chartTooltipMeta");
         const breakdownSection = document.getElementById("categoryBreakdownSection");
 
-        if (!chartWrap || !donutSvg || !donutSlicesGroup || !trendSvg) {
+        if (!chartWrap || !donutSvg || !donutSlicesGroup) {
             return;
         }
 
         let state = {
             categories: [],
             timeline: [],
+            monthlyTimeline: [],
             totalFormatted: "₹0.00",
             activeCategory: "all",
             activeDay: null,
@@ -265,6 +268,7 @@
         /* -------------------------------------------------------------- */
 
         function renderTrend(timeline, animate) {
+            if (!trendSvg) return;
             trendSvg.innerHTML = "";
             const points = Array.isArray(timeline) ? timeline : [];
 
@@ -464,6 +468,146 @@
             }
         }
 
+        function renderMonthlyTrend(monthlyPoints, animate) {
+            if (!monthlyTrendSvg) return;
+            monthlyTrendSvg.innerHTML = "";
+
+            const pts = Array.isArray(monthlyPoints) ? monthlyPoints : [];
+            if (monthlyTrendMetaEl) {
+                monthlyTrendMetaEl.textContent = pts.length === 1 ? "1 month" : pts.length + " months";
+            }
+
+            const width = 360;
+            const height = 160;
+            const padLeft = 42;
+            const padRight = 14;
+            const padTop = 18;
+            const padBottom = 30;
+            const plotW = width - padLeft - padRight;
+            const plotH = height - padTop - padBottom;
+            const baseY = padTop + plotH;
+
+            if (!pts.length) {
+                const emptyText = createSvgEl("text", {
+                    x: width / 2,
+                    y: height / 2,
+                    "text-anchor": "middle",
+                    class: "trend-empty-text",
+                });
+                emptyText.textContent = "Monthly spending trends will appear once expenses are logged";
+                monthlyTrendSvg.appendChild(emptyText);
+                return;
+            }
+
+            const maxVal = Math.max(
+                pts.reduce(function (acc, p) {
+                    return Math.max(acc, Number(p.expense_total || 0), Number(p.income_total || 0));
+                }, 0),
+                1
+            );
+
+            [0, 0.5, 1].forEach(function (ratio) {
+                const y = (baseY - plotH * ratio).toFixed(1);
+                monthlyTrendSvg.appendChild(
+                    createSvgEl("line", {
+                        x1: padLeft,
+                        y1: y,
+                        x2: width - padRight,
+                        y2: y,
+                        class: ratio === 0 ? "trend-baseline" : "trend-grid-line",
+                    })
+                );
+                const axisLabel = createSvgEl("text", {
+                    x: padLeft - 6,
+                    y: Number(y) + 3,
+                    "text-anchor": "end",
+                    class: "trend-axis-label",
+                });
+                axisLabel.textContent = ratio === 0 ? "₹0" : formatInrCompact(maxVal * ratio);
+                monthlyTrendSvg.appendChild(axisLabel);
+            });
+
+            const shouldAnimate = animate && !prefersReducedMotion();
+            const count = pts.length;
+            const slotW = plotW / count;
+            const barW = Math.max(12, Math.min(34, slotW * 0.52));
+            const barsToAnimate = [];
+
+            pts.forEach(function (pt, idx) {
+                const spent = Number(pt.expense_total || 0);
+                const barH = spent > 0 ? Math.max(4, (spent / maxVal) * plotH) : 2;
+                const centerX = padLeft + slotW * idx + slotW / 2;
+                const x = centerX - barW / 2;
+                const y = baseY - barH;
+
+                const group = createSvgEl("g", {
+                    class: "trend-col",
+                    tabindex: "0",
+                    role: "img",
+                    "aria-label": (pt.full_label || pt.label || pt.month) + ": " + (pt.formatted_expense_total || "₹0.00"),
+                });
+
+                const bar = createSvgEl("rect", {
+                    x: x.toFixed(1),
+                    y: y.toFixed(1),
+                    width: barW.toFixed(1),
+                    height: barH.toFixed(1),
+                    rx: Math.min(6, barW / 2).toFixed(1),
+                    class: "trend-bar",
+                });
+
+                if (shouldAnimate) {
+                    bar.style.transformOrigin = "center " + baseY + "px";
+                    bar.style.transform = "scaleY(0.05)";
+                }
+
+                const lbl = createSvgEl("text", {
+                    x: centerX.toFixed(1),
+                    y: height - 9,
+                    "text-anchor": "middle",
+                    class: "trend-date-label",
+                });
+                lbl.textContent = pt.label || pt.month;
+
+                const showTip = function () {
+                    group.classList.add("is-active");
+                    const incMeta = Number(pt.income_total || 0) > 0 ? (" · Income " + pt.formatted_income_total) : "";
+                    showTooltipForTarget(bar, {
+                        dotClass: "category-dot-default",
+                        title: pt.full_label || pt.month,
+                        value: pt.formatted_expense_total || "₹0.00",
+                        meta: Number(pt.expense_count || 0) + " expenses" + incMeta,
+                    });
+                };
+                const hideTip = function () {
+                    group.classList.remove("is-active");
+                    hideTooltip();
+                };
+
+                group.addEventListener("mouseenter", showTip);
+                group.addEventListener("focus", showTip);
+                group.addEventListener("mouseleave", hideTip);
+                group.addEventListener("blur", hideTip);
+
+                group.appendChild(bar);
+                group.appendChild(lbl);
+                monthlyTrendSvg.appendChild(group);
+                barsToAnimate.push({ bar: bar, idx: idx });
+            });
+
+            if (shouldAnimate) {
+                window.requestAnimationFrame(function () {
+                    window.requestAnimationFrame(function () {
+                        barsToAnimate.forEach(function (item) {
+                            window.setTimeout(function () {
+                                item.bar.style.transform = "scaleY(1)";
+                            }, Math.min(240, item.idx * 45));
+                        });
+                    });
+                });
+            }
+        }
+
         /* -------------------------------------------------------------- */
         /* Bind Stacked Segment Bar & Category Row Hover Tooltips         */
         /* -------------------------------------------------------------- */
@@ -516,15 +660,19 @@
         /* Public API                                                     */
         /* -------------------------------------------------------------- */
 
-        function update(categories, timeline, totalFormatted, animate) {
+        function update(categories, timeline, totalFormatted, animate, monthlyTimeline) {
             state.categories = Array.isArray(categories) ? categories : [];
             state.timeline = Array.isArray(timeline) ? timeline : [];
+            if (Array.isArray(monthlyTimeline)) {
+                state.monthlyTimeline = monthlyTimeline;
+            }
             state.totalFormatted = totalFormatted || "₹0.00";
             hideTooltip();
 
             const shouldAnimate = animate !== false;
             renderDonut(state.categories, shouldAnimate);
             renderTrend(state.timeline, shouldAnimate);
+            renderMonthlyTrend(state.monthlyTimeline, shouldAnimate);
             bindStackedBarTooltips();
             bindCategoryRowTooltips();
         }
@@ -535,6 +683,7 @@
         }
 
         function setActiveDay(isoDate) {
+            if (!trendSvg) return;
             state.activeDay = isoDate || null;
             trendSvg.querySelectorAll(".trend-col[data-iso-date]").forEach(function (group) {
                 const isSelected = Boolean(state.activeDay && group.getAttribute("data-iso-date") === state.activeDay);
@@ -543,19 +692,20 @@
             });
         }
 
-        /* Hydrate initial data embedded in profile.html */
+        /* Hydrate initial data embedded in dashboard/analytics templates */
         const initialScript = document.getElementById("dashboardAnalyticsInitialData");
-        let initialPayload = { categories: [], timeline: [], total_spent: "₹0.00" };
+        let initialPayload = { categories: [], timeline: [], monthly_timeline: [], total_spent: "₹0.00" };
         if (initialScript) {
             try {
                 initialPayload = JSON.parse(initialScript.textContent || "{}");
             } catch (_err) {
-                initialPayload = { categories: [], timeline: [], total_spent: "₹0.00" };
+                initialPayload = { categories: [], timeline: [], monthly_timeline: [], total_spent: "₹0.00" };
             }
         }
 
         state.categories = Array.isArray(initialPayload.categories) ? initialPayload.categories : [];
         state.timeline = Array.isArray(initialPayload.timeline) ? initialPayload.timeline : [];
+        state.monthlyTimeline = Array.isArray(initialPayload.monthly_timeline) ? initialPayload.monthly_timeline : [];
         state.totalFormatted = initialPayload.formatted_total_spent || "₹0.00";
 
         if (breakdownSection && "IntersectionObserver" in window && !prefersReducedMotion()) {
@@ -567,6 +717,7 @@
                         state.hasRevealed = true;
                         renderDonut(state.categories, true);
                         renderTrend(state.timeline, true);
+                        renderMonthlyTrend(state.monthlyTimeline, true);
                         bindStackedBarTooltips();
                         bindCategoryRowTooltips();
                         obs.unobserve(entry.target);
@@ -579,6 +730,7 @@
             state.hasRevealed = true;
             renderDonut(state.categories, false);
             renderTrend(state.timeline, false);
+            renderMonthlyTrend(state.monthlyTimeline, false);
             bindStackedBarTooltips();
             bindCategoryRowTooltips();
         }

@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import category_icon %}
+
+{% block title %}Transactions · Spendly{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/profile.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+{% endblock %}
+
+{% block content %}
+<section class="profile-section financial-page"
+         id="transactionsPage"
+         data-financial-app="transactions"
+         data-active-period="{{ selected_period }}"
+         data-default-limit="50">
+    <div class="profile-container">
+        <header class="dash-page-header" data-reveal>
+            <div>
+                <h1 class="dash-page-title">Transactions</h1>
+                <p class="dash-page-subtitle">Browse, search, edit, and filter all your recorded expenses and income.</p>
+            </div>
+            <div class="dash-quick-actions">
+                <button type="button" class="btn-primary dash-action-btn dash-action-btn--expense" id="openAddExpenseBtn">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+                    <span>Add Expense</span>
+                </button>
+                <button type="button" class="dash-action-btn dash-action-btn--income" id="openAddIncomeBtn">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>
+                    <span>Add Income</span>
+                </button>
+            </div>
+        </header>
+
+        <div class="profile-status-toast glass-elevated" id="profileStatusToast" role="status" aria-live="polite" hidden></div>
+
+        {% include "partials/period_toolbar.html" %}
+
+        {% set tx_is_full_view = true %}
+        {% include "partials/transactions_section.html" %}
+    </div>
+</section>
+{% endblock %}
+
+{% block modals %}
+{% include "partials/financial_modals.html" %}
+{% endblock %}
+
+{% block scripts %}
+{% include "partials/financial_scripts.html" %}
+{% endblock %}

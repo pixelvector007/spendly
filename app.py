@@ -19,6 +19,8 @@ from database.db import (
     delete_budget as db_delete_budget,
     delete_expense as db_delete_expense,
     delete_recurring_expense as db_delete_recurring_expense,
+    delete_user_by_id,
+    generate_default_expense_title,
     get_budget_by_id as db_get_budget_by_id,
     get_budgets_by_user_month,
     get_db,
@@ -27,11 +29,15 @@ from database.db import (
     get_recurring_expense_by_id as db_get_recurring_expense_by_id,
     get_recurring_expense_history,
     get_recurring_expenses_by_user,
+    get_user_auth_by_id,
     get_user_by_email,
     get_user_by_id,
     get_user_category_breakdown,
     get_user_expense_summary,
+    get_user_income_summary,
     get_user_largest_expense,
+    get_user_monthly_spending_timeline,
+    get_user_receipt_filenames,
     get_user_spending_timeline,
     init_db,
     process_due_recurring_expenses,
@@ -40,6 +46,7 @@ from database.db import (
     update_expense as db_update_expense,
     update_expense_receipt as db_update_expense_receipt,
     update_recurring_expense as db_update_recurring_expense,
+    update_user_password,
     update_user_profile,
     update_user_profile_picture,
     update_user_theme_preference,
@@ -273,23 +280,142 @@ def _format_display_date(iso_date):
 
 def _format_inr(amount):
     """Format a numeric amount in INR currency."""
-    return f"₹{amount:,.2f}"
+    val = float(amount)
+    if val < 0:
+        return f"-₹{abs(val):,.2f}"
+    return f"₹{val:,.2f}"
 
+
+PREDEFINED_EXPENSE_CATEGORIES = [
+    ("food", "Food & Dining"),
+    ("transport", "Transportation"),
+    ("shopping", "Shopping"),
+    ("entertainment", "Entertainment"),
+    ("education", "Education"),
+    ("health", "Healthcare"),
+    ("bills", "Bills & Utilities"),
+    ("groceries", "Groceries"),
+    ("travel", "Travel"),
+    ("personal-care", "Personal Care"),
+    ("other", "Other"),
+]
+
+PAYMENT_METHODS = [
+    "UPI",
+    "Credit Card",
+    "Debit Card",
+    "Cash",
+    "Net Banking",
+    "Wallet",
+]
+
+PAYMENT_METHOD_MAP = {
+    "upi": "UPI",
+    "card": "Card",
+    "credit card": "Credit Card",
+    "debit card": "Debit Card",
+    "cash": "Cash",
+    "net banking": "Net Banking",
+    "netbanking": "Net Banking",
+    "bank transfer": "Net Banking",
+    "wallet": "Wallet",
+    "other": "Other",
+}
 
 CATEGORY_KEY_MAP = {
     "food": "food",
     "food & dining": "food",
+    "food and dining": "food",
+    "dining": "food",
     "transport": "transport",
     "transportation": "transport",
     "bills": "bills",
     "bills & utilities": "bills",
+    "bills and utilities": "bills",
+    "utilities": "bills",
     "health": "health",
+    "healthcare": "health",
     "entertainment": "entertainment",
     "shopping": "shopping",
     "education": "education",
+    "groceries": "groceries",
+    "grocery": "groceries",
     "travel": "travel",
+    "personal care": "personal-care",
+    "personal-care": "personal-care",
+    "personal": "personal-care",
+    "income": "income",
     "other": "other",
 }
+
+CATEGORY_SUGGESTION_KEYWORDS = {
+    "Food & Dining": [
+        (r"\b(?:dinner|lunch|breakfast|brunch|supper|cafe|coffee|latte|espresso|chai|tea|restaurant|dining|bistro|pizza|burger|biryani|sushi|pasta|zomato|swiggy|starbucks|mcdonald|kfc|dominos|bakery|dessert|ice\s*cream|snacks?|tiffin|canteen|mess|bar|pub)\b", 3),
+        (r"\b(?:food|meal|eat|drinks?|beverage)\b", 2),
+    ],
+    "Transportation": [
+        (r"\b(?:uber|ola|rapido|lyft|cab|taxi|auto|rickshaw|metro|subway|commute|petrol|diesel|fuel|parking|toll|fastag|bus|local\s*train|scooter|bike)\b", 4),
+        (r"\b(?:ride|transit|transport|station)\b", 2),
+    ],
+    "Groceries": [
+        (r"\b(?:grocer(?:y|ies)|supermarket|bigbasket|blinkit|zepto|instamart|dmart|vegetables?|fruits?|milk|dairy|bread|eggs?|rice|atta|pantry|kirana|market|produce)\b", 4),
+        (r"\b(?:fresh|household\s+staples)\b", 2),
+    ],
+    "Shopping": [
+        (r"\b(?:nike|adidas|puma|zara|h&m|uniqlo|amazon|flipkart|myntra|ajio|shoes?|sneakers?|clothes?|clothing|apparel|shirt|jeans|jacket|dress|watch|bag|backpack|electronics|headphones|laptop|phone|furniture|decor|mall)\b", 3),
+        (r"\b(?:shop(?:ping)?|purchase|store|order|gift)\b", 2),
+    ],
+    "Entertainment": [
+        (r"\b(?:netflix|spotify|prime\s*video|hotstar|disney|youtube|apple\s*music|cinema|movie|movies|theatre|imax|pvr|inox|concert|game|gaming|playstation|steam|bookmyshow|comedy|show|park)\b", 4),
+        (r"\b(?:entertainment|party|weekend|streaming|club)\b", 2),
+    ],
+    "Education": [
+        (r"\b(?:tuition|udemy|coursera|edx|textbooks?|stationery|notebook|exam|coaching|library|workshop|seminar|degree|scholarship|school|university)\b", 3),
+        (r"\b(?:course|class|study|learn(?:ing)?|college|books?)\b", 1),
+    ],
+    "Healthcare": [
+        (r"\b(?:pharmacy|medicine|medical|doctor|hospital|clinic|dental|dentist|checkup|lab\s*test|blood\s*test|vitamins?|health\s*care|healthcare|therapy|physio|prescription|1mg|pharmeasy|apollo|optician|glasses)\b", 4),
+        (r"\b(?:health|tablet|painkiller|vaccine)\b", 2),
+    ],
+    "Bills & Utilities": [
+        (r"\b(?:electricity|power\s*bill|water\s*bill|broadband|wifi|wi-fi|internet|fiber|jio|airtel|vodafone|mobile\s*recharge|recharge|postpaid|prepaid|gas\s*bill|lpg|cylinder|rent|maintenance|insurance|emi|tax|utility|utilities)\b", 3),
+        (r"\b(?:bill|monthly|subscription|plan|plan\s*renewal)\b", 1),
+    ],
+    "Travel": [
+        (r"\b(?:flight|airline|indigo|air\s*india|vistara|hotel|resort|airbnb|hostel|booking|luggage|visa|passport|vacation|holiday|trip|tour|makemytrip|goibibo|irctc|railway|intercity)\b", 4),
+        (r"\b(?:travel|airport|getaway|stay)\b", 2),
+    ],
+    "Personal Care": [
+        (r"\b(?:haircut|salon|barber|spa|massage|skincare|facial|manicure|pedicure|grooming|shampoo|cosmetics|makeup|perfume|nykaa|gym|fitness|yoga|pilates|wellness)\b", 4),
+        (r"\b(?:personal\s*care|self\s*care|hygiene)\b", 2),
+    ],
+}
+
+COMPILED_SUGGESTION_RULES = {
+    category: [(re.compile(pattern, re.IGNORECASE), weight) for pattern, weight in rules]
+    for category, rules in CATEGORY_SUGGESTION_KEYWORDS.items()
+}
+
+
+def suggest_expense_category(title="", description=""):
+    """Suggest the most likely predefined expense category based on title and description text."""
+    combined = f"{title or ''} {description or ''}".strip()
+    if not combined:
+        return None
+
+    best_category = None
+    best_score = 0
+    for category, rules in COMPILED_SUGGESTION_RULES.items():
+        score = 0
+        for regex, weight in rules:
+            matches = regex.findall(combined)
+            if matches:
+                score += weight * len(matches)
+        if score > best_score:
+            best_score = score
+            best_category = category
+
+    return best_category if best_score > 0 else None
 
 PERIOD_LABELS = {
     "all": "All time",
@@ -379,7 +505,9 @@ def _build_budget_overview(user_id, month_key=None):
         else:
             cat_key = _normalize_category_key(cat_raw)
             display_label = cat_raw
-            if cat_raw.lower() in spend_by_lower:
+            if cat_key != "other" and cat_raw.lower() in CATEGORY_KEY_MAP:
+                spent_val = spend_by_key.get(cat_key, 0.0)
+            elif cat_raw.lower() in spend_by_lower:
                 spent_val = spend_by_lower[cat_raw.lower()]
             else:
                 spent_val = spend_by_key.get(cat_key, 0.0)
@@ -565,15 +693,21 @@ def _build_monthly_recap_and_calendar(user_id, month_key=None):
     largest_expense = None
     if largest_row is not None:
         l_amt = float(largest_row["amount"])
+        l_keys = largest_row.keys()
+        l_desc = (largest_row["description"] or "").strip()
+        l_title = (
+            (largest_row["title"] or "").strip() if "title" in l_keys else ""
+        ) or generate_default_expense_title(l_desc, largest_row["category"])
         largest_expense = {
             "id": int(largest_row["id"]),
+            "title": l_title,
             "amount": round(l_amt, 2),
             "formatted_amount": _format_inr(l_amt),
             "category": largest_row["category"],
             "category_key": _normalize_category_key(largest_row["category"]),
             "date": largest_row["date"],
             "formatted_date": _format_display_date(largest_row["date"]),
-            "description": (largest_row["description"] or "").strip() or largest_row["category"],
+            "description": l_title,
         }
 
     # Build Monday-first 7-column calendar cells for the target month
@@ -700,19 +834,30 @@ def _resolve_period_range(period, start_date_raw=None, end_date_raw=None, today=
 def _format_transaction_row(row):
     """Serialize a database expense row for profile rendering and JSON APIs."""
     amount = float(row["amount"])
-    receipt_filename = row["receipt_filename"] if "receipt_filename" in row.keys() else None
+    keys = row.keys()
+    raw_desc = (row["description"] or "").strip() if "description" in keys else ""
+    raw_title = (row["title"] or "").strip() if "title" in keys else ""
+    effective_title = raw_title or generate_default_expense_title(raw_desc, row["category"])
+    payment_method = (row["payment_method"] or "").strip() if "payment_method" in keys else ""
+    receipt_filename = row["receipt_filename"] if "receipt_filename" in keys else None
     receipt_url = _receipt_url_for(row["id"], receipt_filename)
+    updated_at = row["updated_at"] if "updated_at" in keys else None
+    is_income = (row["category"] or "").strip().lower() == "income"
     return {
         "id": row["id"],
+        "title": effective_title,
         "date": _format_display_date(row["date"]),
         "iso_date": row["date"],
-        "description": row["description"] or "",
+        "description": raw_desc,
         "category": row["category"],
         "category_key": _normalize_category_key(row["category"]),
+        "transaction_type": "income" if is_income else "expense",
         "amount": amount,
         "formatted_amount": _format_inr(amount),
+        "payment_method": payment_method,
         "has_receipt": bool(receipt_url),
         "receipt_url": receipt_url,
+        "updated_at": updated_at,
     }
 
 
@@ -745,6 +890,8 @@ SPENDING_CARD_PALETTE = {
     "health": ((239, 68, 68), (251, 124, 118)),
     "education": ((91, 82, 238), (138, 132, 248)),
     "bills": ((139, 92, 246), (180, 142, 252)),
+    "groceries": ((22, 163, 74), (74, 222, 128)),
+    "personal-care": ((14, 165, 233), (103, 232, 249)),
     "other": ((122, 130, 146), (168, 176, 190)),
     "default": ((203, 213, 225), (226, 232, 240)),
 }
@@ -954,6 +1101,34 @@ def _format_spending_timeline(rows):
     return points
 
 
+def _format_monthly_spending_timeline(rows):
+    """Build chronological monthly spending & income aggregates for dashboard trend charts."""
+    points = []
+    for row in rows:
+        month_key = str(row["month"] or "")
+        expense_total = float(row["expense_total"])
+        income_total = float(row["income_total"])
+        try:
+            label = datetime.strptime(f"{month_key}-01", "%Y-%m-%d").strftime("%b %Y")
+            short_label = datetime.strptime(f"{month_key}-01", "%Y-%m-%d").strftime("%b")
+        except (TypeError, ValueError):
+            label = month_key
+            short_label = month_key
+        points.append(
+            {
+                "month": month_key,
+                "label": short_label,
+                "full_label": label,
+                "expense_total": round(expense_total, 2),
+                "formatted_expense_total": _format_inr(expense_total),
+                "income_total": round(income_total, 2),
+                "formatted_income_total": _format_inr(income_total),
+                "expense_count": int(row["expense_count"]),
+            }
+        )
+    return points
+
+
 ALLOWED_RECURRING_FREQUENCIES = {"daily", "weekly", "monthly", "yearly"}
 
 
@@ -1090,7 +1265,10 @@ def _build_spending_insights(
     # 2. Largest single expense in the selected period
     if largest_row is not None:
         largest_amount = float(largest_row["amount"])
-        largest_desc = (largest_row["description"] or "").strip() or largest_row["category"]
+        l_keys = largest_row.keys()
+        largest_desc = (
+            (largest_row["title"] or "").strip() if "title" in l_keys else ""
+        ) or (largest_row["description"] or "").strip() or largest_row["category"]
         insights.append(
             {
                 "id": "largest_expense",
@@ -1281,13 +1459,16 @@ def _build_profile_data(
     search=None,
     exact_date=None,
     month_key=None,
+    tx_type=None,
 ):
-    """Build summary metrics, dominant theme, spending card data, category breakdown, timeline, insights, budgets, recurring, and recent rows from SQLite."""
+    """Build summary metrics, income/balance totals, dominant theme, spending card data, category breakdown, timeline, insights, budgets, recurring, and recent rows from SQLite."""
     recurring_overview = _build_recurring_overview(user_id, auto_process=True)
     budgets = _build_budget_overview(user_id, month_key=month_key)
     summary = get_user_expense_summary(user_id, start_date=start_date, end_date=end_date)
+    income_summary = get_user_income_summary(user_id, start_date=start_date, end_date=end_date)
     category_rows = get_user_category_breakdown(user_id, start_date=start_date, end_date=end_date)
     timeline_rows = get_user_spending_timeline(user_id, start_date=start_date, end_date=end_date)
+    monthly_rows = get_user_monthly_spending_timeline(user_id, months=6, end_date=end_date)
     largest_row = get_user_largest_expense(user_id, start_date=start_date, end_date=end_date)
     recent_rows = get_recent_expenses_by_user(
         user_id,
@@ -1298,11 +1479,13 @@ def _build_profile_data(
         end_date=end_date,
         search=search,
         exact_date=exact_date,
+        tx_type=tx_type,
     )
 
     categories, total_category_spent = _format_category_breakdown(category_rows)
     recent_expenses = [_format_transaction_row(row) for row in recent_rows]
     timeline = _format_spending_timeline(timeline_rows)
+    monthly_timeline = _format_monthly_spending_timeline(monthly_rows)
     insights = _build_spending_insights(
         user_id,
         period=period,
@@ -1333,10 +1516,20 @@ def _build_profile_data(
         period_label=period_label,
     )
 
+    total_spent = float(summary["total_spent"])
+    total_income = float(income_summary["total_income"])
+    net_balance = total_income - total_spent
+
     return {
         "expense_count": summary["expense_count"],
-        "total_spent": float(summary["total_spent"]),
-        "formatted_total_spent": _format_inr(float(summary["total_spent"])),
+        "total_spent": total_spent,
+        "formatted_total_spent": _format_inr(total_spent),
+        "income_count": income_summary["income_count"],
+        "total_income": total_income,
+        "formatted_total_income": _format_inr(total_income),
+        "balance": net_balance,
+        "formatted_balance": _format_inr(net_balance),
+        "is_balance_positive": net_balance >= 0,
         "top_category_name": dominant_name or "No expenses yet",
         "top_category_amount": float(summary["top_category_amount"]),
         "formatted_top_category_amount": _format_inr(float(summary["top_category_amount"])),
@@ -1345,6 +1538,7 @@ def _build_profile_data(
         "dominant_category_share": dominant_share,
         "categories": categories,
         "timeline": timeline,
+        "monthly_timeline": monthly_timeline,
         "insights": insights,
         "budgets": budgets,
         "recurring": recurring_overview,
@@ -1362,6 +1556,8 @@ def inject_dominant_theme():
             "dominant_category_key": "default",
             "current_user_avatar_url": None,
             "current_user_initials": "U",
+            "current_user_name": "",
+            "current_user_email": "",
             "user_theme_preference": "system",
         }
     summary = get_user_expense_summary(user_id)
@@ -1373,6 +1569,8 @@ def inject_dominant_theme():
         "dominant_category_key": _normalize_category_key(summary["top_category_name"]),
         "current_user_avatar_url": avatar_url,
         "current_user_initials": initials,
+        "current_user_name": user["name"] if user else session.get("user_name", ""),
+        "current_user_email": user["email"] if user else "",
         "user_theme_preference": theme_pref,
     }
 
@@ -1383,13 +1581,20 @@ def inject_dominant_theme():
 
 @app.route("/")
 def landing():
+    if "user_id" in session:
+        return redirect(url_for("dashboard"))
+    return render_template("landing.html")
+
+
+@app.route("/welcome")
+def welcome():
     return render_template("landing.html")
 
 
 @app.route("/register", methods=["GET", "POST"])
 def register():
     if "user_id" in session:
-        return redirect(url_for("profile"))
+        return redirect(url_for("dashboard"))
 
     if request.method == "POST":
         name = request.form.get("name", "").strip()
@@ -1430,10 +1635,10 @@ def login():
         session.clear()
         session["user_id"] = user["id"]
         session["user_name"] = user["name"]
-        return redirect(url_for("profile"))
+        return redirect(url_for("dashboard"))
 
     if "user_id" in session:
-        return redirect(url_for("profile"))
+        return redirect(url_for("dashboard"))
 
     return render_template("login.html")
 
@@ -1453,27 +1658,29 @@ def _get_authenticated_user():
     return user
 
 
-@app.route("/profile")
-@login_required
-def profile():
-    user = _get_authenticated_user()
-    if user is None:
-        return redirect(url_for("login"))
-
+def _render_financial_page(template_name, user, *, default_limit=5, active_page="dashboard"):
+    """Build real SQLite financial state for the authenticated user and render a workspace page."""
     period, start_date, end_date, period_label = _resolve_period_range(
         request.args.get("period", "all"),
         request.args.get("start_date"),
         request.args.get("end_date"),
     )
+    tx_type = (request.args.get("type", "all") or "all").strip().lower()
+    if tx_type not in {"all", "expense", "income"}:
+        tx_type = "all"
+
     profile_data = _build_profile_data(
         user["id"],
         start_date=start_date,
         end_date=end_date,
+        limit=default_limit,
         period=period,
         period_label=period_label,
+        tx_type=None if tx_type == "all" else tx_type,
     )
     return render_template(
-        "profile.html",
+        template_name,
+        active_page=active_page,
         user=user,
         initials=_get_user_initials(user["name"]),
         avatar_url=_avatar_url_for(user["profile_picture"]),
@@ -1481,6 +1688,12 @@ def profile():
         account_created_date=_format_account_created_date(user["created_at"]),
         expense_count=profile_data["expense_count"],
         formatted_total_spent=profile_data["formatted_total_spent"],
+        income_count=profile_data["income_count"],
+        total_income=profile_data["total_income"],
+        formatted_total_income=profile_data["formatted_total_income"],
+        net_balance=profile_data["balance"],
+        formatted_net_balance=profile_data["formatted_balance"],
+        is_balance_positive=profile_data["is_balance_positive"],
         top_category_name=profile_data["top_category_name"],
         top_category_amount=profile_data["formatted_top_category_amount"],
         dominant_category_name=profile_data["dominant_category_name"],
@@ -1490,16 +1703,74 @@ def profile():
         selected_period_label=period_label,
         selected_start_date=start_date or "",
         selected_end_date=end_date or "",
+        selected_tx_type=tx_type,
         categories=profile_data["categories"],
         spending_timeline=profile_data["timeline"],
+        monthly_timeline=profile_data["monthly_timeline"],
         spending_insights=profile_data["insights"],
         budgets_overview=profile_data["budgets"],
         recurring_overview=profile_data["recurring"],
         recap_calendar=_build_monthly_recap_and_calendar(user["id"], date.today().strftime("%Y-%m")),
         recent_expenses=profile_data["recent_expenses"],
         spending_card=profile_data["spending_card"],
+        expense_categories=PREDEFINED_EXPENSE_CATEGORIES,
+        payment_methods=PAYMENT_METHODS,
         default_expense_date=date.today().isoformat(),
         current_month_key=date.today().strftime("%Y-%m"),
+    )
+
+
+@app.route("/dashboard")
+@login_required
+def dashboard():
+    user = _get_authenticated_user()
+    if user is None:
+        return redirect(url_for("login"))
+    return _render_financial_page("dashboard.html", user, default_limit=6, active_page="dashboard")
+
+
+@app.route("/transactions")
+@login_required
+def transactions():
+    user = _get_authenticated_user()
+    if user is None:
+        return redirect(url_for("login"))
+    return _render_financial_page("transactions.html", user, default_limit=50, active_page="transactions")
+
+
+@app.route("/budgets")
+@login_required
+def budgets():
+    user = _get_authenticated_user()
+    if user is None:
+        return redirect(url_for("login"))
+    return _render_financial_page("budgets.html", user, default_limit=5, active_page="budgets")
+
+
+@app.route("/analytics")
+@login_required
+def analytics():
+    user = _get_authenticated_user()
+    if user is None:
+        return redirect(url_for("login"))
+    return _render_financial_page("analytics.html", user, default_limit=5, active_page="analytics")
+
+
+@app.route("/profile")
+@login_required
+def profile():
+    user = _get_authenticated_user()
+    if user is None:
+        return redirect(url_for("login"))
+
+    return render_template(
+        "profile.html",
+        active_page="profile",
+        user=user,
+        initials=_get_user_initials(user["name"]),
+        avatar_url=_avatar_url_for(user["profile_picture"]),
+        member_since=_format_member_since(user["created_at"]),
+        account_created_date=_format_account_created_date(user["created_at"]),
     )
 
 
@@ -1599,6 +1870,76 @@ def update_theme_preference_route():
     )
 
 
+@app.route("/api/profile/password", methods=["POST", "PUT", "PATCH"])
+@login_required
+def update_profile_password():
+    """Update the authenticated user's password after verifying the current password."""
+    user = _get_authenticated_user()
+    if user is None:
+        return redirect(url_for("login"))
+
+    user_auth = get_user_auth_by_id(user["id"])
+    if user_auth is None:
+        session.clear()
+        return redirect(url_for("login"))
+
+    payload = request.get_json(silent=True) if request.is_json else request.form
+    payload = payload or {}
+    current_password = str(payload.get("current_password") or "")
+    new_password = str(payload.get("new_password") or "")
+    confirm_password = payload.get("confirm_password")
+
+    if not current_password:
+        return jsonify({"error": "Please enter your current password."}), 400
+    if not check_password_hash(user_auth["password_hash"], current_password):
+        return jsonify({"error": "Current password is incorrect."}), 400
+    if len(new_password) < MIN_PASSWORD_LENGTH or not new_password.strip():
+        return jsonify({"error": f"New password must be at least {MIN_PASSWORD_LENGTH} characters long."}), 400
+    if confirm_password is not None and new_password != str(confirm_password):
+        return jsonify({"error": "New passwords do not match."}), 400
+    if new_password == current_password:
+        return jsonify({"error": "Choose a new password different from your current password."}), 400
+
+    update_user_password(user["id"], generate_password_hash(new_password))
+    return jsonify({"message": "Password updated successfully."})
+
+
+@app.route("/api/profile/delete", methods=["POST"])
+@app.route("/api/profile/account", methods=["DELETE", "POST"])
+@login_required
+def delete_profile_account():
+    """Permanently delete the authenticated user's account after password confirmation."""
+    user = _get_authenticated_user()
+    if user is None:
+        return redirect(url_for("login"))
+
+    user_auth = get_user_auth_by_id(user["id"])
+    if user_auth is None:
+        session.clear()
+        return redirect(url_for("login"))
+
+    payload = request.get_json(silent=True) if request.is_json else request.form
+    payload = payload or {}
+    password = str(payload.get("password") or "")
+    if not password:
+        return jsonify({"error": "Please enter your password to confirm account deletion."}), 400
+    if not check_password_hash(user_auth["password_hash"], password):
+        return jsonify({"error": "Incorrect password. Account was not deleted."}), 400
+
+    avatar_filename = user_auth["profile_picture"]
+    receipt_filenames = get_user_receipt_filenames(user["id"])
+    deleted = delete_user_by_id(user["id"])
+    if not deleted:
+        return jsonify({"error": "Account could not be deleted."}), 500
+
+    _safe_remove_avatar_file(avatar_filename)
+    for receipt_name in receipt_filenames:
+        _safe_remove_receipt_file(receipt_name)
+
+    session.clear()
+    return jsonify({"message": "Account deleted successfully.", "redirect": url_for("login")})
+
+
 @app.route("/api/profile/avatar", methods=["POST", "DELETE"])
 @login_required
 def manage_profile_avatar():
@@ -1681,6 +2022,9 @@ def profile_transactions():
     category = request.args.get("category", default="", type=str).strip() or None
     sort = request.args.get("sort", default="newest", type=str).strip().lower()
     search = request.args.get("q", default="", type=str).strip() or None
+    tx_type = (request.args.get("type", default="all", type=str) or "all").strip().lower()
+    if tx_type not in {"all", "expense", "income"}:
+        tx_type = "all"
     exact_date_obj = _parse_iso_date(request.args.get("date"))
     exact_date = exact_date_obj.isoformat() if exact_date_obj else None
     _, start_date, end_date, _ = _resolve_period_range(
@@ -1698,6 +2042,7 @@ def profile_transactions():
         end_date=end_date,
         search=search,
         exact_date=exact_date,
+        tx_type=None if tx_type == "all" else tx_type,
     )
     transactions = []
     for row in rows:
@@ -1705,13 +2050,16 @@ def profile_transactions():
         transactions.append(
             {
                 "id": serialized["id"],
+                "title": serialized["title"],
                 "date": serialized["iso_date"],
                 "formatted_date": serialized["date"],
                 "description": serialized["description"],
                 "category": serialized["category"],
                 "category_key": serialized["category_key"],
+                "transaction_type": serialized["transaction_type"],
                 "amount": serialized["amount"],
                 "formatted_amount": serialized["formatted_amount"],
+                "payment_method": serialized["payment_method"],
                 "has_receipt": serialized["has_receipt"],
                 "receipt_url": serialized["receipt_url"],
             }
@@ -1739,7 +2087,10 @@ def profile_summary():
         request.args.get("end_date"),
     )
     summary = get_user_expense_summary(user["id"], start_date=start_date, end_date=end_date)
+    income_summary = get_user_income_summary(user["id"], start_date=start_date, end_date=end_date)
     total_spent = float(summary["total_spent"])
+    total_income = float(income_summary["total_income"])
+    balance = total_income - total_spent
     top_amount = float(summary["top_category_amount"])
 
     return jsonify(
@@ -1747,6 +2098,12 @@ def profile_summary():
             "expense_count": summary["expense_count"],
             "total_spent": total_spent,
             "formatted_total_spent": _format_inr(total_spent),
+            "income_count": income_summary["income_count"],
+            "total_income": total_income,
+            "formatted_total_income": _format_inr(total_income),
+            "balance": balance,
+            "formatted_balance": _format_inr(balance),
+            "is_balance_positive": balance >= 0,
             "top_category_name": summary["top_category_name"] or "No expenses yet",
             "top_category_amount": top_amount,
             "formatted_top_category_amount": _format_inr(top_amount),
@@ -1806,6 +2163,9 @@ def profile_overview():
     limit = max(1, min(limit if limit is not None else 5, 100))
     sort = request.args.get("sort", default="newest", type=str).strip().lower()
     search = request.args.get("q", default="", type=str).strip() or None
+    tx_type = (request.args.get("type", default="all", type=str) or "all").strip().lower()
+    if tx_type not in {"all", "expense", "income"}:
+        tx_type = "all"
     exact_date_obj = _parse_iso_date(request.args.get("date"))
     exact_date = exact_date_obj.isoformat() if exact_date_obj else None
     month_key = request.args.get("month", default="", type=str).strip() or None
@@ -1821,7 +2181,10 @@ def profile_overview():
         search=search,
         exact_date=exact_date,
         month_key=month_key,
+        tx_type=None if tx_type == "all" else tx_type,
     )
+
+    overall_budget = (data["budgets"] or {}).get("overall") or {}
 
     return jsonify(
         {
@@ -1837,12 +2200,22 @@ def profile_overview():
                 "expense_count": data["expense_count"],
                 "total_spent": data["total_spent"],
                 "formatted_total_spent": data["formatted_total_spent"],
+                "income_count": data["income_count"],
+                "total_income": data["total_income"],
+                "formatted_total_income": data["formatted_total_income"],
+                "balance": data["balance"],
+                "formatted_balance": data["formatted_balance"],
+                "is_balance_positive": data["is_balance_positive"],
+                "remaining_budget": float(overall_budget.get("remaining") or 0.0),
+                "formatted_remaining_budget": overall_budget.get("formatted_remaining") or "₹0.00",
+                "budget_status": overall_budget.get("status") or "unset",
                 "top_category_name": data["top_category_name"],
                 "top_category_amount": data["top_category_amount"],
                 "formatted_top_category_amount": data["formatted_top_category_amount"],
             },
             "categories": data["categories"],
             "timeline": data["timeline"],
+            "monthly_timeline": data["monthly_timeline"],
             "insights": data["insights"],
             "budgets": data["budgets"],
             "recurring": data["recurring"],
@@ -2178,14 +2551,19 @@ def api_recurring_history(rule_id):
 # Interactive Expense CRUD JSON API Routes                            #
 # ------------------------------------------------------------------ #
 
+MAX_EXPENSE_TITLE_LENGTH = 100
 MAX_EXPENSE_AMOUNT = 100_000_000.0
 MAX_EXPENSE_CATEGORY_LENGTH = 40
 MAX_EXPENSE_DESCRIPTION_LENGTH = 160
+MAX_PAYMENT_METHOD_LENGTH = 40
 
 
-def _validate_expense_payload(payload):
+def _validate_expense_payload(payload, *, existing=None, partial=False):
     """Validate and normalize expense creation/update payload, or raise ValueError."""
-    raw_amount = payload.get("amount")
+    use_existing = partial and existing is not None
+    existing_keys = existing.keys() if existing is not None else ()
+
+    raw_amount = payload.get("amount") if (not use_existing or "amount" in payload) else existing["amount"]
     try:
         amount = float(raw_amount)
     except (TypeError, ValueError) as exc:
@@ -2196,23 +2574,84 @@ def _validate_expense_payload(payload):
     if amount > MAX_EXPENSE_AMOUNT:
         raise ValueError("Amount is too large.")
 
-    category = str(payload.get("category", "")).strip()
+    raw_category = (
+        payload.get("category", "")
+        if (not use_existing or "category" in payload)
+        else existing["category"]
+    )
+    category = str(raw_category or "").strip()
     if not category:
         raise ValueError("Please select a category.")
     if len(category) > MAX_EXPENSE_CATEGORY_LENGTH:
         raise ValueError(f"Category must be {MAX_EXPENSE_CATEGORY_LENGTH} characters or fewer.")
 
-    iso_date_obj = _parse_iso_date(str(payload.get("date", "")))
+    raw_date = payload.get("date", "") if (not use_existing or "date" in payload) else existing["date"]
+    iso_date_obj = _parse_iso_date(str(raw_date or ""))
     if iso_date_obj is None:
         raise ValueError("Please choose a valid date.")
 
-    description = str(payload.get("description", "")).strip()
-    if not description:
-        description = category
+    raw_description = (
+        payload.get("description", "")
+        if (not use_existing or "description" in payload)
+        else (existing["description"] or "")
+    )
+    description = str(raw_description or "").strip()
     if len(description) > MAX_EXPENSE_DESCRIPTION_LENGTH:
         raise ValueError(f"Description must be {MAX_EXPENSE_DESCRIPTION_LENGTH} characters or fewer.")
 
-    return round(amount, 2), category, iso_date_obj.isoformat(), description
+    if not use_existing or "title" in payload:
+        raw_title = str(payload.get("title") or "").strip()
+    else:
+        raw_title = str((existing["title"] if "title" in existing_keys else "") or "").strip()
+
+    if len(raw_title) > MAX_EXPENSE_TITLE_LENGTH:
+        raise ValueError(f"Title must be {MAX_EXPENSE_TITLE_LENGTH} characters or fewer.")
+
+    title = raw_title or generate_default_expense_title(description, category, max_length=MAX_EXPENSE_TITLE_LENGTH)
+
+    if not use_existing or "payment_method" in payload:
+        raw_payment = str(payload.get("payment_method") or "").strip()
+    else:
+        raw_payment = str((existing["payment_method"] if "payment_method" in existing_keys else "") or "").strip()
+
+    if len(raw_payment) > MAX_PAYMENT_METHOD_LENGTH:
+        raise ValueError(f"Payment method must be {MAX_PAYMENT_METHOD_LENGTH} characters or fewer.")
+
+    if raw_payment:
+        normalized_pm = PAYMENT_METHOD_MAP.get(raw_payment.lower())
+        if normalized_pm is None:
+            raise ValueError("Please select a valid payment method.")
+        payment_method = normalized_pm
+    else:
+        payment_method = None
+
+    return round(amount, 2), category, iso_date_obj.isoformat(), description, title, payment_method
+
+
+@app.route("/api/expenses/suggest-category", methods=["GET", "POST"])
+@login_required
+def api_suggest_expense_category():
+    """Suggest a matching expense category from title and description text."""
+    user = _get_authenticated_user()
+    if user is None:
+        return redirect(url_for("login"))
+
+    if request.method == "POST":
+        payload = request.get_json(silent=True) if request.is_json else request.form
+        payload = payload or {}
+        title = str(payload.get("title", "")).strip()
+        description = str(payload.get("description", "")).strip()
+    else:
+        title = request.args.get("title", default="", type=str).strip()
+        description = request.args.get("description", default="", type=str).strip()
+
+    suggested = suggest_expense_category(title, description)
+    return jsonify(
+        {
+            "suggested_category": suggested,
+            "category_key": _normalize_category_key(suggested) if suggested else None,
+        }
+    )
 
 
 @app.route("/api/expenses", methods=["POST"])
@@ -2226,23 +2665,32 @@ def api_create_expense():
     payload = request.get_json(silent=True) if request.is_json else request.form
     payload = payload or {}
     try:
-        amount, category, iso_date, description = _validate_expense_payload(payload)
+        amount, category, iso_date, description, title, payment_method = _validate_expense_payload(payload)
     except ValueError as exc:
         return jsonify({"error": str(exc)}), 400
 
-    row = db_create_expense(user["id"], amount, category, iso_date, description)
+    row = db_create_expense(
+        user["id"],
+        amount,
+        category,
+        iso_date,
+        description,
+        title=title,
+        payment_method=payment_method,
+    )
+    is_income = category.strip().lower() == "income"
     return jsonify(
         {
-            "message": "Expense added.",
+            "message": "Income added." if is_income else "Expense added.",
             "expense": _format_transaction_row(row),
         }
     ), 201
 
 
-@app.route("/api/expenses/<int:expense_id>", methods=["PUT", "PATCH", "DELETE"])
+@app.route("/api/expenses/<int:expense_id>", methods=["GET", "PUT", "PATCH", "DELETE"])
 @login_required
 def api_manage_expense(expense_id):
-    """Update or delete an existing expense owned by the authenticated user."""
+    """Fetch, update, or delete an existing expense owned by the authenticated user."""
     user = _get_authenticated_user()
     if user is None:
         return redirect(url_for("login"))
@@ -2250,6 +2698,9 @@ def api_manage_expense(expense_id):
     existing = db_get_expense_by_id(expense_id, user["id"])
     if existing is None:
         return jsonify({"error": "Expense not found."}), 404
+
+    if request.method == "GET":
+        return jsonify({"expense": _format_transaction_row(existing)})
 
     if request.method == "DELETE":
         deleted_snapshot = _format_transaction_row(existing)
@@ -2267,11 +2718,24 @@ def api_manage_expense(expense_id):
     payload = request.get_json(silent=True) if request.is_json else request.form
     payload = payload or {}
     try:
-        amount, category, iso_date, description = _validate_expense_payload(payload)
+        amount, category, iso_date, description, title, payment_method = _validate_expense_payload(
+            payload,
+            existing=existing,
+            partial=(request.method == "PATCH"),
+        )
     except ValueError as exc:
         return jsonify({"error": str(exc)}), 400
 
-    updated = db_update_expense(expense_id, user["id"], amount, category, iso_date, description)
+    updated = db_update_expense(
+        expense_id,
+        user["id"],
+        amount,
+        category,
+        iso_date,
+        description,
+        title=title,
+        payment_method=payment_method,
+    )
     if updated is None:
         return jsonify({"error": "Expense not found."}), 404
 
@@ -2389,9 +2853,37 @@ def add_expense():
     return "Add expense — coming in Step 7"
 
 
-@app.route("/expenses/<int:id>/edit")
+@app.route("/expenses/<int:id>/edit", methods=["GET", "POST"])
+@login_required
 def edit_expense(id):
-    return "Edit expense — coming in Step 8"
+    """Verify expense ownership and support deep-linking or form-based expense updates."""
+    user = _get_authenticated_user()
+    if user is None:
+        return redirect(url_for("login"))
+
+    existing = db_get_expense_by_id(id, user["id"])
+    if existing is None:
+        abort(404)
+
+    if request.method == "GET":
+        return redirect(url_for("transactions", edit_expense=id))
+
+    try:
+        amount, category, iso_date, description, title, payment_method = _validate_expense_payload(request.form)
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+
+    db_update_expense(
+        id,
+        user["id"],
+        amount,
+        category,
+        iso_date,
+        description,
+        title=title,
+        payment_method=payment_method,
+    )
+    return redirect(url_for("dashboard"))
 
 
 @app.route("/expenses/<int:id>/delete")

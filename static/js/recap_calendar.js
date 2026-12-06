@@ -7,6 +7,8 @@
         return div.innerHTML;
     }
 
+    const EDIT_ICON_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
+
     function notify(type, message, options) {
         if (window.SpendlyToast && typeof window.SpendlyToast[type] === "function") {
             window.SpendlyToast[type](message, options);
@@ -182,6 +184,8 @@
             });
         }
 
+        let latestDayTransactions = [];
+
         function selectDate(isoDate, readableLabel, formattedTotal) {
             if (!isoDate) return;
             selectedDate = isoDate;
@@ -205,6 +209,7 @@
                 })
                 .then(function (body) {
                     const list = (body && Array.isArray(body.transactions)) ? body.transactions : [];
+                    latestDayTransactions = list;
                     if (!list.length) {
                         dayListEl.hidden = true;
                         dayEmptyEl.hidden = false;
@@ -214,16 +219,23 @@
                     dayListEl.hidden = false;
                     dayListEl.innerHTML = list.map(function (tx) {
                         const key = escapeHtml(tx.category_key || "other");
+                        const titleText = tx.title || tx.description || tx.category || "Expense";
+                        const hasDistinctNote = Boolean(tx.description && tx.description.toLowerCase() !== titleText.toLowerCase());
                         return (
                             '<li class="calendar-day-tx-item">' +
                                 '<div class="calendar-day-tx-left">' +
                                     '<span class="tx-cat-dot category-dot-' + key + '" aria-hidden="true"></span>' +
                                     '<div class="calendar-day-tx-meta">' +
-                                        '<span class="calendar-day-tx-desc">' + escapeHtml(tx.description) + "</span>" +
+                                        '<span class="calendar-day-tx-desc">' + escapeHtml(titleText) + "</span>" +
+                                        (hasDistinctNote ? '<span class="calendar-day-tx-sub">' + escapeHtml(tx.description) + "</span>" : "") +
                                         '<span class="category-badge category-' + key + '">' + escapeHtml(tx.category) + "</span>" +
+                                        (tx.payment_method ? '<span class="tx-payment-tag">' + escapeHtml(tx.payment_method) + "</span>" : "") +
                                     "</div>" +
                                 "</div>" +
-                                '<span class="calendar-day-tx-amt profile-tabular">' + escapeHtml(tx.formatted_amount) + "</span>" +
+                                '<div class="calendar-day-tx-right">' +
+                                    '<span class="calendar-day-tx-amt profile-tabular">' + escapeHtml(tx.formatted_amount) + "</span>" +
+                                    '<button type="button" class="tx-row-action-btn tx-row-edit-btn" data-calendar-tx-edit="' + escapeHtml(tx.id) + '" aria-label="Edit ' + escapeHtml(titleText) + '" title="Edit expense">' + EDIT_ICON_SVG + "</button>" +
+                                "</div>" +
                             "</li>"
                         );
                     }).join("");
@@ -326,6 +338,18 @@
                 const iso = dayAddBtn.getAttribute("data-add-on-date") || selectedDate;
                 if (window.SpendlyDashboard && typeof window.SpendlyDashboard.openCreateModal === "function") {
                     window.SpendlyDashboard.openCreateModal(iso);
+                }
+            });
+        }
+
+        if (dayListEl) {
+            dayListEl.addEventListener("click", function (event) {
+                const editBtn = event.target.closest("[data-calendar-tx-edit]");
+                if (!editBtn) return;
+                const txId = Number(editBtn.getAttribute("data-calendar-tx-edit"));
+                const matched = latestDayTransactions.find(function (t) { return Number(t.id) === txId; });
+                if (matched && window.SpendlyDashboard && typeof window.SpendlyDashboard.openEditModal === "function") {
+                    window.SpendlyDashboard.openEditModal(matched);
                 }
             });
         }

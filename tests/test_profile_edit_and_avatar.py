@@ -85,38 +85,36 @@ def _register_user(client, name, email, password="password123"):
     )
 
 
-def test_redesigned_profile_layout_uses_spending_visual_without_card_chrome(isolated_app):
+def test_redesigned_profile_and_analytics_layout_separation(isolated_app):
     client, _, _ = isolated_app
     _login(client, "demo@spendly.com", "demo123")
 
+    # /profile renders personal/account management only (no financial dashboard widgets)
     response = client.get("/profile")
     assert response.status_code == 200
     html = response.get_data(as_text=True)
 
-    # New organized profile sections & accurate fields
     assert "Personal Information" in html
-    assert "Account Information" in html
-    assert "Financial Overview" in html
-    assert "Most-Used Category" in html
+    assert "Account Preferences" in html
+    assert "Account Security" in html
+    assert "Account Management" in html
     assert "Account status" in html
-    assert "INR (₹)" in html
     assert 'id="openEditProfileBtn"' in html
     assert 'id="editProfileModal"' in html
     assert 'id="avatarCropCanvas"' in html
     assert 'src="/static/js/profile_editor.js"' in html
-
-    # Reframed dynamic spending visual (not a payment credit/debit card)
-    assert "Spending Atmosphere" in html
-    assert 'id="dynamicSpendingCard"' in html
-    assert "spending-visual-sculpture" in html
-    assert "spending-card-chip" not in html
-    assert "spending-card-waves" not in html
-
-    # Liquid glass dock reflects "Spending" label rather than "Card"
-    assert '<span class="liquid-dock-label">Spending</span>' in html
-
-    # No fake/unsupported username row
+    assert 'id="financialOverviewSection"' not in html
+    assert 'id="dynamicSpendingCard"' not in html
     assert ">Username<" not in html
+
+    # /analytics renders the reframed Spending Atmosphere visual without card chrome
+    analytics_html = client.get("/analytics").get_data(as_text=True)
+    assert "Spending Atmosphere" in analytics_html
+    assert 'id="dynamicSpendingCard"' in analytics_html
+    assert "spending-visual-sculpture" in analytics_html
+    assert "spending-card-chip" not in analytics_html
+    assert "spending-card-waves" not in analytics_html
+    assert '<span class="liquid-dock-label">Budgets</span>' in analytics_html
 
 
 def test_edit_profile_updates_name_email_session_and_rejects_invalid_inputs(isolated_app):
@@ -171,7 +169,7 @@ def test_edit_profile_updates_name_email_session_and_rejects_invalid_inputs(isol
     client.get("/logout")
     relogin = _login(client, "aarav@spendly.com", "demo123")
     assert relogin.status_code == 302
-    assert "/profile" in relogin.headers["Location"]
+    assert "/dashboard" in relogin.headers["Location"]
 
     conn = sqlite3.connect(db_file)
     try:
@@ -222,8 +220,8 @@ def test_avatar_upload_supports_png_jpeg_webp_and_persists_across_app(
     assert "nav-user-avatar-img" in profile_html
     assert "dock-user-avatar-img" in profile_html
 
-    # Authenticated home page also displays the user avatar consistently in navbar & dock
-    home_html = client.get("/").get_data(as_text=True)
+    # Authenticated dashboard also displays the user avatar consistently in navbar & dock
+    home_html = client.get("/dashboard").get_data(as_text=True)
     assert f'src="{avatar_url}"' in home_html
     assert "nav-user-avatar-img" in home_html
 

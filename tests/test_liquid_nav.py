@@ -53,24 +53,30 @@ def test_public_pages_render_liquid_glass_dock_with_active_route(client, path, e
 
 
 def test_authenticated_pages_render_spendly_dashboard_dock_destinations(client):
-    """Authenticated users see Home, Card, Transactions, Analytics, and Profile destinations."""
+    """Authenticated users see Home, Transactions, Budgets, Analytics, and Profile destinations."""
     client.post("/login", data={"email": "demo@spendly.com", "password": "demo123"})
 
-    home_html = client.get("/").get_data(as_text=True)
-    assert 'data-dock-id="home"' in home_html
-    assert 'data-dock-id="card"' in home_html
-    assert 'data-dock-id="transactions"' in home_html
-    assert 'data-dock-id="analytics"' in home_html
-    assert 'data-dock-id="profile"' in home_html
-    assert 'href="/profile#spendingCardSection"' in home_html
-    assert 'href="/profile#recentTransactionsSection"' in home_html
-    assert 'href="/profile#categoryBreakdownSection"' in home_html
+    dash_html = client.get("/dashboard").get_data(as_text=True)
+    assert 'data-dock-id="home"' in dash_html
+    assert 'data-dock-id="transactions"' in dash_html
+    assert 'data-dock-id="budgets"' in dash_html
+    assert 'data-dock-id="analytics"' in dash_html
+    assert 'data-dock-id="profile"' in dash_html
+    assert 'href="/dashboard"' in dash_html
+    assert 'href="/transactions"' in dash_html
+    assert 'href="/budgets"' in dash_html
+    assert 'href="/analytics"' in dash_html
+    assert 'href="/profile"' in dash_html
+    assert 'id="recentTransactionsSection"' in dash_html
+    assert 'id="categoryBreakdownSection"' in dash_html
+
+    analytics_html = client.get("/analytics").get_data(as_text=True)
+    assert 'id="spendingCardSection"' in analytics_html
+    assert 'id="monthlyRecapSection"' in analytics_html
 
     profile_html = client.get("/profile").get_data(as_text=True)
-    assert 'id="spendingCardSection"' in profile_html
-    assert 'id="recentTransactionsSection"' in profile_html
-    assert 'id="categoryBreakdownSection"' in profile_html
     assert 'id="profileHeaderSection"' in profile_html
+    assert 'id="profileSecuritySection"' in profile_html
 
 
 def test_liquid_glass_styles_and_physics_script_requirements():

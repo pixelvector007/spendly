@@ -398,10 +398,10 @@ def test_receipt_upload_replace_delete_expense_cleanup_and_isolation(isolated_en
     assert get_resp.headers.get("X-Content-Type-Options") == "nosniff"
     get_resp.close()
 
-    # Profile HTML & transactions API reflect has_receipt
-    profile_html = client.get("/profile").data.decode("utf-8")
-    assert 'data-has-receipt="1"' in profile_html
-    assert 'id="receiptLightboxModal"' in profile_html
+    # Dashboard & Transactions HTML + transactions API reflect has_receipt
+    tx_html = client.get("/transactions").data.decode("utf-8")
+    assert 'data-has-receipt="1"' in tx_html
+    assert 'id="receiptLightboxModal"' in tx_html
     tx_list = client.get("/api/profile/transactions?limit=10").get_json()["transactions"]
     assert tx_list[0]["has_receipt"] is True
 

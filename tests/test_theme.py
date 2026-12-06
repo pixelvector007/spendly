@@ -61,11 +61,10 @@ def test_dominant_category_theme_reflects_highest_spend_and_empty_fallback(clien
     assert 'data-dominant-category="default"' in logged_out_html
 
     client.post("/login", data={"email": "demo@spendly.com", "password": "demo123"})
-    home_html = client.get("/").get_data(as_text=True)
+    home_html = client.get("/dashboard").get_data(as_text=True)
     profile_html = client.get("/profile").get_data(as_text=True)
     assert 'data-dominant-category="shopping"' in home_html
     assert 'data-dominant-category="shopping"' in profile_html
-    assert "Theme: Shopping · 30.4%" in profile_html
 
     client.get("/logout")
     client.post(
@@ -75,7 +74,6 @@ def test_dominant_category_theme_reflects_highest_spend_and_empty_fallback(clien
     client.post("/login", data={"email": "fresh@spendly.com", "password": "password123"})
     fresh_html = client.get("/profile").get_data(as_text=True)
     assert 'data-dominant-category="default"' in fresh_html
-    assert "Personal Ledger · INR" in fresh_html
 
 
 def test_dominant_theme_excludes_income_and_updates_on_expense_changes(client):

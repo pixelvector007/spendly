@@ -50,12 +50,28 @@
     <header class="nav-shell">
         <nav class="navbar glass-elevated" aria-label="Primary navigation">
             <div class="nav-inner">
-                <a href="{{ url_for('landing') }}" class="nav-brand">
+                <a href="{{ url_for('dashboard') if 'user_id' in session else url_for('landing') }}" class="nav-brand">
                     <span class="brand-mark" aria-hidden="true">
                         <span class="brand-icon">◈</span>
                     </span>
                     <span class="brand-name">Spendly</span>
                 </a>
+                {% if "user_id" in session %}
+                <div class="nav-primary-links" aria-label="Workspace sections">
+                    <a href="{{ url_for('dashboard') }}"
+                       class="nav-link nav-primary-link{% if request.endpoint == 'dashboard' %} is-active{% endif %}"
+                       {% if request.endpoint == 'dashboard' %}aria-current="page"{% endif %}>Home</a>
+                    <a href="{{ url_for('transactions') }}"
+                       class="nav-link nav-primary-link{% if request.endpoint == 'transactions' %} is-active{% endif %}"
+                       {% if request.endpoint == 'transactions' %}aria-current="page"{% endif %}>Transactions</a>
+                    <a href="{{ url_for('budgets') }}"
+                       class="nav-link nav-primary-link{% if request.endpoint == 'budgets' %} is-active{% endif %}"
+                       {% if request.endpoint == 'budgets' %}aria-current="page"{% endif %}>Budgets</a>
+                    <a href="{{ url_for('analytics') }}"
+                       class="nav-link nav-primary-link{% if request.endpoint == 'analytics' %} is-active{% endif %}"
+                       {% if request.endpoint == 'analytics' %}aria-current="page"{% endif %}>Analytics</a>
+                </div>
+                {% endif %}
                 <div class="nav-links">
                     <div class="theme-switcher" id="navThemeSwitcher" role="group" aria-label="Color theme mode">
                         <button type="button"
@@ -104,19 +120,81 @@
                         <kbd class="nav-cmd-kbd" id="navCmdKbd" aria-hidden="true">⌘K</kbd>
                     </button>
                     {% if "user_id" in session %}
-                    <a href="{{ url_for('profile') }}"
-                       class="nav-link nav-user{% if request.endpoint == 'profile' %} is-active{% endif %}"
-                       {% if request.endpoint == 'profile' %}aria-current="page"{% endif %}>
-                        <span class="nav-user-avatar" id="navUserAvatar" aria-hidden="true">
-                            {% if current_user_avatar_url %}
-                            <img src="{{ current_user_avatar_url }}" alt="" class="nav-user-avatar-img">
-                            {% else %}
-                            <span class="nav-user-avatar-initials">{{ current_user_initials }}</span>
-                            {% endif %}
-                        </span>
-                        <span id="navUserName">{{ session.get('user_name', 'Account') }}</span>
-                    </a>
-                    <a href="{{ url_for('logout') }}" class="nav-logout">Log out</a>
+                    <div class="nav-account-menu" id="navAccountMenu">
+                        <button type="button"
+                                class="nav-account-trigger{% if request.endpoint == 'profile' %} is-active{% endif %}"
+                                id="navAccountMenuBtn"
+                                aria-haspopup="menu"
+                                aria-expanded="false"
+                                aria-controls="navAccountDropdown"
+                                aria-label="Account menu for {{ session.get('user_name', 'Account') }}">
+                            <span class="nav-user-avatar" id="navUserAvatar" aria-hidden="true">
+                                {% if current_user_avatar_url %}
+                                <img src="{{ current_user_avatar_url }}" alt="" class="nav-user-avatar-img">
+                                {% else %}
+                                <span class="nav-user-avatar-initials">{{ current_user_initials }}</span>
+                                {% endif %}
+                            </span>
+                            <span class="nav-account-name" id="navUserName">{{ session.get('user_name', 'Account') }}</span>
+                            <svg class="nav-account-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="m6 9 6 6 6-6"/>
+                            </svg>
+                        </button>
+                        <div class="nav-account-dropdown glass-elevated"
+                             id="navAccountDropdown"
+                             role="menu"
+                             aria-labelledby="navAccountMenuBtn"
+                             hidden>
+                            <div class="nav-account-dropdown-head">
+                                <span class="nav-account-dropdown-name" id="navDropdownName">{{ current_user_name or session.get('user_name', 'Account') }}</span>
+                                {% if current_user_email %}
+                                <span class="nav-account-dropdown-email" id="navDropdownEmail">{{ current_user_email }}</span>
+                                {% endif %}
+                            </div>
+                            <div class="nav-dropdown-divider" role="separator"></div>
+                            <a href="{{ url_for('profile') }}"
+                               class="nav-dropdown-item{% if request.endpoint == 'profile' %} is-active{% endif %}"
+                               role="menuitem">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <circle cx="12" cy="8" r="4"/>
+                                    <path d="M5 20a7 7 0 0 1 14 0"/>
+                                </svg>
+                                <span>My Profile</span>
+                            </a>
+                            <a href="{{ url_for('profile') }}#profileSecuritySection"
+                               class="nav-dropdown-item"
+                               role="menuitem">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/>
+                                    <circle cx="12" cy="12" r="3"/>
+                                </svg>
+                                <span>Account Settings</span>
+                            </a>
+                            <div class="nav-dropdown-divider" role="separator"></div>
+                            <a href="{{ url_for('logout') }}"
+                               class="nav-dropdown-item is-danger"
+                               role="menuitem">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                                    <polyline points="16 17 21 12 16 7"/>
+                                    <line x1="21" y1="12" x2="9" y2="12"/>
+                                </svg>
+                                <span>Logout</span>
+                            </a>
+                        </div>
+                    </div>
+                    <button type="button"
+                            class="nav-mobile-toggle"
+                            id="navMobileToggle"
+                            aria-expanded="false"
+                            aria-controls="navMobileDrawer"
+                            aria-label="Toggle navigation menu">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                            <line x1="4" y1="7" x2="20" y2="7"/>
+                            <line x1="4" y1="12" x2="20" y2="12"/>
+                            <line x1="4" y1="17" x2="20" y2="17"/>
+                        </svg>
+                    </button>
                     {% else %}
                     <a href="{{ url_for('login') }}"
                        class="nav-link{% if request.endpoint == 'login' %} is-active{% endif %}"
@@ -128,6 +206,20 @@
                 </div>
             </div>
         </nav>
+        {% if "user_id" in session %}
+        <div class="nav-mobile-drawer glass-elevated" id="navMobileDrawer" hidden>
+            <div class="nav-mobile-drawer-inner">
+                <a href="{{ url_for('dashboard') }}" class="nav-mobile-link{% if request.endpoint == 'dashboard' %} is-active{% endif %}">Home</a>
+                <a href="{{ url_for('transactions') }}" class="nav-mobile-link{% if request.endpoint == 'transactions' %} is-active{% endif %}">Transactions</a>
+                <a href="{{ url_for('budgets') }}" class="nav-mobile-link{% if request.endpoint == 'budgets' %} is-active{% endif %}">Budgets</a>
+                <a href="{{ url_for('analytics') }}" class="nav-mobile-link{% if request.endpoint == 'analytics' %} is-active{% endif %}">Analytics</a>
+                <div class="nav-dropdown-divider" role="separator"></div>
+                <a href="{{ url_for('profile') }}" class="nav-mobile-link{% if request.endpoint == 'profile' %} is-active{% endif %}">My Profile</a>
+                <a href="{{ url_for('profile') }}#profileSecuritySection" class="nav-mobile-link">Account Settings</a>
+                <a href="{{ url_for('logout') }}" class="nav-mobile-link is-danger">Logout</a>
+            </div>
+        </div>
+        {% endif %}
     </header>
 
     <main class="main-content">
@@ -142,45 +234,45 @@
             <div class="liquid-dock-track" id="liquidDockTrack">
                 <div class="liquid-dock-items" id="liquidDockItems">
                     {% if "user_id" in session %}
-                    <a href="{{ url_for('landing') }}"
-                       class="liquid-dock-item{% if request.endpoint == 'landing' %} is-active{% endif %}"
+                    <a href="{{ url_for('dashboard') }}"
+                       class="liquid-dock-item{% if request.endpoint == 'dashboard' %} is-active{% endif %}"
                        data-dock-index="0"
                        data-dock-id="home"
-                       data-dock-path="{{ url_for('landing') }}"
-                       {% if request.endpoint == 'landing' %}aria-current="page"{% endif %}>
+                       data-dock-path="{{ url_for('dashboard') }}"
+                       {% if request.endpoint == 'dashboard' %}aria-current="page"{% endif %}>
                         <span class="liquid-dock-icon" aria-hidden="true">
                             <svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V19a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9.5"/><path d="M9.5 21V14a2.5 2.5 0 0 1 5 0v7"/></svg>
                         </span>
                         <span class="liquid-dock-label">Home</span>
                     </a>
-                    <a href="{{ url_for('profile') }}#spendingCardSection"
-                       class="liquid-dock-item"
+                    <a href="{{ url_for('transactions') }}"
+                       class="liquid-dock-item{% if request.endpoint == 'transactions' %} is-active{% endif %}"
                        data-dock-index="1"
-                       data-dock-id="card"
-                       data-dock-path="{{ url_for('profile') }}"
-                       data-dock-hash="#spendingCardSection">
-                        <span class="liquid-dock-icon" aria-hidden="true">
-                            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 9 9"/><path d="M12 12 17.5 8"/></svg>
-                        </span>
-                        <span class="liquid-dock-label">Spending</span>
-                    </a>
-                    <a href="{{ url_for('profile') }}#recentTransactionsSection"
-                       class="liquid-dock-item"
-                       data-dock-index="2"
                        data-dock-id="transactions"
-                       data-dock-path="{{ url_for('profile') }}"
-                       data-dock-hash="#recentTransactionsSection">
+                       data-dock-path="{{ url_for('transactions') }}"
+                       {% if request.endpoint == 'transactions' %}aria-current="page"{% endif %}>
                         <span class="liquid-dock-icon" aria-hidden="true">
                             <svg viewBox="0 0 24 24"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M8 8h8"/><path d="M8 12h8"/><path d="M8 16h5"/></svg>
                         </span>
                         <span class="liquid-dock-label">Transactions</span>
                     </a>
-                    <a href="{{ url_for('profile') }}#categoryBreakdownSection"
-                       class="liquid-dock-item"
+                    <a href="{{ url_for('budgets') }}"
+                       class="liquid-dock-item{% if request.endpoint == 'budgets' %} is-active{% endif %}"
+                       data-dock-index="2"
+                       data-dock-id="budgets"
+                       data-dock-path="{{ url_for('budgets') }}"
+                       {% if request.endpoint == 'budgets' %}aria-current="page"{% endif %}>
+                        <span class="liquid-dock-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 9 9"/><path d="M12 12 17.5 8"/></svg>
+                        </span>
+                        <span class="liquid-dock-label">Budgets</span>
+                    </a>
+                    <a href="{{ url_for('analytics') }}"
+                       class="liquid-dock-item{% if request.endpoint == 'analytics' %} is-active{% endif %}"
                        data-dock-index="3"
                        data-dock-id="analytics"
-                       data-dock-path="{{ url_for('profile') }}"
-                       data-dock-hash="#categoryBreakdownSection">
+                       data-dock-path="{{ url_for('analytics') }}"
+                       {% if request.endpoint == 'analytics' %}aria-current="page"{% endif %}>
                         <span class="liquid-dock-icon" aria-hidden="true">
                             <svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 16v-4"/><path d="M12 16V8"/><path d="M17 16v-6"/></svg>
                         </span>

@@ -10,28 +10,140 @@
         shopping: '<svg viewBox="0 0 24 24"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>',
         education: '<svg viewBox="0 0 24 24"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>',
         travel: '<svg viewBox="0 0 24 24"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg>',
+        groceries: '<svg viewBox="0 0 24 24"><path d="M6 10h12l-1.5 9a2 2 0 0 1-2 1.7H9.5a2 2 0 0 1-2-1.7L6 10Z"/><path d="m9 10 3-6 3 6"/><path d="M4 10h16"/></svg>',
+        "personal-care": '<svg viewBox="0 0 24 24"><path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9L12 3Z"/><path d="M5 19h14"/></svg>',
+        income: '<svg viewBox="0 0 24 24"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>',
         other: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg>'
     };
 
     const ACTION_SVGS = {
-        edit: '<svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',
-        delete: '<svg viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>'
+        edit: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',
+        delete: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>'
     };
 
     const CATEGORY_KEY_ALIASES = {
         "food": "food",
         "food & dining": "food",
+        "food and dining": "food",
+        "dining": "food",
         "transport": "transport",
         "transportation": "transport",
         "bills": "bills",
         "bills & utilities": "bills",
+        "bills and utilities": "bills",
+        "utilities": "bills",
         "health": "health",
+        "healthcare": "health",
         "entertainment": "entertainment",
         "shopping": "shopping",
         "education": "education",
+        "groceries": "groceries",
+        "grocery": "groceries",
         "travel": "travel",
+        "personal care": "personal-care",
+        "personal-care": "personal-care",
+        "personal": "personal-care",
+        "income": "income",
         "other": "other"
     };
+
+    const CATEGORY_SUGGESTION_RULES = [
+        {
+            category: "Food & Dining",
+            rules: [
+                { regex: /\b(?:dinner|lunch|breakfast|brunch|supper|cafe|coffee|latte|espresso|chai|tea|restaurant|dining|bistro|pizza|burger|biryani|sushi|pasta|zomato|swiggy|starbucks|mcdonald|kfc|dominos|bakery|dessert|ice\s*cream|snacks?|tiffin|canteen|mess|bar|pub)\b/gi, weight: 3 },
+                { regex: /\b(?:food|meal|eat|drinks?|beverage)\b/gi, weight: 2 }
+            ]
+        },
+        {
+            category: "Transportation",
+            rules: [
+                { regex: /\b(?:uber|ola|rapido|lyft|cab|taxi|auto|rickshaw|metro|subway|commute|petrol|diesel|fuel|parking|toll|fastag|bus|local\s*train|scooter|bike)\b/gi, weight: 4 },
+                { regex: /\b(?:ride|transit|transport|station)\b/gi, weight: 2 }
+            ]
+        },
+        {
+            category: "Groceries",
+            rules: [
+                { regex: /\b(?:grocer(?:y|ies)|supermarket|bigbasket|blinkit|zepto|instamart|dmart|vegetables?|fruits?|milk|dairy|bread|eggs?|rice|atta|pantry|kirana|market|produce)\b/gi, weight: 4 },
+                { regex: /\b(?:fresh|household\s+staples)\b/gi, weight: 2 }
+            ]
+        },
+        {
+            category: "Shopping",
+            rules: [
+                { regex: /\b(?:nike|adidas|puma|zara|h&m|uniqlo|amazon|flipkart|myntra|ajio|shoes?|sneakers?|clothes?|clothing|apparel|shirt|jeans|jacket|dress|watch|bag|backpack|electronics|headphones|laptop|phone|furniture|decor|mall)\b/gi, weight: 3 },
+                { regex: /\b(?:shop(?:ping)?|purchase|store|order|gift)\b/gi, weight: 2 }
+            ]
+        },
+        {
+            category: "Entertainment",
+            rules: [
+                { regex: /\b(?:netflix|spotify|prime\s*video|hotstar|disney|youtube|apple\s*music|cinema|movie|movies|theatre|imax|pvr|inox|concert|game|gaming|playstation|steam|bookmyshow|comedy|show|park)\b/gi, weight: 4 },
+                { regex: /\b(?:entertainment|party|weekend|streaming|club)\b/gi, weight: 2 }
+            ]
+        },
+        {
+            category: "Education",
+            rules: [
+                { regex: /\b(?:tuition|udemy|coursera|edx|textbooks?|stationery|notebook|exam|coaching|library|workshop|seminar|degree|scholarship|school|university)\b/gi, weight: 3 },
+                { regex: /\b(?:course|class|study|learn(?:ing)?|college|books?)\b/gi, weight: 1 }
+            ]
+        },
+        {
+            category: "Healthcare",
+            rules: [
+                { regex: /\b(?:pharmacy|medicine|medical|doctor|hospital|clinic|dental|dentist|checkup|lab\s*test|blood\s*test|vitamins?|health\s*care|healthcare|therapy|physio|prescription|1mg|pharmeasy|apollo|optician|glasses)\b/gi, weight: 4 },
+                { regex: /\b(?:health|tablet|painkiller|vaccine)\b/gi, weight: 2 }
+            ]
+        },
+        {
+            category: "Bills & Utilities",
+            rules: [
+                { regex: /\b(?:electricity|power\s*bill|water\s*bill|broadband|wifi|wi-fi|internet|fiber|jio|airtel|vodafone|mobile\s*recharge|recharge|postpaid|prepaid|gas\s*bill|lpg|cylinder|rent|maintenance|insurance|emi|tax|utility|utilities)\b/gi, weight: 3 },
+                { regex: /\b(?:bill|monthly|subscription|plan|plan\s*renewal)\b/gi, weight: 1 }
+            ]
+        },
+        {
+            category: "Travel",
+            rules: [
+                { regex: /\b(?:flight|airline|indigo|air\s*india|vistara|hotel|resort|airbnb|hostel|booking|luggage|visa|passport|vacation|holiday|trip|tour|makemytrip|goibibo|irctc|railway|intercity)\b/gi, weight: 4 },
+                { regex: /\b(?:travel|airport|getaway|stay)\b/gi, weight: 2 }
+            ]
+        },
+        {
+            category: "Personal Care",
+            rules: [
+                { regex: /\b(?:haircut|salon|barber|spa|massage|skincare|facial|manicure|pedicure|grooming|shampoo|cosmetics|makeup|perfume|nykaa|gym|fitness|yoga|pilates|wellness)\b/gi, weight: 4 },
+                { regex: /\b(?:personal\s*care|self\s*care|hygiene)\b/gi, weight: 2 }
+            ]
+        }
+    ];
+
+    function suggestCategoryFromText(title, description) {
+        const combined = (String(title || "") + " " + String(description || "")).trim();
+        if (!combined) return null;
+
+        let bestCategory = null;
+        let bestScore = 0;
+
+        CATEGORY_SUGGESTION_RULES.forEach(function (entry) {
+            let score = 0;
+            entry.rules.forEach(function (rule) {
+                rule.regex.lastIndex = 0;
+                const matches = combined.match(rule.regex);
+                if (matches && matches.length) {
+                    score += rule.weight * matches.length;
+                }
+            });
+            if (score > bestScore) {
+                bestScore = score;
+                bestCategory = entry.category;
+            }
+        });
+
+        return bestScore > 0 ? bestCategory : null;
+    }
 
     function prefersReducedMotion() {
         return Boolean(
@@ -85,8 +197,9 @@
     }
 
     function initDashboardExperience() {
-        const dashboardSection = document.getElementById("profileDashboard");
+        const dashboardSection = document.querySelector("[data-financial-app]") || document.getElementById("profileDashboard");
         if (!dashboardSection) return;
+        const defaultLimit = parseInt(dashboardSection.getAttribute("data-default-limit") || "5", 10) || 5;
 
         /* -------------------------------------------------------------- */
         /* DOM References                                                 */
@@ -131,10 +244,19 @@
 
         const statTotalSpent = document.getElementById("statTotalSpent");
         const statPeriodCaption = document.getElementById("statPeriodCaption");
+        const statTotalBalance = document.getElementById("statTotalBalance");
+        const statBalanceIndicator = document.getElementById("statBalanceIndicator");
+        const statBalanceCaption = document.getElementById("statBalanceCaption");
+        const statTotalIncome = document.getElementById("statTotalIncome");
+        const statIncomeCaption = document.getElementById("statIncomeCaption");
+        const statRemainingBudget = document.getElementById("statRemainingBudget");
+        const statBudgetIndicator = document.getElementById("statBudgetIndicator");
+        const statBudgetCaption = document.getElementById("statBudgetCaption");
         const statExpenseCount = document.getElementById("statExpenseCount");
         const statTopCategory = document.getElementById("statTopCategory");
         const statTopShare = document.getElementById("statTopShare");
         const dominantThemeText = document.getElementById("dominantThemeText");
+        const txTypeFilterBar = document.getElementById("txTypeFilterBar");
 
         const categoryCountMeta = document.getElementById("categoryCountMeta");
         const categoryChartWrap = document.getElementById("categoryChartWrap");
@@ -152,9 +274,13 @@
             })
             : null;
         const detailAmount = document.getElementById("txDetailAmount");
+        const detailTitle = document.getElementById("txDetailTitle");
+        const detailDescRow = document.getElementById("txDetailDescRow");
         const detailDesc = document.getElementById("txDetailDesc");
         const detailCat = document.getElementById("txDetailCat");
         const detailDate = document.getElementById("txDetailDate");
+        const detailPaymentRow = document.getElementById("txDetailPaymentRow");
+        const detailPayment = document.getElementById("txDetailPayment");
         const detailReceiptInput = document.getElementById("txDetailReceiptInput");
         const detailReceiptUploadLabel = document.getElementById("txDetailReceiptUploadLabel");
         const detailReceiptViewBtn = document.getElementById("txDetailReceiptViewBtn");
@@ -186,10 +312,16 @@
         const expenseForm = document.getElementById("expenseForm");
         const expenseModalTitle = document.getElementById("expenseFormModalTitle");
         const expenseFormError = document.getElementById("expenseFormError");
+        const txModeSwitch = document.getElementById("txModeSwitch");
+        const expenseTitleLabel = document.getElementById("expenseTitleLabel");
+        const expenseTitleInput = document.getElementById("expenseTitleInput");
         const expenseAmountInput = document.getElementById("expenseAmountInput");
+        const expenseCategoryGroup = document.getElementById("expenseCategoryGroup");
         const expenseCategoryInput = document.getElementById("expenseCategoryInput");
         const expenseCategoryGrid = document.getElementById("expenseCategoryGrid");
+        const expenseCategorySuggestChip = document.getElementById("expenseCategorySuggestChip");
         const expenseDateInput = document.getElementById("expenseDateInput");
+        const expensePaymentMethodInput = document.getElementById("expensePaymentMethodInput");
         const expenseDescInput = document.getElementById("expenseDescriptionInput");
         const expenseDescCounter = document.getElementById("expenseDescCounter");
         const expenseReceiptInput = document.getElementById("expenseReceiptInput");
@@ -210,6 +342,10 @@
             categoryEmptyAddBtn
         ].filter(Boolean);
 
+        const openIncomeBtns = [
+            document.getElementById("openAddIncomeBtn")
+        ].filter(Boolean);
+
         const expenseController = window.SpendlyMotion && expenseModalEl
             ? window.SpendlyMotion.createModalController(expenseModalEl, {
                 onClose: function () {
@@ -228,6 +364,9 @@
         /* -------------------------------------------------------------- */
 
         let activeCategory = "all";
+        let activeTxType = "all";
+        let activeTxMode = "expense";
+        let lastExpenseCategory = "Food & Dining";
         let activeSort = "newest";
         let activeSearch = "";
         let activeExactDate = "";
@@ -247,6 +386,9 @@
         let activeDetailTx = null;
         let editingExpenseId = null;
         let editingExpenseHadReceipt = false;
+        let categoryOverriddenByUser = false;
+        let isEditMode = false;
+        let currentSuggestedCategory = null;
         let pendingReceiptFile = null;
         let pendingReceiptRemove = false;
         let pendingReceiptObjectUrl = null;
@@ -404,15 +546,20 @@
         }
 
         function extractTxFromRow(row) {
+            const titleAttr = row.getAttribute("data-title") || "";
+            const descAttr = row.getAttribute("data-description") || "";
             return {
                 id: parseInt(row.getAttribute("data-id") || "0", 10) || null,
+                title: titleAttr || descAttr,
                 date: row.getAttribute("data-date") || "",
                 iso_date: row.getAttribute("data-iso-date") || "",
-                description: row.getAttribute("data-description") || "",
+                description: descAttr,
                 category: row.getAttribute("data-category") || "",
                 category_key: row.getAttribute("data-category-key") || "other",
+                transaction_type: row.getAttribute("data-tx-type") || ((row.getAttribute("data-category") || "").trim().toLowerCase() === "income" ? "income" : "expense"),
                 amount: parseAmount(row),
                 formatted_amount: row.getAttribute("data-amount") || "",
+                payment_method: row.getAttribute("data-payment-method") || "",
                 has_receipt: row.getAttribute("data-has-receipt") === "1",
                 receipt_url: row.getAttribute("data-receipt-url") || ""
             };
@@ -478,18 +625,24 @@
             sorted.forEach(function (row) {
                 tbody.appendChild(row);
                 const rowCat = row.getAttribute("data-category-key") || "";
+                const rowType = row.getAttribute("data-tx-type") || (rowCat === "income" ? "income" : "expense");
+                const rowTitle = (row.getAttribute("data-title") || "").toLowerCase();
                 const rowDesc = (row.getAttribute("data-description") || "").toLowerCase();
                 const rowCatLabel = (row.getAttribute("data-category") || "").toLowerCase();
+                const rowPayment = (row.getAttribute("data-payment-method") || "").toLowerCase();
                 const rowAmount = (row.getAttribute("data-amount") || "").toLowerCase();
 
                 const matchesCat = activeCategory === "all" || rowCat === activeCategory;
+                const matchesType = activeTxType === "all" || rowType === activeTxType;
                 const matchesSearch = !query ||
+                    rowTitle.indexOf(query) !== -1 ||
                     rowDesc.indexOf(query) !== -1 ||
                     rowCatLabel.indexOf(query) !== -1 ||
+                    rowPayment.indexOf(query) !== -1 ||
                     rowAmount.indexOf(query) !== -1;
 
                 row.classList.remove("tx-row-enter", "tx-row-exit");
-                if (matchesCat && matchesSearch) {
+                if (matchesCat && matchesType && matchesSearch) {
                     row.classList.remove("is-hidden-row");
                     if (!prefersReducedMotion()) {
                         void row.offsetWidth;
@@ -512,11 +665,11 @@
             }
 
             if (txLimitToggleBtn) {
-                const shouldShowToggle = !query && !activeExactDate && totalPeriodExpenseCount > 5;
+                const shouldShowToggle = !query && !activeExactDate && totalPeriodExpenseCount > defaultLimit;
                 txLimitToggleBtn.hidden = !shouldShowToggle;
                 txLimitToggleBtn.textContent = showAllTransactions
-                    ? "Show recent 5"
-                    : "Show all (" + totalPeriodExpenseCount + ")";
+                    ? ("Show recent " + defaultLimit)
+                    : ("Show all (" + totalPeriodExpenseCount + ")");
             }
 
             updateEmptyStateMessage(visibleCount, rows.length);
@@ -567,15 +720,6 @@
 
             if (window.SpendlySpendingCard && typeof window.SpendlySpendingCard.syncActiveFilter === "function") {
                 window.SpendlySpendingCard.syncActiveFilter(activeCategory);
-            }
-            if (window.SpendlyRecapCalendar && typeof window.SpendlyRecapCalendar.refresh === "function") {
-                window.SpendlyRecapCalendar.refresh();
-            }
-            if (data.recurring && window.SpendlyRecurring && typeof window.SpendlyRecurring.render === "function") {
-                window.SpendlyRecurring.render(data.recurring);
-            }
-            if (window.SpendlyMotion && typeof window.SpendlyMotion.refreshScroll === "function") {
-                window.SpendlyMotion.refreshScroll();
             }
             if (window.SpendlyDashboardCharts && typeof window.SpendlyDashboardCharts.setActiveCategory === "function") {
                 window.SpendlyDashboardCharts.setActiveCategory(activeCategory);
@@ -832,12 +976,23 @@
             activeDetailTx = extractTxFromRow(row);
             resetDeleteConfirmation();
 
+            const titleText = activeDetailTx.title || activeDetailTx.description || activeDetailTx.category;
+            const noteText = activeDetailTx.description || "";
+            const hasDistinctNote = Boolean(noteText && noteText.toLowerCase() !== titleText.toLowerCase());
+
             if (detailAmount) detailAmount.textContent = activeDetailTx.formatted_amount;
-            if (detailDesc) detailDesc.textContent = activeDetailTx.description;
+            if (detailTitle) detailTitle.textContent = titleText;
+            if (detailDesc) detailDesc.textContent = hasDistinctNote ? noteText : "—";
+            if (detailDescRow) detailDescRow.hidden = !hasDistinctNote;
             if (detailDate) detailDate.textContent = activeDetailTx.date;
             if (detailCat) {
                 detailCat.textContent = activeDetailTx.category;
                 detailCat.className = "category-badge category-" + activeDetailTx.category_key;
+            }
+            if (detailPaymentRow && detailPayment) {
+                const pm = activeDetailTx.payment_method || "";
+                detailPayment.textContent = pm;
+                detailPaymentRow.hidden = !pm;
             }
             syncDetailReceiptUI(activeDetailTx);
             detailController.open();
@@ -889,7 +1044,8 @@
                     }
 
                     const deletedSnap = body.deleted_expense;
-                    notify("success", "Deleted " + tx.description + " (" + tx.formatted_amount + ")", {
+                    const deletedName = tx.title || tx.description || "Expense";
+                    notify("success", "Deleted " + deletedName + " (" + tx.formatted_amount + ")", {
                         title: "Expense removed",
                         duration: deletedSnap ? 6000 : 3800,
                         actionLabel: deletedSnap ? "Undo" : "",
@@ -918,10 +1074,12 @@
                     "Accept": "application/json"
                 },
                 body: JSON.stringify({
+                    title: snap.title || "",
                     amount: snap.amount,
                     category: snap.category,
                     date: snap.iso_date,
-                    description: snap.description
+                    description: snap.description || "",
+                    payment_method: snap.payment_method || ""
                 })
             })
                 .then(function (resp) {
@@ -945,7 +1103,7 @@
                     });
                     notify(
                         "success",
-                        (restored.description || snap.description) + " · " + (restored.formatted_amount || snap.formatted_amount),
+                        (restored.title || restored.description || snap.title || snap.description) + " · " + (restored.formatted_amount || snap.formatted_amount),
                         { title: "Expense restored" }
                     );
                 })
@@ -1040,7 +1198,8 @@
             detailDeleteBtn.addEventListener("click", function () {
                 if (!activeDetailTx) return;
                 if (deleteConfirmText) {
-                    deleteConfirmText.textContent = "Delete " + activeDetailTx.formatted_amount + " (" + activeDetailTx.description + ")?";
+                    const labelName = activeDetailTx.title || activeDetailTx.description || "Expense";
+                    deleteConfirmText.textContent = "Delete " + activeDetailTx.formatted_amount + " (" + labelName + ")?";
                 }
                 if (detailFooterActions) detailFooterActions.hidden = true;
                 if (deleteConfirmBar) {
@@ -1111,6 +1270,7 @@
         }
 
         function clearExpenseFormError() {
+            if (expenseTitleInput) expenseTitleInput.classList.remove("is-invalid");
             if (expenseAmountInput) expenseAmountInput.classList.remove("is-invalid");
             if (expenseDateInput) expenseDateInput.classList.remove("is-invalid");
             if (!expenseFormError) return;
@@ -1118,20 +1278,44 @@
             expenseFormError.hidden = true;
         }
 
-        function selectExpenseCategoryPill(categoryName) {
+        function setCategorySuggestChip(mode, categoryName) {
+            if (!expenseCategorySuggestChip) return;
+            if (!categoryName || !mode) {
+                expenseCategorySuggestChip.hidden = true;
+                expenseCategorySuggestChip.textContent = "";
+                expenseCategorySuggestChip.classList.remove("is-auto");
+                expenseCategorySuggestChip.removeAttribute("data-suggested-category");
+                return;
+            }
+            expenseCategorySuggestChip.setAttribute("data-suggested-category", categoryName);
+            expenseCategorySuggestChip.hidden = false;
+            if (mode === "auto") {
+                expenseCategorySuggestChip.classList.add("is-auto");
+                expenseCategorySuggestChip.textContent = "Auto-suggested: " + categoryName;
+            } else {
+                expenseCategorySuggestChip.classList.remove("is-auto");
+                expenseCategorySuggestChip.textContent = "Suggested: " + categoryName + " · Apply";
+            }
+        }
+
+        function selectExpenseCategoryPill(categoryName, options) {
+            const opts = options || {};
             const pills = expenseCategoryGrid
                 ? Array.from(expenseCategoryGrid.querySelectorAll(".expense-cat-pill[data-category-value]"))
                 : [];
-            const targetKey = normalizeCategoryKey(categoryName);
+            const rawCat = String(categoryName || "").trim();
+            const targetKey = normalizeCategoryKey(rawCat);
             let matched = false;
 
             pills.forEach(function (pill) {
                 const val = pill.getAttribute("data-category-value") || "";
                 const pillKey = normalizeCategoryKey(val);
-                const isMatch = val.toLowerCase() === String(categoryName || "").trim().toLowerCase() || pillKey === targetKey;
+                const isMatch = val.toLowerCase() === rawCat.toLowerCase() || (rawCat && pillKey === targetKey);
+                pill.classList.remove("is-suggested");
                 if (isMatch && !matched) {
                     matched = true;
                     pill.classList.add("is-selected");
+                    if (opts.isAuto) pill.classList.add("is-suggested");
                     pill.setAttribute("aria-checked", "true");
                     if (expenseCategoryInput) {
                         expenseCategoryInput.value = val;
@@ -1142,12 +1326,48 @@
                 }
             });
 
-            if (!matched && pills.length) {
-                pills[0].classList.add("is-selected");
-                pills[0].setAttribute("aria-checked", "true");
-                if (expenseCategoryInput) {
-                    expenseCategoryInput.value = pills[0].getAttribute("data-category-value") || "Food";
+            if (!matched) {
+                if (opts.preserveCustom && rawCat) {
+                    if (expenseCategoryInput) {
+                        expenseCategoryInput.value = rawCat;
+                    }
+                } else if (pills.length) {
+                    pills[0].classList.add("is-selected");
+                    pills[0].setAttribute("aria-checked", "true");
+                    if (expenseCategoryInput) {
+                        expenseCategoryInput.value = pills[0].getAttribute("data-category-value") || "Food & Dining";
+                    }
                 }
+            }
+        }
+
+        function syncCategorySuggestion() {
+            const titleVal = expenseTitleInput ? expenseTitleInput.value : "";
+            const descVal = expenseDescInput ? expenseDescInput.value : "";
+            const suggested = suggestCategoryFromText(titleVal, descVal);
+            currentSuggestedCategory = suggested;
+
+            if (!suggested) {
+                setCategorySuggestChip(null, null);
+                if (expenseCategoryGrid) {
+                    expenseCategoryGrid.querySelectorAll(".expense-cat-pill.is-suggested").forEach(function (p) {
+                        p.classList.remove("is-suggested");
+                    });
+                }
+                return;
+            }
+
+            if (!isEditMode && !categoryOverriddenByUser) {
+                selectExpenseCategoryPill(suggested, { isAuto: true });
+                setCategorySuggestChip("auto", suggested);
+                return;
+            }
+
+            const currentVal = expenseCategoryInput ? expenseCategoryInput.value : "";
+            if (normalizeCategoryKey(suggested) !== normalizeCategoryKey(currentVal)) {
+                setCategorySuggestChip("offer", suggested);
+            } else {
+                setCategorySuggestChip(null, null);
             }
         }
 
@@ -1158,28 +1378,113 @@
             expenseDescCounter.classList.toggle("is-near-limit", len >= 135);
         }
 
+        function resolveIsoDateForModal(txData) {
+            if (!txData) return todayIso();
+            if (txData.iso_date && /^\d{4}-\d{2}-\d{2}$/.test(txData.iso_date)) {
+                return txData.iso_date;
+            }
+            if (txData.date && /^\d{4}-\d{2}-\d{2}$/.test(txData.date)) {
+                return txData.date;
+            }
+            return todayIso();
+        }
+
+        function selectPaymentMethodOption(value) {
+            if (!expensePaymentMethodInput) return;
+            const raw = String(value || "").trim();
+            if (!raw) {
+                expensePaymentMethodInput.value = "";
+                return;
+            }
+            const opts = Array.from(expensePaymentMethodInput.options || []);
+            const match = opts.find(function (o) {
+                return o.value.toLowerCase() === raw.toLowerCase();
+            });
+            expensePaymentMethodInput.value = match ? match.value : "";
+        }
+
+        function setTxModalMode(mode) {
+            const isIncome = mode === "income";
+            activeTxMode = isIncome ? "income" : "expense";
+
+            if (txModeSwitch) {
+                txModeSwitch.querySelectorAll(".tx-mode-pill[data-tx-mode]").forEach(function (pill) {
+                    const matched = pill.getAttribute("data-tx-mode") === activeTxMode;
+                    pill.classList.toggle("is-selected", matched);
+                    pill.setAttribute("aria-checked", matched ? "true" : "false");
+                });
+            }
+
+            if (expenseModalEl) {
+                expenseModalEl.classList.toggle("is-income-mode", isIncome);
+            }
+            if (expenseCategoryGroup) {
+                expenseCategoryGroup.hidden = isIncome;
+            }
+            if (expenseTitleLabel) {
+                expenseTitleLabel.textContent = isIncome ? "Income Title" : "Expense Title";
+            }
+            if (expenseTitleInput) {
+                expenseTitleInput.placeholder = isIncome
+                    ? "e.g. Monthly Salary, Freelance Project"
+                    : "e.g. Dinner with Friends, Uber to College";
+            }
+
+            if (isIncome) {
+                if (expenseCategoryInput && expenseCategoryInput.value && expenseCategoryInput.value.toLowerCase() !== "income") {
+                    lastExpenseCategory = expenseCategoryInput.value;
+                }
+                if (expenseCategoryInput) {
+                    expenseCategoryInput.value = "Income";
+                }
+                setCategorySuggestChip(null, null);
+                if (expenseModalTitle) {
+                    expenseModalTitle.textContent = isEditMode ? "Edit Income" : "Add Income";
+                }
+                if (expenseSubmitLabel) {
+                    expenseSubmitLabel.textContent = isEditMode ? "Save Changes" : "Add Income";
+                }
+            } else {
+                if (expenseModalTitle) {
+                    expenseModalTitle.textContent = isEditMode ? "Edit Expense" : "Add Expense";
+                }
+                if (expenseSubmitLabel) {
+                    expenseSubmitLabel.textContent = isEditMode ? "Save Changes" : "Add Expense";
+                }
+                selectExpenseCategoryPill(lastExpenseCategory || "Food & Dining", { preserveCustom: isEditMode });
+            }
+        }
+
         function openExpenseModal(mode, txData) {
             if (!expenseController || !expenseForm) return;
             clearExpenseFormError();
             resetPendingReceiptState();
 
             const isEdit = mode === "edit" && txData && txData.id;
+            const isIncomeMode = Boolean(
+                txData && (
+                    txData.transaction_type === "income" ||
+                    String(txData.category || "").trim().toLowerCase() === "income"
+                )
+            );
+            isEditMode = Boolean(isEdit);
+            categoryOverriddenByUser = Boolean(isEdit);
+            currentSuggestedCategory = null;
+            setCategorySuggestChip(null, null);
+
             editingExpenseId = isEdit ? txData.id : null;
             editingExpenseHadReceipt = Boolean(isEdit && txData.has_receipt && txData.receipt_url);
 
-            if (expenseModalTitle) {
-                expenseModalTitle.textContent = isEdit ? "Edit Expense" : "Add Expense";
+            if (expenseTitleInput) {
+                expenseTitleInput.value = isEdit ? (txData.title || txData.description || "") : "";
             }
-            if (expenseSubmitLabel) {
-                expenseSubmitLabel.textContent = isEdit ? "Save Changes" : "Add Expense";
-            }
-
             if (expenseAmountInput) {
                 expenseAmountInput.value = isEdit ? String(txData.amount || "") : "";
             }
             if (expenseDateInput) {
-                expenseDateInput.value = (txData && txData.iso_date) ? txData.iso_date : todayIso();
+                expenseDateInput.value = resolveIsoDateForModal(txData);
             }
+            selectPaymentMethodOption(isEdit ? txData.payment_method : "");
             if (expenseDescInput) {
                 expenseDescInput.value = isEdit ? (txData.description || "") : "";
                 syncDescCounter();
@@ -1192,11 +1497,29 @@
                 expenseReceiptPreviewBox.hidden = false;
             }
 
-            selectExpenseCategoryPill(isEdit ? txData.category : "Food");
+            if (isEdit && !isIncomeMode && txData.category) {
+                lastExpenseCategory = txData.category;
+            } else if (!isEdit && !isIncomeMode) {
+                lastExpenseCategory = "Food & Dining";
+            }
+
+            setTxModalMode(isIncomeMode ? "income" : "expense");
+
+            if (!isIncomeMode) {
+                selectExpenseCategoryPill(isEdit ? txData.category : "Food & Dining", {
+                    preserveCustom: Boolean(isEdit)
+                });
+                if (isEdit) {
+                    syncCategorySuggestion();
+                }
+            }
             expenseController.open();
 
             window.requestAnimationFrame(function () {
-                if (expenseAmountInput) {
+                if (expenseTitleInput) {
+                    expenseTitleInput.focus();
+                    if (isEdit) expenseTitleInput.select();
+                } else if (expenseAmountInput) {
                     expenseAmountInput.focus();
                     if (isEdit) expenseAmountInput.select();
                 }
@@ -1256,15 +1579,48 @@
 
         openAddBtns.forEach(function (btn) {
             btn.addEventListener("click", function () {
-                openExpenseModal("create", null);
+                openExpenseModal("create", { transaction_type: "expense" });
             });
         });
+
+        openIncomeBtns.forEach(function (btn) {
+            btn.addEventListener("click", function () {
+                openExpenseModal("create", { transaction_type: "income" });
+            });
+        });
+
+        if (txModeSwitch) {
+            txModeSwitch.querySelectorAll(".tx-mode-pill[data-tx-mode]").forEach(function (pill) {
+                pill.addEventListener("click", function () {
+                    const targetMode = pill.getAttribute("data-tx-mode") || "expense";
+                    setTxModalMode(targetMode);
+                });
+            });
+        }
 
         if (expenseCategoryGrid) {
             expenseCategoryGrid.querySelectorAll(".expense-cat-pill[data-category-value]").forEach(function (pill) {
                 pill.addEventListener("click", function () {
-                    selectExpenseCategoryPill(pill.getAttribute("data-category-value"));
+                    categoryOverriddenByUser = true;
+                    const chosenCat = pill.getAttribute("data-category-value");
+                    if (chosenCat) lastExpenseCategory = chosenCat;
+                    selectExpenseCategoryPill(chosenCat, { isAuto: false });
+                    if (currentSuggestedCategory && normalizeCategoryKey(currentSuggestedCategory) !== normalizeCategoryKey(pill.getAttribute("data-category-value"))) {
+                        setCategorySuggestChip("offer", currentSuggestedCategory);
+                    } else {
+                        setCategorySuggestChip(null, null);
+                    }
                 });
+            });
+        }
+
+        if (expenseCategorySuggestChip) {
+            expenseCategorySuggestChip.addEventListener("click", function () {
+                const suggested = expenseCategorySuggestChip.getAttribute("data-suggested-category");
+                if (!suggested || expenseCategorySuggestChip.classList.contains("is-auto")) return;
+                categoryOverriddenByUser = true;
+                selectExpenseCategoryPill(suggested, { isAuto: false });
+                setCategorySuggestChip(null, null);
             });
         }
 
@@ -1289,7 +1645,7 @@
             });
         });
 
-        [expenseAmountInput, expenseDateInput].forEach(function (fieldEl) {
+        [expenseTitleInput, expenseAmountInput, expenseDateInput].forEach(function (fieldEl) {
             if (!fieldEl) return;
             fieldEl.addEventListener("input", function () {
                 fieldEl.classList.remove("is-invalid");
@@ -1297,8 +1653,15 @@
             });
         });
 
+        if (expenseTitleInput) {
+            expenseTitleInput.addEventListener("input", syncCategorySuggestion);
+        }
+
         if (expenseDescInput) {
-            expenseDescInput.addEventListener("input", syncDescCounter);
+            expenseDescInput.addEventListener("input", function () {
+                syncDescCounter();
+                syncCategorySuggestion();
+            });
         }
 
         if (expenseForm) {
@@ -1307,11 +1670,21 @@
                 if (savingExpense) return;
                 clearExpenseFormError();
 
+                const title = expenseTitleInput ? expenseTitleInput.value.trim() : "";
                 const rawAmount = parseFloat(expenseAmountInput ? expenseAmountInput.value : "");
                 const category = expenseCategoryInput ? expenseCategoryInput.value.trim() : "";
                 const isoDate = expenseDateInput ? expenseDateInput.value.trim() : "";
+                const paymentMethod = expensePaymentMethodInput ? expensePaymentMethodInput.value.trim() : "";
                 const description = expenseDescInput ? expenseDescInput.value.trim() : "";
 
+                if (title.length > 100) {
+                    if (expenseTitleInput) {
+                        expenseTitleInput.classList.add("is-invalid");
+                        expenseTitleInput.focus();
+                    }
+                    showExpenseFormError("Title must be 100 characters or fewer.");
+                    return;
+                }
                 if (!Number.isFinite(rawAmount) || rawAmount <= 0) {
                     if (expenseAmountInput) {
                         expenseAmountInput.classList.add("is-invalid");
@@ -1353,9 +1726,11 @@
                         "Accept": "application/json"
                     },
                     body: JSON.stringify({
+                        title: title,
                         amount: rawAmount,
                         category: category,
                         date: isoDate,
+                        payment_method: paymentMethod,
                         description: description
                     })
                 })
@@ -1418,6 +1793,9 @@
                         const confirmDelay = prefersReducedMotion() ? 20 : 340;
                         window.setTimeout(function () {
                             savingExpense = false;
+                            if (isEdit && activeCategory !== "all" && normalizeCategoryKey(savedExpense.category || category) !== activeCategory) {
+                                activeCategory = "all";
+                            }
                             if (expenseController) expenseController.close();
                             loadPeriodOverview(activePeriod, activeStartDate, activeEndDate, {
                                 useSkeleton: false
@@ -1432,11 +1810,12 @@
                                 (currentPeriodStart && savedIso < currentPeriodStart) ||
                                 (currentPeriodEnd && savedIso > currentPeriodEnd)
                             );
+                            const savedLabel = savedExpense.title || savedExpense.description || savedExpense.category || "Expense";
 
                             if (outsidePeriod) {
                                 notify(
                                     "info",
-                                    savedExpense.description + " saved on " + (savedExpense.date || savedIso) + " (outside " + currentPeriodLabel + ").",
+                                    savedLabel + " saved on " + (savedExpense.date || savedIso) + " (outside " + currentPeriodLabel + ").",
                                     {
                                         title: isEdit ? "Expense updated" : "Expense added",
                                         duration: 5500,
@@ -1450,7 +1829,7 @@
                             } else {
                                 notify(
                                     "success",
-                                    savedExpense.description + " · " + (savedExpense.formatted_amount || ""),
+                                    savedLabel + " · " + (savedExpense.formatted_amount || ""),
                                     { title: isEdit ? "Expense updated" : "Expense added" }
                                 );
                             }
@@ -1493,7 +1872,7 @@
                 const periodAttr = item.target_period ? ' data-insight-period="' + escapeHtml(item.target_period) + '"' : "";
 
                 return (
-                    '<button type="button" class="insight-pill insight-pill--' + tone + ' glass-subtle" data-stagger-item' +
+                    '<button type="button" class="insight-pill insight-pill--' + tone + '" data-stagger-item' +
                         actionAttr + dateAttr + catAttr + catKeyAttr + periodAttr + ">" +
                         '<span class="insight-pill-head">' +
                             '<span class="insight-pill-label">' + escapeHtml(item.label || "") + "</span>" +
@@ -1505,12 +1884,6 @@
                 );
             }).join("");
 
-            if (window.SpendlyRecapCalendar && typeof window.SpendlyRecapCalendar.refresh === "function") {
-                window.SpendlyRecapCalendar.refresh();
-            }
-            if (data.recurring && window.SpendlyRecurring && typeof window.SpendlyRecurring.render === "function") {
-                window.SpendlyRecurring.render(data.recurring);
-            }
             if (window.SpendlyMotion && typeof window.SpendlyMotion.refreshScroll === "function") {
                 window.SpendlyMotion.refreshScroll();
             }
@@ -1554,7 +1927,54 @@
                 }
             }
             if (statPeriodCaption) {
-                statPeriodCaption.textContent = (data.period_label || "All time") + " expenses";
+                statPeriodCaption.textContent = totalPeriodExpenseCount + (totalPeriodExpenseCount === 1 ? " expense · " : " expenses · ") + (data.period_label || "All time");
+            }
+            if (statTotalIncome) {
+                if (window.SpendlyMotion && typeof window.SpendlyMotion.animateTextValue === "function") {
+                    window.SpendlyMotion.animateTextValue(statTotalIncome, summary.formatted_total_income || "₹0.00");
+                } else {
+                    statTotalIncome.textContent = summary.formatted_total_income || "₹0.00";
+                }
+            }
+            if (statIncomeCaption) {
+                const incCount = Number(summary.income_count || 0);
+                statIncomeCaption.textContent = incCount + (incCount === 1 ? " income entry · " : " income entries · ") + (data.period_label || "All time");
+            }
+            if (statTotalBalance) {
+                const isPos = summary.is_balance_positive !== false;
+                if (window.SpendlyMotion && typeof window.SpendlyMotion.animateTextValue === "function") {
+                    window.SpendlyMotion.animateTextValue(statTotalBalance, summary.formatted_balance || "₹0.00");
+                } else {
+                    statTotalBalance.textContent = summary.formatted_balance || "₹0.00";
+                }
+                statTotalBalance.classList.toggle("is-positive-val", isPos);
+                statTotalBalance.classList.toggle("is-negative-val", !isPos);
+                if (statBalanceIndicator) {
+                    statBalanceIndicator.className = "dash-indicator-pill " + (isPos ? "is-positive" : "is-negative");
+                    statBalanceIndicator.textContent = isPos ? "Net surplus" : "Net deficit";
+                }
+                if (statBalanceCaption) {
+                    statBalanceCaption.textContent = "Income minus expenses (" + (data.period_label || "All time") + ")";
+                }
+            }
+            if (statRemainingBudget && data.budgets && data.budgets.overall) {
+                const ov = data.budgets.overall;
+                const hasLimit = Number(ov.limit || 0) > 0;
+                const remText = hasLimit
+                    ? ((ov.is_over ? "Over " : "") + (ov.formatted_remaining || "₹0.00"))
+                    : "Not set";
+                statRemainingBudget.textContent = remText;
+                statRemainingBudget.classList.toggle("is-negative-val", Boolean(hasLimit && ov.is_over));
+                if (statBudgetIndicator) {
+                    const cls = !hasLimit ? "is-neutral" : (ov.is_over ? "is-negative" : (ov.status === "warn" ? "is-warn" : "is-positive"));
+                    statBudgetIndicator.className = "dash-indicator-pill " + cls;
+                    statBudgetIndicator.textContent = !hasLimit ? "Not set" : (ov.is_over ? "Exceeded" : (ov.status === "warn" ? "Near cap" : "On track"));
+                }
+                if (statBudgetCaption) {
+                    statBudgetCaption.textContent = hasLimit
+                        ? ((ov.formatted_spent || "₹0.00") + " spent of " + (ov.formatted_limit || "₹0.00") + " (" + (data.budgets.month_label || "") + ")")
+                        : ("No budget configured for " + (data.budgets.month_label || "this month"));
+                }
             }
             if (statExpenseCount) {
                 if (window.SpendlyMotion && typeof window.SpendlyMotion.animateTextValue === "function") {
@@ -1591,6 +2011,15 @@
                 } else if (typeof window.SpendlyBudgets.refresh === "function") {
                     window.SpendlyBudgets.refresh();
                 }
+            }
+            if (window.SpendlyRecapCalendar && typeof window.SpendlyRecapCalendar.refresh === "function") {
+                window.SpendlyRecapCalendar.refresh();
+            }
+            if (data.recurring && window.SpendlyRecurring && typeof window.SpendlyRecurring.render === "function") {
+                window.SpendlyRecurring.render(data.recurring);
+            }
+            if (window.SpendlyMotion && typeof window.SpendlyMotion.refreshScroll === "function") {
+                window.SpendlyMotion.refreshScroll();
             }
 
             if (categoryCountMeta) {
@@ -1652,7 +2081,8 @@
                     categories,
                     timeline,
                     summary.formatted_total_spent || "₹0.00",
-                    true
+                    true,
+                    Array.isArray(data.monthly_timeline) ? data.monthly_timeline : []
                 );
             }
 
@@ -1693,34 +2123,53 @@
                         txTableWrap.hidden = false;
                         tbody.innerHTML = transactions.map(function (tx, index) {
                             const key = escapeHtml(tx.category_key || "other");
+                            const txType = (tx.transaction_type || (key === "income" ? "income" : "expense")) === "income"
+                                ? "income"
+                                : "expense";
                             const flashClass = (pendingHighlightExpenseId && Number(tx.id) === Number(pendingHighlightExpenseId))
                                 ? " is-just-updated"
+                                : "";
+                            const txTitle = tx.title || tx.description || tx.category || "Transaction";
+                            const txDesc = tx.description || "";
+                            const hasDistinctNote = Boolean(txDesc && txDesc.toLowerCase() !== txTitle.toLowerCase());
+                            const paymentMethod = tx.payment_method || "";
+                            const paymentTag = paymentMethod
+                                ? '<span class="tx-payment-tag">' + escapeHtml(paymentMethod) + "</span>"
                                 : "";
                             const hasReceipt = Boolean(tx.has_receipt && tx.receipt_url);
                             const receiptChip = hasReceipt
                                 ? '<span class="tx-receipt-tag" title="Receipt attached" aria-label="Receipt attached"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>Receipt</span>'
                                 : "";
+                            const subNoteHtml = hasDistinctNote
+                                ? '<span class="tx-sub-note">' + escapeHtml(txDesc) + "</span>"
+                                : "";
+                            const amountPrefix = txType === "income" ? "+" : "";
+                            const typeLabel = txType === "income" ? "Income" : "Expense";
                             return (
-                                '<tr class="tx-row' + flashClass + '" tabindex="0" data-index="' + index + '"' +
+                                '<tr class="tx-row' + (txType === "income" ? " tx-row--income" : "") + flashClass + '" tabindex="0" data-index="' + index + '"' +
                                     ' data-id="' + escapeHtml(tx.id) + '"' +
+                                    ' data-title="' + escapeHtml(txTitle) + '"' +
                                     ' data-iso-date="' + escapeHtml(tx.iso_date || "") + '"' +
                                     ' data-date="' + escapeHtml(tx.date) + '"' +
-                                    ' data-description="' + escapeHtml(tx.description) + '"' +
+                                    ' data-description="' + escapeHtml(txDesc) + '"' +
                                     ' data-category="' + escapeHtml(tx.category) + '"' +
                                     ' data-category-key="' + key + '"' +
+                                    ' data-tx-type="' + txType + '"' +
                                     ' data-raw-amount="' + escapeHtml(tx.amount) + '"' +
                                     ' data-amount="' + escapeHtml(tx.formatted_amount) + '"' +
+                                    ' data-payment-method="' + escapeHtml(paymentMethod) + '"' +
                                     ' data-has-receipt="' + (hasReceipt ? "1" : "0") + '"' +
                                     ' data-receipt-url="' + escapeHtml(tx.receipt_url || "") + '">' +
                                     '<td class="profile-td-date">' + escapeHtml(tx.date) + "</td>" +
-                                    '<td class="profile-td-desc"><span class="tx-desc-wrap"><span class="tx-cat-dot category-dot-' + key + '" aria-hidden="true"></span><span>' + escapeHtml(tx.description) + "</span>" + receiptChip + "</span></td>" +
+                                    '<td class="profile-td-desc"><span class="tx-desc-wrap"><span class="tx-cat-dot category-dot-' + key + '" aria-hidden="true"></span><span class="tx-title-stack"><span class="tx-title-line"><span class="tx-title-main">' + escapeHtml(txTitle) + "</span>" + paymentTag + receiptChip + "</span>" + subNoteHtml + "</span></span></td>" +
                                     '<td><span class="category-badge category-' + key + '">' + escapeHtml(tx.category) + "</span></td>" +
+                                    '<td><span class="tx-type-badge tx-type-badge--' + txType + '">' + typeLabel + "</span></td>" +
                                     '<td class="profile-td-amount is-right profile-tabular">' +
                                         '<span class="tx-amount-cell">' +
-                                            '<span class="tx-amount-value">' + escapeHtml(tx.formatted_amount) + "</span>" +
+                                            '<span class="tx-amount-value tx-amount-value--' + txType + '">' + amountPrefix + escapeHtml(tx.formatted_amount) + "</span>" +
                                             '<span class="tx-row-actions">' +
-                                                '<button type="button" class="tx-row-action-btn" data-row-action="edit" aria-label="Edit ' + escapeHtml(tx.description) + '" title="Edit expense">' + ACTION_SVGS.edit + "</button>" +
-                                                '<button type="button" class="tx-row-action-btn tx-row-action-btn--danger" data-row-action="delete" aria-label="Delete ' + escapeHtml(tx.description) + '" title="Delete expense">' + ACTION_SVGS.delete + "</button>" +
+                                                '<button type="button" class="tx-row-action-btn tx-row-edit-btn" data-row-action="edit" aria-label="Edit ' + escapeHtml(txTitle) + '" title="Edit transaction">' + ACTION_SVGS.edit + "</button>" +
+                                                '<button type="button" class="tx-row-action-btn tx-row-action-btn--danger" data-row-action="delete" aria-label="Delete ' + escapeHtml(txTitle) + '" title="Delete transaction">' + ACTION_SVGS.delete + "</button>" +
                                             "</span>" +
                                         "</span>" +
                                     "</td>" +
@@ -1757,6 +2206,9 @@
                 if (activeStartDate) params.set("start_date", activeStartDate);
                 if (activeEndDate) params.set("end_date", activeEndDate);
             }
+            if (activeTxType && activeTxType !== "all") {
+                params.set("type", activeTxType);
+            }
             if (activeExactDate) {
                 params.set("date", activeExactDate);
                 params.set("limit", "50");
@@ -1766,7 +2218,7 @@
             } else if (showAllTransactions) {
                 params.set("limit", "50");
             } else {
-                params.set("limit", "5");
+                params.set("limit", String(defaultLimit));
             }
 
             const useSkeleton = opts.useSkeleton !== false && !prefersReducedMotion();
@@ -1861,6 +2313,21 @@
                 searchInput.focus();
             }
         });
+
+        if (txTypeFilterBar) {
+            txTypeFilterBar.querySelectorAll(".tx-type-chip[data-filter-type]").forEach(function (chip) {
+                chip.addEventListener("click", function () {
+                    const nextType = chip.getAttribute("data-filter-type") || "all";
+                    activeTxType = nextType;
+                    txTypeFilterBar.querySelectorAll(".tx-type-chip[data-filter-type]").forEach(function (btn) {
+                        btn.classList.toggle("is-active", btn === chip);
+                    });
+                    loadPeriodOverview(activePeriod, activeStartDate, activeEndDate, {
+                        useSkeleton: true
+                    });
+                });
+            });
+        }
 
         if (txLimitToggleBtn) {
             txLimitToggleBtn.addEventListener("click", function () {
@@ -2046,20 +2513,17 @@
                         subtitle: "Log an expense with category & quick amounts",
                         tag: "Action",
                         keywords: "add new create expense spend log",
-                        perform: function () { openExpenseModal("create", null); },
+                        perform: function () { openExpenseModal("create", { transaction_type: "expense" }); },
                     },
                     {
-                        id: "action-edit-profile",
+                        id: "action-add-income",
                         group: "Quick Actions",
-                        icon: "✎",
-                        title: "Edit profile & photo",
-                        subtitle: "Update your name, email, or avatar image",
+                        icon: "↑",
+                        title: "Add income entry",
+                        subtitle: "Log salary, freelance income, or reimbursements",
                         tag: "Action",
-                        keywords: "edit profile picture photo avatar account",
-                        perform: function () {
-                            const editBtn = document.getElementById("openEditProfileBtn");
-                            if (editBtn) editBtn.click();
-                        },
+                        keywords: "add income salary credit earn inflow",
+                        perform: function () { openExpenseModal("create", { transaction_type: "income" }); },
                     },
                     {
                         id: "action-search-tx",
@@ -2165,7 +2629,7 @@
         initDockScrollSync();
 
         if (txLimitToggleBtn) {
-            txLimitToggleBtn.hidden = totalPeriodExpenseCount <= 5;
+            txLimitToggleBtn.hidden = totalPeriodExpenseCount <= defaultLimit;
             if (!txLimitToggleBtn.hidden) {
                 txLimitToggleBtn.textContent = "Show all (" + totalPeriodExpenseCount + ")";
             }
@@ -2178,7 +2642,37 @@
             openCreateModal: function (presetIsoDate) {
                 openExpenseModal("create", presetIsoDate ? { iso_date: presetIsoDate } : null);
             },
+            openEditModal: function (txData) {
+                if (txData && txData.id) {
+                    openExpenseModal("edit", txData);
+                }
+            },
         };
+
+        (function checkDeepLinkEditExpense() {
+            const params = new URLSearchParams(window.location.search);
+            const editId = parseInt(params.get("edit_expense") || "", 10);
+            if (!editId) return;
+            params.delete("edit_expense");
+            const cleanSearch = params.toString();
+            const cleanUrl = window.location.pathname + (cleanSearch ? ("?" + cleanSearch) : "") + window.location.hash;
+            if (window.history && typeof window.history.replaceState === "function") {
+                window.history.replaceState(null, "", cleanUrl);
+            }
+            const existingRow = tbody ? tbody.querySelector('tr.tx-row[data-id="' + editId + '"]') : null;
+            if (existingRow) {
+                openExpenseModal("edit", extractTxFromRow(existingRow));
+                return;
+            }
+            fetch("/api/expenses/" + editId, { headers: { Accept: "application/json" } })
+                .then(function (resp) { return resp.ok ? resp.json() : null; })
+                .then(function (body) {
+                    if (body && body.expense) {
+                        openExpenseModal("edit", body.expense);
+                    }
+                })
+                .catch(function () {});
+        })();
 
         document.addEventListener("spendly:expenses-changed", function () {
             loadPeriodOverview(activePeriod, activeStartDate, activeEndDate, { useSkeleton: false });
@@ -2195,7 +2689,7 @@
         });
     }
 
-    if (document.getElementById("profileDashboard")) {
+    if (document.querySelector("[data-financial-app]") || document.getElementById("profileDashboard")) {
         initDashboardExperience();
     } else if (document.readyState === "loading") {
         document.addEventListener("DOMContentLoaded", initDashboardExperience);

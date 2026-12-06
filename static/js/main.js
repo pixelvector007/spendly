@@ -1131,35 +1131,18 @@
             if (isAuthed) {
                 items.push(
                     {
-                        id: "nav-profile",
+                        id: "nav-dashboard",
                         group: "Navigation",
-                        icon: "◈",
-                        title: "Dashboard & profile",
-                        subtitle: "Overview, stats, and spending identity",
+                        icon: "⌂",
+                        title: "Home Dashboard",
+                        subtitle: "Balance, income, expenses, budgets & trends",
                         tag: "Page",
-                        keywords: "dashboard profile overview summary",
+                        keywords: "home dashboard balance overview summary",
                         perform: function () {
-                            if (window.location.pathname === "/profile") {
+                            if (window.location.pathname === "/dashboard") {
                                 window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? "auto" : "smooth" });
                             } else {
-                                window.location.href = "/profile";
-                            }
-                        },
-                    },
-                    {
-                        id: "nav-card",
-                        group: "Navigation",
-                        icon: "◎",
-                        title: "Jump to Spending Card",
-                        subtitle: "Monthly chromatic expense card",
-                        tag: "Section",
-                        keywords: "card spending mesh balance",
-                        perform: function () {
-                            const target = document.getElementById("spendingCardSection");
-                            if (target) {
-                                target.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "start" });
-                            } else {
-                                window.location.href = "/profile#spendingCardSection";
+                                window.location.href = "/dashboard";
                             }
                         },
                     },
@@ -1167,16 +1150,31 @@
                         id: "nav-transactions",
                         group: "Navigation",
                         icon: "☰",
-                        title: "Jump to Transactions",
-                        subtitle: "Search, filter, and manage expenses",
-                        tag: "Section",
-                        keywords: "transactions history list ledger",
+                        title: "All Transactions",
+                        subtitle: "Search, filter, and manage income & expenses",
+                        tag: "Page",
+                        keywords: "transactions history list ledger income expense",
                         perform: function () {
-                            const target = document.getElementById("recentTransactionsSection");
-                            if (target) {
-                                target.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "start" });
+                            if (window.location.pathname === "/transactions") {
+                                window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? "auto" : "smooth" });
                             } else {
-                                window.location.href = "/profile#recentTransactionsSection";
+                                window.location.href = "/transactions";
+                            }
+                        },
+                    },
+                    {
+                        id: "nav-budgets",
+                        group: "Navigation",
+                        icon: "◎",
+                        title: "Monthly Budgets",
+                        subtitle: "Budget limits, warnings & recurring expenses",
+                        tag: "Page",
+                        keywords: "budget limits recurring schedule alert",
+                        perform: function () {
+                            if (window.location.pathname === "/budgets") {
+                                window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? "auto" : "smooth" });
+                            } else {
+                                window.location.href = "/budgets";
                             }
                         },
                     },
@@ -1184,16 +1182,31 @@
                         id: "nav-analytics",
                         group: "Navigation",
                         icon: "◔",
-                        title: "Jump to Analytics & Charts",
-                        subtitle: "Category breakdown & daily spending trend",
-                        tag: "Section",
-                        keywords: "analytics charts graph category donut trend",
+                        title: "Analytics & Insights",
+                        subtitle: "Category breakdown, trends, atmosphere & calendar",
+                        tag: "Page",
+                        keywords: "analytics charts graph category donut trend calendar recap",
                         perform: function () {
-                            const target = document.getElementById("categoryBreakdownSection");
-                            if (target) {
-                                target.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "start" });
+                            if (window.location.pathname === "/analytics") {
+                                window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? "auto" : "smooth" });
                             } else {
-                                window.location.href = "/profile#categoryBreakdownSection";
+                                window.location.href = "/analytics";
+                            }
+                        },
+                    },
+                    {
+                        id: "nav-profile",
+                        group: "Account",
+                        icon: "◈",
+                        title: "Profile & Account Settings",
+                        subtitle: "Personal details, avatar, password & theme preferences",
+                        tag: "Account",
+                        keywords: "profile account settings password security avatar logout",
+                        perform: function () {
+                            if (window.location.pathname === "/profile") {
+                                window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? "auto" : "smooth" });
+                            } else {
+                                window.location.href = "/profile";
                             }
                         },
                     }
@@ -1228,11 +1241,11 @@
                     id: "nav-home",
                     group: "Pages",
                     icon: "⌂",
-                    title: "Landing page",
+                    title: isAuthed ? "Product showcase" : "Landing page",
                     subtitle: "Spendly showcase and product tour",
                     tag: "Page",
-                    keywords: "home landing tour",
-                    perform: function () { window.location.href = "/"; },
+                    keywords: "welcome landing tour product",
+                    perform: function () { window.location.href = isAuthed ? "/welcome" : "/"; },
                 },
                 {
                     id: "nav-terms",
@@ -1515,9 +1528,74 @@
         },
     };
 
+    function initNavbarAccountMenu() {
+        const container = document.getElementById("navAccountMenu");
+        const trigger = document.getElementById("navAccountMenuBtn");
+        const dropdown = document.getElementById("navAccountDropdown");
+        const mobileToggle = document.getElementById("navMobileToggle");
+        const mobileDrawer = document.getElementById("navMobileDrawer");
+
+        if (trigger && dropdown) {
+            let isOpen = false;
+            const setDropdownOpen = function (open) {
+                isOpen = Boolean(open);
+                trigger.setAttribute("aria-expanded", String(isOpen));
+                if (isOpen) {
+                    dropdown.hidden = false;
+                    requestAnimationFrame(function () {
+                        dropdown.classList.add("is-open");
+                    });
+                } else {
+                    dropdown.classList.remove("is-open");
+                    dropdown.hidden = true;
+                }
+            };
+
+            trigger.addEventListener("click", function (event) {
+                event.stopPropagation();
+                setDropdownOpen(!isOpen);
+            });
+
+            document.addEventListener("click", function (event) {
+                if (isOpen && container && !container.contains(event.target)) {
+                    setDropdownOpen(false);
+                }
+            });
+
+            document.addEventListener("keydown", function (event) {
+                if (event.key === "Escape" && isOpen) {
+                    setDropdownOpen(false);
+                    trigger.focus();
+                }
+            });
+
+            dropdown.addEventListener("click", function (event) {
+                if (event.target.closest("a")) {
+                    setDropdownOpen(false);
+                }
+            });
+        }
+
+        if (mobileToggle && mobileDrawer) {
+            mobileToggle.addEventListener("click", function () {
+                const nextOpen = mobileToggle.getAttribute("aria-expanded") !== "true";
+                mobileToggle.setAttribute("aria-expanded", String(nextOpen));
+                mobileDrawer.hidden = !nextOpen;
+            });
+
+            mobileDrawer.addEventListener("click", function (event) {
+                if (event.target.closest("a")) {
+                    mobileToggle.setAttribute("aria-expanded", "false");
+                    mobileDrawer.hidden = true;
+                }
+            });
+        }
+    }
+
     document.addEventListener("DOMContentLoaded", function () {
         initThemeSystem();
         initNavbarScroll();
+        initNavbarAccountMenu();
         initPageTransitions();
         initTextReveals();
         initScrollReveals();

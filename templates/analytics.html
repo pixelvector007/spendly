@@ -1,0 +1,370 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import category_icon %}
+
+{% block title %}Analytics &amp; Insights · Spendly{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/profile.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+{% endblock %}
+
+{% block content %}
+<section class="profile-section financial-page"
+         id="analyticsPage"
+         data-financial-app="analytics"
+         data-active-period="{{ selected_period }}">
+    <div class="profile-container">
+        <header class="dash-page-header" data-reveal>
+            <div>
+                <h1 class="dash-page-title">Analytics &amp; Insights</h1>
+                <p class="dash-page-subtitle">Understand category splits, monthly trajectories, and daily spending habits.</p>
+            </div>
+            <div class="dash-quick-actions">
+                <button type="button" class="btn-primary dash-action-btn dash-action-btn--expense" id="openAddExpenseBtn">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+                    <span>Add Expense</span>
+                </button>
+                <button type="button" class="dash-action-btn dash-action-btn--income" id="openAddIncomeBtn">Add Income</button>
+            </div>
+        </header>
+
+        <div class="profile-status-toast glass-elevated" id="profileStatusToast" role="status" aria-live="polite" hidden></div>
+
+        {% include "partials/period_toolbar.html" %}
+
+        <section class="spending-card-showcase" id="spendingCardSection" data-reveal="mask" data-scroll-scrub aria-labelledby="spendingCardHeading">
+            <h2 id="spendingCardHeading" class="sr-only">Dynamic Spending Visual</h2>
+            <div class="spending-card-stage"
+                 id="spendingCardStage"
+                 data-dominant-category="{{ spending_card.dominant_category_key }}"
+                 data-empty="{{ 'true' if spending_card.is_empty else 'false' }}">
+                <div class="spending-card-aura" aria-hidden="true"></div>
+                <article class="spending-card spending-visual" id="dynamicSpendingCard" tabindex="0">
+                    <div class="spending-card-mesh" aria-hidden="true"></div>
+                    <div class="spending-card-frost" aria-hidden="true"></div>
+                    <div class="spending-card-sheen" aria-hidden="true"></div>
+                    <div class="spending-card-edge" aria-hidden="true"></div>
+
+                    <div class="spending-visual-content">
+                        <div class="spending-visual-summary">
+                            <div class="spending-visual-top">
+                                <span class="spending-visual-kicker">
+                                    <span class="spending-visual-kicker-dot" aria-hidden="true"></span>
+                                    <span>Spending Atmosphere</span>
+                                </span>
+                                <span class="spending-card-period" id="spendingCardPeriod">{{ spending_card.period_label }}</span>
+                            </div>
+
+                            <div class="spending-visual-metrics">
+                                <span class="spending-card-eyebrow">Total Spending</span>
+                                <p class="spending-card-total profile-tabular" id="spendingCardTotal" data-count-up data-count-delay="60">{{ spending_card.formatted_total_spent }}</p>
+                                <div class="spending-card-dominant" id="spendingCardDominant">
+                                    <span class="spending-card-dominant-dot" aria-hidden="true"></span>
+                                    <span class="spending-card-dominant-text" id="spendingCardDominantText">
+                                        {% if spending_card.dominant_category_name %}
+                                        {{ spending_card.dominant_category_name }} · {{ spending_card.dominant_category_share }}%
+                                        {% else %}
+                                        Neutral · Ready
+                                        {% endif %}
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="spending-visual-sculpture" aria-hidden="true">
+                            <div class="spending-orb-ring spending-orb-ring--outer"></div>
+                            <div class="spending-orb-ring spending-orb-ring--inner"></div>
+                            <div class="spending-orb-core">
+                                <span class="spending-orb-highlight"></span>
+                            </div>
+                            <div class="spending-orb-satellite spending-orb-satellite--one"></div>
+                            <div class="spending-orb-satellite spending-orb-satellite--two"></div>
+                        </div>
+                    </div>
+                </article>
+            </div>
+
+            <div class="spending-card-legend" id="spendingCardLegend" data-stagger-group aria-label="Spending distribution breakdown">
+                {% if spending_card.categories %}
+                    {% for item in spending_card.categories %}
+                    <a href="{{ url_for('transactions', period=selected_period) }}"
+                       class="spending-legend-pill"
+                       data-stagger-item
+                       data-category-filter="{{ item.key }}">
+                        <span class="spending-legend-dot category-dot-{{ item.key }}" aria-hidden="true"></span>
+                        <span class="spending-legend-name">{{ item.category }}</span>
+                        <span class="spending-legend-pct profile-tabular">{{ item.pct }}%</span>
+                    </a>
+                    {% endfor %}
+                {% else %}
+                    <p class="spending-legend-empty">Your spending visual shifts colors organically as you log expenses.</p>
+                {% endif %}
+            </div>
+        </section>
+
+        <section class="profile-overview-section" aria-labelledby="insightsHeading">
+            <h2 id="insightsHeading" class="profile-section-heading">Spending Patterns &amp; Highlights</h2>
+            <div class="spending-insights-grid"
+                 id="spendingInsightsGrid"
+                 data-stagger-group
+                 aria-label="Actionable spending insights"
+                 {% if not spending_insights %}hidden{% endif %}>
+                {% for insight in spending_insights %}
+                <button type="button"
+                        class="insight-pill insight-pill--{{ insight.tone }}"
+                        data-stagger-item
+                        data-insight-action="{{ insight.action }}"
+                        {% if insight.iso_date %}data-insight-date="{{ insight.iso_date }}"{% endif %}
+                        {% if insight.category %}data-insight-category="{{ insight.category }}"{% endif %}
+                        {% if insight.category_key %}data-insight-category-key="{{ insight.category_key }}"{% endif %}
+                        {% if insight.target_period %}data-insight-period="{{ insight.target_period }}"{% endif %}>
+                    <span class="insight-pill-head">
+                        <span class="insight-pill-label">{{ insight.label }}</span>
+                        <span class="insight-pill-dot" aria-hidden="true"></span>
+                    </span>
+                    <span class="insight-pill-value profile-tabular">{{ insight.value }}</span>
+                    <span class="insight-pill-detail">{{ insight.detail }}</span>
+                </button>
+                {% endfor %}
+            </div>
+        </section>
+
+        <section class="profile-card" data-reveal="perspective" aria-labelledby="category-breakdown-heading" id="categoryBreakdownSection">
+            <div class="profile-card-header">
+                <h2 id="category-breakdown-heading" class="profile-card-title" data-reveal-words data-scroll-heading data-scroll-scrub>Category Breakdown &amp; Trends</h2>
+                <span class="profile-card-meta profile-tabular" id="categoryCountMeta">{{ categories|length }} categories</span>
+            </div>
+
+            <div class="category-skeleton-wrap" id="categorySkeletonLoader" hidden aria-hidden="true">
+                <div class="category-skeleton-charts">
+                    <div class="skeleton-circle"></div>
+                    <div class="skeleton-bars">
+                        <span class="skeleton-line skeleton-line--lg"></span>
+                        <span class="skeleton-line skeleton-line--md"></span>
+                        <span class="skeleton-line skeleton-line--lg"></span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="category-chart-wrap" id="categoryChartWrap" {% if not categories %}hidden{% endif %}>
+                <div class="analytics-charts-grid analytics-charts-grid--3" data-stagger-group>
+                    <div class="analytics-chart-panel" data-stagger-item>
+                        <div class="analytics-panel-head">
+                            <span class="analytics-panel-title">Spending Mix</span>
+                            <span class="analytics-panel-hint">Hover or tap slice</span>
+                        </div>
+                        <div class="donut-chart-box">
+                            <svg id="categoryDonutSvg" class="donut-chart-svg" viewBox="0 0 180 180" role="img" aria-label="Category spending donut chart">
+                                <circle cx="90" cy="90" r="60" fill="none" stroke-width="18" class="donut-track-ring"/>
+                                <g id="categoryDonutSlices"></g>
+                            </svg>
+                            <div class="donut-center" aria-hidden="true">
+                                <span class="donut-center-label" id="donutCenterLabel">Total spent</span>
+                                <span class="donut-center-total profile-tabular" id="donutCenterTotal">{{ formatted_total_spent }}</span>
+                                <span class="donut-center-sub" id="donutCenterSub">{{ categories|length }} categories</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="analytics-chart-panel" data-stagger-item>
+                        <div class="analytics-panel-head">
+                            <span class="analytics-panel-title">Daily Trend</span>
+                            <span class="analytics-panel-hint" id="spendingTrendMeta">{{ spending_timeline|length }} active days</span>
+                        </div>
+                        <div class="trend-chart-box">
+                            <svg id="spendingTrendSvg" class="trend-chart-svg" viewBox="0 0 360 160" role="img" aria-label="Daily spending trend chart"></svg>
+                        </div>
+                    </div>
+
+                    <div class="analytics-chart-panel analytics-chart-panel--full" data-stagger-item>
+                        <div class="analytics-panel-head">
+                            <span class="analytics-panel-title">Monthly Spending Trends</span>
+                            <span class="analytics-panel-hint" id="monthlyTrendMeta">{{ monthly_timeline|length }} {{ 'month' if monthly_timeline|length == 1 else 'months' }}</span>
+                        </div>
+                        <div class="trend-chart-box">
+                            <svg id="monthlyTrendSvg" class="trend-chart-svg" viewBox="0 0 360 160" role="img" aria-label="Monthly spending trend chart"></svg>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="category-chart-header">
+                    <span>Proportional distribution</span>
+                    <span>Inspect detailed shares by category</span>
+                </div>
+                <div class="category-chart-bar" id="categoryChartBar" role="img" aria-label="Category spending distribution chart">
+                    {% for item in categories %}
+                    <div class="category-chart-segment category-fill-{{ item.key }}"
+                         data-pct="{{ item.pct }}"
+                         data-category-filter="{{ item.key }}"
+                         title="{{ item.category }}: {{ item.pct }}%"></div>
+                    {% endfor %}
+                </div>
+
+                <div class="chart-tooltip glass-elevated" id="chartTooltip" role="tooltip" aria-hidden="true">
+                    <div class="chart-tooltip-top">
+                        <span class="chart-tooltip-dot" id="chartTooltipDot" aria-hidden="true"></span>
+                        <span class="chart-tooltip-title" id="chartTooltipTitle"></span>
+                    </div>
+                    <p class="chart-tooltip-value profile-tabular" id="chartTooltipValue"></p>
+                    <p class="chart-tooltip-meta" id="chartTooltipMeta"></p>
+                </div>
+            </div>
+
+            <ul class="category-list" id="categoryList" data-stagger-group {% if not categories %}hidden{% endif %}>
+                {% for item in categories %}
+                <li class="category-item" tabindex="0" data-stagger-item data-category-filter="{{ item.key }}">
+                    <div class="category-item-row">
+                        <div class="category-item-left">
+                            <span class="category-icon-tile category-icon-{{ item.key }}" aria-hidden="true">{{ category_icon(item.key) }}</span>
+                            <span class="category-badge category-{{ item.key }}">{{ item.category }}</span>
+                            <span class="category-count">{{ item.count }} {{ 'item' if item.count == 1 else 'items' }}</span>
+                        </div>
+                        <div class="category-item-right profile-tabular">
+                            <span class="category-amount" data-count-up data-count-delay="180">{{ item.formatted_total }}</span>
+                            <span class="category-pct" data-count-up data-count-delay="220">{{ item.pct }}%</span>
+                        </div>
+                    </div>
+                    <div class="category-bar-track">
+                        <div class="category-bar-fill category-fill-{{ item.key }}" data-pct="{{ item.pct }}"></div>
+                    </div>
+                </li>
+                {% endfor %}
+            </ul>
+
+            <div class="empty-state-panel" id="categoryEmptyState" {% if categories %}hidden{% endif %}>
+                <div class="empty-state-icon" aria-hidden="true">
+                    <svg viewBox="0 0 48 48">
+                        <circle cx="24" cy="24" r="16"/>
+                        <path d="M24 8v16l11 9"/>
+                    </svg>
+                </div>
+                <p class="empty-state-title" id="categoryEmptyStateTitle">No category breakdown available yet.</p>
+                <p class="empty-state-sub">Categories appear automatically once you log expenses.</p>
+                <div class="empty-state-actions">
+                    <button type="button" class="btn-ghost empty-state-cta" id="categoryEmptyAddBtn">Log an expense</button>
+                </div>
+            </div>
+        </section>
+
+        <section class="profile-card recap-calendar-section"
+                 id="monthlyRecapSection"
+                 data-month="{{ recap_calendar.month }}"
+                 data-reveal="perspective"
+                 aria-labelledby="recapCalendarHeading">
+            <div class="profile-card-header">
+                <div class="profile-card-title-group">
+                    <h2 id="recapCalendarHeading" class="profile-card-title">Monthly Recap &amp; Calendar</h2>
+                    <span class="profile-card-meta profile-tabular" id="recapActiveDaysMeta">{{ recap_calendar.recap.active_days }} active {{ 'day' if recap_calendar.recap.active_days == 1 else 'days' }}</span>
+                </div>
+                <div class="recap-month-controls">
+                    <div class="month-nav-pill" role="group" aria-label="Navigate months">
+                        <button type="button" class="month-nav-btn" id="recapPrevMonthBtn" aria-label="Previous month">&lsaquo;</button>
+                        <span class="month-nav-label" id="recapMonthLabel">{{ recap_calendar.month_label }}</span>
+                        <button type="button" class="month-nav-btn" id="recapNextMonthBtn" aria-label="Next month">&rsaquo;</button>
+                    </div>
+                    <input type="month"
+                           id="recapMonthPicker"
+                           class="period-date-input recap-month-input"
+                           aria-label="Pick month"
+                           value="{{ recap_calendar.month }}">
+                </div>
+            </div>
+
+            <div class="recap-metrics-grid" data-stagger-group>
+                <article class="recap-metric-card" data-stagger-item>
+                    <p class="recap-metric-label">Monthly Spending</p>
+                    <p class="recap-metric-value profile-tabular" id="recapTotalSpent">{{ recap_calendar.recap.formatted_total_spent }}</p>
+                    <span class="recap-delta-pill recap-delta-pill--flat" id="recapComparisonBadge"></span>
+                </article>
+
+                <article class="recap-metric-card" data-stagger-item>
+                    <p class="recap-metric-label">Daily Average</p>
+                    <p class="recap-metric-value profile-tabular" id="recapAvgDaily">{{ recap_calendar.recap.formatted_avg_daily }} / day</p>
+                    <p class="recap-metric-sub">Calculated across month elapsed days</p>
+                </article>
+
+                <article class="recap-metric-card" data-stagger-item>
+                    <p class="recap-metric-label">Highest Category</p>
+                    <p class="recap-metric-value" id="recapTopCategory">{{ recap_calendar.recap.top_category.category if recap_calendar.recap.top_category else '—' }}</p>
+                    <p class="recap-metric-sub" id="recapTopCategorySub">
+                        {% if recap_calendar.recap.top_category %}
+                        {{ recap_calendar.recap.top_category.formatted_total }} · {{ recap_calendar.recap.top_category.pct }}% of month
+                        {% else %}
+                        No expenses recorded
+                        {% endif %}
+                    </p>
+                </article>
+
+                <article class="recap-metric-card" data-stagger-item>
+                    <p class="recap-metric-label">Largest Expense</p>
+                    <p class="recap-metric-value profile-tabular" id="recapLargestExpense">{{ recap_calendar.recap.largest_expense.formatted_amount if recap_calendar.recap.largest_expense else '₹0.00' }}</p>
+                    <p class="recap-metric-sub" id="recapLargestExpenseSub">
+                        {% if recap_calendar.recap.largest_expense %}
+                        {{ recap_calendar.recap.largest_expense.description }} · {{ recap_calendar.recap.largest_expense.formatted_date }}
+                        {% else %}
+                        No expenses yet
+                        {% endif %}
+                    </p>
+                </article>
+
+                <button type="button" class="recap-metric-card recap-metric-card--interactive" id="recapPeakDayCard" data-stagger-item>
+                    <p class="recap-metric-label">Most Expensive Day</p>
+                    <p class="recap-metric-value profile-tabular" id="recapPeakDayValue">{{ recap_calendar.recap.most_expensive_day.formatted_date if recap_calendar.recap.most_expensive_day else '—' }}</p>
+                    <p class="recap-metric-sub" id="recapPeakDaySub">
+                        {% if recap_calendar.recap.most_expensive_day %}
+                        {{ recap_calendar.recap.most_expensive_day.formatted_total }} · Click to inspect
+                        {% else %}
+                        No peak day recorded
+                        {% endif %}
+                    </p>
+                </button>
+            </div>
+
+            <div class="calendar-panel">
+                <div class="calendar-panel-head">
+                    <span class="calendar-panel-title">Daily Spending Activity</span>
+                    <div class="calendar-legend" aria-label="Spending intensity key">
+                        <span class="calendar-legend-label">Less</span>
+                        <span class="calendar-legend-swatch calendar-cell--tier-0" aria-hidden="true"></span>
+                        <span class="calendar-legend-swatch calendar-cell--tier-1" aria-hidden="true"></span>
+                        <span class="calendar-legend-swatch calendar-cell--tier-2" aria-hidden="true"></span>
+                        <span class="calendar-legend-swatch calendar-cell--tier-3" aria-hidden="true"></span>
+                        <span class="calendar-legend-swatch calendar-cell--tier-4" aria-hidden="true"></span>
+                        <span class="calendar-legend-label">More</span>
+                        <span class="calendar-legend-spike"><span class="calendar-spike-dot" aria-hidden="true"></span> High spend day</span>
+                    </div>
+                </div>
+
+                <div class="calendar-weekdays" aria-hidden="true">
+                    <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span>
+                </div>
+
+                <div class="calendar-grid" id="financialCalendarGrid" role="grid" aria-label="Monthly spending calendar"></div>
+
+                <div class="calendar-day-panel" id="calendarDayPanel" hidden>
+                    <div class="calendar-day-panel-head">
+                        <div>
+                            <h3 class="calendar-day-panel-title" id="calendarDayTitle">Selected Date</h3>
+                            <span class="calendar-day-panel-total profile-tabular" id="calendarDayTotal"></span>
+                        </div>
+                        <button type="button" class="tx-add-inline-btn" id="calendarDayAddBtn">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+                            <span>Add on date</span>
+                        </button>
+                    </div>
+                    <ul class="calendar-day-tx-list" id="calendarDayTxList" hidden></ul>
+                    <p class="calendar-day-empty" id="calendarDayEmpty" hidden>No transactions recorded on this date.</p>
+                </div>
+            </div>
+        </section>
+    </div>
+</section>
+{% endblock %}
+
+{% block modals %}
+{% include "partials/financial_modals.html" %}
+{% endblock %}
+
+{% block scripts %}
+{% include "partials/financial_scripts.html" %}
+{% endblock %}

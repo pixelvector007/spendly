@@ -1,0 +1,398 @@
+<div id="txDetailModal" class="spendly-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="txDetailModalTitle">
+    <div class="spendly-modal-dialog">
+        <div class="spendly-modal-header">
+            <h2 id="txDetailModalTitle" class="spendly-modal-title">Transaction Details</h2>
+            <button type="button" class="spendly-modal-close" data-modal-close aria-label="Close transaction details">&times;</button>
+        </div>
+        <div class="spendly-modal-body">
+            <div class="tx-detail-hero">
+                <span class="tx-detail-eyebrow" id="txDetailTypeEyebrow">Amount</span>
+                <p class="tx-detail-amount profile-tabular" id="txDetailAmount"></p>
+            </div>
+            <div class="tx-detail-list">
+                <div class="tx-detail-row">
+                    <span class="tx-detail-label">Title</span>
+                    <span class="tx-detail-value" id="txDetailTitle"></span>
+                </div>
+                <div class="tx-detail-row" id="txDetailDescRow">
+                    <span class="tx-detail-label">Notes</span>
+                    <span class="tx-detail-value" id="txDetailDesc"></span>
+                </div>
+                <div class="tx-detail-row">
+                    <span class="tx-detail-label">Category</span>
+                    <span class="tx-detail-value"><span class="category-badge" id="txDetailCat"></span></span>
+                </div>
+                <div class="tx-detail-row">
+                    <span class="tx-detail-label">Date</span>
+                    <span class="tx-detail-value" id="txDetailDate"></span>
+                </div>
+                <div class="tx-detail-row" id="txDetailPaymentRow" hidden>
+                    <span class="tx-detail-label">Payment method</span>
+                    <span class="tx-detail-value" id="txDetailPayment"></span>
+                </div>
+            </div>
+
+            <div class="tx-detail-receipt" id="txDetailReceiptSection">
+                <div class="tx-detail-receipt-head">
+                    <span class="tx-detail-label">Receipt</span>
+                    <div class="tx-detail-receipt-actions">
+                        <label for="txDetailReceiptInput" class="tx-receipt-action-btn" id="txDetailReceiptUploadBtn">
+                            <span id="txDetailReceiptUploadLabel">Attach receipt</span>
+                        </label>
+                        <input type="file"
+                               id="txDetailReceiptInput"
+                               accept="image/png,image/jpeg,image/webp"
+                               hidden>
+                        <button type="button" class="tx-receipt-action-btn" id="txDetailReceiptViewBtn" hidden>View full</button>
+                        <button type="button" class="tx-receipt-action-btn tx-receipt-action-btn--danger" id="txDetailReceiptDeleteBtn" hidden>Remove</button>
+                    </div>
+                </div>
+                <div class="tx-detail-receipt-preview" id="txDetailReceiptPreview" hidden>
+                    <button type="button" class="tx-detail-receipt-thumb-btn" id="txDetailReceiptThumbBtn" aria-label="View full size receipt">
+                        <img id="txDetailReceiptImg" alt="Attached transaction receipt">
+                    </button>
+                    <span class="tx-detail-receipt-hint">Click receipt to view full size</span>
+                </div>
+                <p class="tx-detail-receipt-empty" id="txDetailReceiptEmpty">No receipt attached to this transaction yet.</p>
+            </div>
+
+            <div class="tx-detail-footer">
+                <div class="tx-detail-actions" id="txDetailActions">
+                    <button type="button" class="tx-delete-trigger-btn" id="txDetailDeleteBtn">Delete</button>
+                    <button type="button" class="btn-primary tx-detail-edit-btn" id="txDetailEditBtn">Edit Expense</button>
+                </div>
+
+                <div class="tx-delete-confirm-bar" id="txDeleteConfirmBar" hidden>
+                    <p class="tx-delete-confirm-text" id="txDeleteConfirmText">Delete this transaction?</p>
+                    <div class="tx-delete-confirm-buttons">
+                        <button type="button" class="btn-ghost crop-action-btn" id="txDeleteCancelBtn">Keep</button>
+                        <button type="button" class="tx-delete-confirm-btn" id="txDeleteProceedBtn">Confirm delete</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="expenseFormModal" class="spendly-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="expenseFormModalTitle">
+    <div class="spendly-modal-dialog spendly-modal-dialog--wide">
+        <div class="spendly-modal-header">
+            <h2 id="expenseFormModalTitle" class="spendly-modal-title">Add Expense</h2>
+            <button type="button" class="spendly-modal-close" data-modal-close aria-label="Close transaction modal">&times;</button>
+        </div>
+        <form id="expenseForm" class="spendly-modal-body" novalidate>
+            <div class="auth-error" id="expenseFormError" role="alert" hidden></div>
+
+            <div class="tx-mode-switch" id="txModeSwitch" role="radiogroup" aria-label="Transaction type">
+                <button type="button" class="tx-mode-pill is-selected" role="radio" aria-checked="true" data-tx-mode="expense">Expense</button>
+                <button type="button" class="tx-mode-pill" role="radio" aria-checked="false" data-tx-mode="income">Income</button>
+            </div>
+
+            <div class="form-group">
+                <div class="expense-label-row">
+                    <label for="expenseTitleInput" id="expenseTitleLabel">Expense Title</label>
+                    <span class="expense-title-hint">Auto-named if left blank</span>
+                </div>
+                <input type="text"
+                       id="expenseTitleInput"
+                       name="title"
+                       class="form-input expense-title-input"
+                       maxlength="100"
+                       placeholder="e.g. Dinner with Friends, Uber to College"
+                       autocomplete="off"
+                       data-modal-initial-focus>
+            </div>
+
+            <div class="form-group">
+                <label for="expenseAmountInput">Amount (INR)</label>
+                <div class="expense-amount-wrap">
+                    <span class="expense-currency-prefix" aria-hidden="true">₹</span>
+                    <input type="number"
+                           id="expenseAmountInput"
+                           name="amount"
+                           inputmode="decimal"
+                           class="form-input expense-amount-input profile-tabular"
+                           placeholder="0.00"
+                           min="0.01"
+                           step="0.01"
+                           required>
+                </div>
+                <div class="amount-presets" aria-label="Quick amount additions">
+                    <button type="button" class="amount-preset-chip" data-amount-add="100">+₹100</button>
+                    <button type="button" class="amount-preset-chip" data-amount-add="500">+₹500</button>
+                    <button type="button" class="amount-preset-chip" data-amount-add="1000">+₹1,000</button>
+                    <button type="button" class="amount-preset-chip" data-amount-add="5000">+₹5,000</button>
+                </div>
+            </div>
+
+            <div class="form-group" id="expenseCategoryGroup">
+                <div class="expense-label-row expense-cat-header-row">
+                    <label id="expenseCategoryLabel">Category</label>
+                    <button type="button"
+                            class="expense-cat-suggest-chip"
+                            id="expenseCategorySuggestChip"
+                            hidden></button>
+                </div>
+                <input type="hidden" id="expenseCategoryInput" name="category" value="Food & Dining">
+                <div class="expense-category-grid" id="expenseCategoryGrid" role="radiogroup" aria-labelledby="expenseCategoryLabel">
+                    {% for cat_key, cat_name in expense_categories %}
+                    <button type="button"
+                            class="expense-cat-pill{% if loop.first %} is-selected{% endif %}"
+                            role="radio"
+                            aria-checked="{{ 'true' if loop.first else 'false' }}"
+                            data-category-key="{{ cat_key }}"
+                            data-category-value="{{ cat_name }}">
+                        <span class="expense-cat-dot category-dot-{{ cat_key }}" aria-hidden="true"></span>
+                        <span>{{ cat_name }}</span>
+                    </button>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="expense-two-col">
+                <div class="form-group">
+                    <label for="expenseDateInput">Date</label>
+                    <input type="date"
+                           id="expenseDateInput"
+                           name="date"
+                           class="form-input"
+                           value="{{ default_expense_date }}"
+                           required>
+                    <div class="expense-date-presets" aria-label="Quick date selection">
+                        <button type="button" class="amount-preset-chip" data-date-preset="today">Today</button>
+                        <button type="button" class="amount-preset-chip" data-date-preset="yesterday">Yesterday</button>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="expensePaymentMethodInput">Payment Method (Optional)</label>
+                    <select id="expensePaymentMethodInput" name="payment_method" class="form-input">
+                        <option value="">Not specified</option>
+                        {% for pm in payment_methods %}
+                        <option value="{{ pm }}">{{ pm }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <div class="expense-label-row">
+                    <label for="expenseDescriptionInput">Description (Optional)</label>
+                    <span class="expense-desc-counter profile-tabular" id="expenseDescCounter">0 / 160</span>
+                </div>
+                <input type="text"
+                       id="expenseDescriptionInput"
+                       name="description"
+                       class="form-input"
+                       maxlength="160"
+                       placeholder="e.g. Split dinner bill at Indiranagar">
+            </div>
+
+            <div class="form-group">
+                <div class="expense-label-row">
+                    <label for="expenseReceiptInput">Receipt (Optional)</label>
+                    <span class="expense-receipt-meta">PNG, JPG or WebP up to 5 MB</span>
+                </div>
+                <div class="expense-receipt-field" id="expenseReceiptField">
+                    <input type="file"
+                           id="expenseReceiptInput"
+                           accept="image/png,image/jpeg,image/webp"
+                           hidden>
+                    <div class="expense-receipt-empty" id="expenseReceiptEmpty">
+                        <button type="button" class="btn-ghost expense-receipt-pick-btn" id="expenseReceiptPickBtn">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+                            <span>Attach Receipt Image</span>
+                        </button>
+                    </div>
+                    <div class="expense-receipt-preview-box" id="expenseReceiptPreviewBox" hidden>
+                        <img id="expenseReceiptPreviewImg" alt="Selected receipt preview">
+                        <div class="expense-receipt-preview-info">
+                            <span class="expense-receipt-preview-name" id="expenseReceiptFileName">Receipt attached</span>
+                            <div class="expense-receipt-preview-actions">
+                                <button type="button" class="tx-receipt-action-btn" id="expenseReceiptChangeBtn">Replace</button>
+                                <button type="button" class="tx-receipt-action-btn tx-receipt-action-btn--danger" id="expenseReceiptRemoveBtn">Remove</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="edit-profile-footer">
+                <button type="button" class="btn-ghost" data-modal-close>Cancel</button>
+                <button type="submit" class="btn-primary expense-submit-btn" id="expenseSubmitBtn">
+                    <span class="expense-submit-check" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5 9.5-9.5"/></svg>
+                    </span>
+                    <span id="expenseSubmitLabel">Add Expense</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div id="budgetModal" class="spendly-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="budgetModalTitle">
+    <div class="spendly-modal-dialog">
+        <div class="spendly-modal-header">
+            <h2 id="budgetModalTitle" class="spendly-modal-title">Set Monthly Budget</h2>
+            <button type="button" class="spendly-modal-close" data-modal-close aria-label="Close budget modal">&times;</button>
+        </div>
+        <form id="budgetForm" class="spendly-modal-body" novalidate>
+            <div class="auth-error" id="budgetFormError" role="alert" hidden></div>
+
+            <div class="expense-two-col">
+                <div class="form-group">
+                    <label for="budgetCategorySelect">Budget Scope</label>
+                    <select id="budgetCategorySelect" name="category" class="form-input">
+                        <option value="__total__">Overall Monthly Budget</option>
+                        {% for _cat_key, cat_name in expense_categories %}
+                        <option value="{{ cat_name }}">{{ cat_name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="budgetMonthInput">Month</label>
+                    <input type="month"
+                           id="budgetMonthInput"
+                           name="month"
+                           class="form-input"
+                           value="{{ current_month_key }}"
+                           required>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="budgetLimitInput">Monthly Limit (INR)</label>
+                <div class="expense-amount-wrap">
+                    <span class="expense-currency-prefix" aria-hidden="true">₹</span>
+                    <input type="number"
+                           id="budgetLimitInput"
+                           name="amount_limit"
+                           inputmode="decimal"
+                           class="form-input expense-amount-input profile-tabular"
+                           placeholder="0.00"
+                           min="1"
+                           step="0.01"
+                           required
+                           data-modal-initial-focus>
+                </div>
+                <div class="amount-presets" aria-label="Quick limit additions">
+                    <button type="button" class="amount-preset-chip" data-budget-limit-add="1000">+₹1,000</button>
+                    <button type="button" class="amount-preset-chip" data-budget-limit-add="2500">+₹2,500</button>
+                    <button type="button" class="amount-preset-chip" data-budget-limit-add="5000">+₹5,000</button>
+                </div>
+            </div>
+
+            <div class="edit-profile-footer">
+                <button type="button" class="tx-detail-btn tx-detail-btn--danger" id="budgetDeleteBtn" hidden>Delete</button>
+                <button type="button" class="btn-ghost" data-modal-close>Cancel</button>
+                <button type="submit" class="btn-primary edit-save-btn" id="budgetSubmitBtn">Save Budget</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div id="recurringModal" class="spendly-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="recurringModalTitle">
+    <div class="spendly-modal-dialog">
+        <div class="spendly-modal-header">
+            <h2 id="recurringModalTitle" class="spendly-modal-title">New Recurring Expense</h2>
+            <button type="button" class="spendly-modal-close" data-modal-close aria-label="Close recurring expense modal">&times;</button>
+        </div>
+        <form id="recurringForm" class="spendly-modal-body" novalidate>
+            <div class="auth-error" id="recurringFormError" role="alert" hidden></div>
+
+            <div class="expense-two-col">
+                <div class="form-group">
+                    <label for="recurringAmountInput">Amount (INR)</label>
+                    <div class="expense-amount-wrap">
+                        <span class="expense-currency-prefix" aria-hidden="true">₹</span>
+                        <input type="number"
+                               id="recurringAmountInput"
+                               name="amount"
+                               inputmode="decimal"
+                               class="form-input expense-amount-input profile-tabular"
+                               placeholder="0.00"
+                               min="0.01"
+                               step="0.01"
+                               required
+                               data-modal-initial-focus>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="recurringCategorySelect">Category</label>
+                    <select id="recurringCategorySelect" name="category" class="form-input">
+                        {% for _cat_key, cat_name in expense_categories %}
+                        <option value="{{ cat_name }}"{% if cat_name == 'Bills & Utilities' %} selected{% endif %}>{{ cat_name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label id="recurringFreqLabel">Frequency</label>
+                <input type="hidden" id="recurringFrequencyInput" name="frequency" value="monthly">
+                <div class="recurring-freq-grid" role="radiogroup" aria-labelledby="recurringFreqLabel">
+                    <button type="button" class="expense-cat-pill" role="radio" aria-checked="false" data-recurring-freq="daily">Daily</button>
+                    <button type="button" class="expense-cat-pill" role="radio" aria-checked="false" data-recurring-freq="weekly">Weekly</button>
+                    <button type="button" class="expense-cat-pill is-selected" role="radio" aria-checked="true" data-recurring-freq="monthly">Monthly</button>
+                    <button type="button" class="expense-cat-pill" role="radio" aria-checked="false" data-recurring-freq="yearly">Yearly</button>
+                </div>
+            </div>
+
+            <div class="expense-two-col">
+                <div class="form-group">
+                    <label for="recurringDateInput" id="recurringDateLabel">Start date</label>
+                    <input type="date"
+                           id="recurringDateInput"
+                           name="start_date"
+                           class="form-input"
+                           value="{{ default_expense_date }}"
+                           required>
+                </div>
+                <div class="form-group">
+                    <label for="recurringDescInput">Description</label>
+                    <input type="text"
+                           id="recurringDescInput"
+                           name="description"
+                           class="form-input"
+                           maxlength="160"
+                           placeholder="e.g. Broadband plan">
+                </div>
+            </div>
+
+            <div class="edit-profile-footer">
+                <button type="button" class="btn-ghost" data-modal-close>Cancel</button>
+                <button type="submit" class="btn-primary edit-save-btn" id="recurringSubmitBtn">Schedule Expense</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div id="recurringHistoryModal" class="spendly-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="recurringHistoryTitle">
+    <div class="spendly-modal-dialog">
+        <div class="spendly-modal-header">
+            <div>
+                <h2 id="recurringHistoryTitle" class="spendly-modal-title">Recurring History</h2>
+                <p class="recurring-history-meta" id="recurringHistoryMeta"></p>
+            </div>
+            <button type="button" class="spendly-modal-close" data-modal-close aria-label="Close recurring history">&times;</button>
+        </div>
+        <div class="spendly-modal-body">
+            <ul class="calendar-day-tx-list" id="recurringHistoryList" hidden></ul>
+            <p class="calendar-day-empty" id="recurringHistoryEmpty" hidden>No occurrences generated yet.</p>
+        </div>
+    </div>
+</div>
+
+<div id="receiptLightboxModal" class="spendly-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="receiptLightboxTitle">
+    <div class="spendly-modal-dialog spendly-modal-dialog--lightbox">
+        <div class="spendly-modal-header">
+            <div>
+                <h2 id="receiptLightboxTitle" class="spendly-modal-title">Receipt Preview</h2>
+                <p class="recurring-history-meta" id="receiptLightboxMeta"></p>
+            </div>
+            <button type="button" class="spendly-modal-close" data-modal-close aria-label="Close receipt preview">&times;</button>
+        </div>
+        <div class="spendly-modal-body receipt-lightbox-body">
+            <img id="receiptLightboxImg" class="receipt-lightbox-img" alt="Full size receipt image">
+        </div>
+    </div>
+</div>

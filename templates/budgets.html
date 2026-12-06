@@ -1,0 +1,165 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import category_icon %}
+
+{% block title %}Monthly Budgets · Spendly{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/profile.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+{% endblock %}
+
+{% block content %}
+<section class="profile-section financial-page"
+         id="budgetsPage"
+         data-financial-app="budgets"
+         data-active-period="{{ selected_period }}">
+    <div class="profile-container">
+        <header class="dash-page-header" data-reveal>
+            <div>
+                <h1 class="dash-page-title">Budgets &amp; Recurring</h1>
+                <p class="dash-page-subtitle">Set monthly limits, watch real-time budget consumption, and automate recurring bills.</p>
+            </div>
+            <div class="dash-quick-actions">
+                <button type="button" class="btn-primary dash-action-btn" id="openBudgetHeaderBtn">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+                    <span>Set Monthly Budget</span>
+                </button>
+                <button type="button" class="btn-ghost dash-action-btn" id="openAddExpenseBtn">Add Expense</button>
+            </div>
+        </header>
+
+        <div class="profile-status-toast glass-elevated" id="profileStatusToast" role="status" aria-live="polite" hidden></div>
+
+        {% set overall_b = budgets_overview.overall %}
+        <section class="profile-card budgets-card"
+                 id="budgetsSection"
+                 data-month="{{ budgets_overview.month }}"
+                 data-reveal="perspective"
+                 aria-labelledby="budgetsHeading">
+            <div class="profile-card-header">
+                <div class="profile-card-title-group">
+                    <h2 id="budgetsHeading" class="profile-card-title">Monthly Budgets</h2>
+                    <div class="month-nav-pill" role="group" aria-label="Select budget month">
+                        <button type="button" class="month-nav-btn" id="budgetPrevMonthBtn" aria-label="Previous month">&lsaquo;</button>
+                        <span class="month-nav-label" id="budgetMonthLabel">{{ budgets_overview.month_label }}</span>
+                        <button type="button" class="month-nav-btn" id="budgetNextMonthBtn" aria-label="Next month">&rsaquo;</button>
+                    </div>
+                </div>
+                <button type="button" class="tx-add-inline-btn" id="openBudgetModalBtn">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+                    <span>Set Budget</span>
+                </button>
+            </div>
+
+            <div class="budget-overall-banner"
+                 id="budgetOverallBanner"
+                 tabindex="0"
+                 role="button"
+                 aria-label="Edit overall monthly budget"
+                 {% if not budgets_overview.items %}hidden{% endif %}>
+                <div class="budget-overall-top">
+                    <div class="budget-overall-heading">
+                        <span class="budget-overall-title" id="budgetOverallTitle">
+                            {{ 'Overall Monthly Budget' if overall_b.has_explicit_overall else 'Combined Category Budgets' }}
+                        </span>
+                        <span class="budget-status-pill budget-status-pill--{{ overall_b.status }}" id="budgetOverallStatus">
+                            {% if overall_b.status == 'exceeded' %}Exceeded{% elif overall_b.status == 'warn' %}Approaching limit{% else %}On track{% endif %} ({{ overall_b.pct_used }}%)
+                        </span>
+                    </div>
+                    <div class="budget-overall-figures profile-tabular">
+                        <span id="budgetOverallNumbers">{{ overall_b.formatted_spent }} of {{ overall_b.formatted_limit }}</span>
+                    </div>
+                </div>
+                <div class="budget-bar-track budget-bar-track--lg">
+                    <div class="budget-bar-fill budget-bar-fill--{{ overall_b.status }}"
+                         id="budgetOverallFill"
+                         data-pct="{{ overall_b.bar_pct }}"></div>
+                </div>
+                <p class="budget-overall-remaining profile-tabular" id="budgetOverallRemaining">
+                    {% if overall_b.is_over %}
+                    Exceeded by {{ overall_b.formatted_remaining }}
+                    {% else %}
+                    {{ overall_b.formatted_remaining }} remaining ({{ overall_b.pct_used }}% consumed)
+                    {% endif %}
+                </p>
+            </div>
+
+            <div class="dash-budget-warning" id="budgetExceededWarning" role="alert" {% if not overall_b.is_over %}hidden{% endif %}>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+                <span>You have exceeded your {{ budgets_overview.month_label }} monthly budget by <strong id="budgetExceededDelta">{{ overall_b.formatted_remaining }}</strong>.</span>
+            </div>
+
+            <div class="budget-category-grid" id="budgetCategoryGrid" {% if not budgets_overview.items %}hidden{% endif %}></div>
+
+            <div class="empty-state-panel" id="budgetEmptyState" {% if budgets_overview.items %}hidden{% endif %}>
+                <div class="empty-state-icon" aria-hidden="true">
+                    <svg viewBox="0 0 48 48">
+                        <rect x="8" y="12" width="32" height="24" rx="5"/>
+                        <path d="M16 24h16"/>
+                        <path d="M16 30h9"/>
+                    </svg>
+                </div>
+                <p class="empty-state-title">No monthly budgets set for this month</p>
+                <p class="empty-state-sub">Create a monthly cap or category limits to track remaining budget live as you spend.</p>
+                <div class="empty-state-actions">
+                    <button type="button" class="btn-ghost empty-state-cta" id="budgetEmptyAddBtn">Create a monthly budget</button>
+                </div>
+            </div>
+        </section>
+
+        <section class="profile-card recurring-card"
+                 id="recurringSection"
+                 data-reveal="perspective"
+                 aria-labelledby="recurringHeading">
+            <div class="profile-card-header">
+                <div class="profile-card-title-group">
+                    <h2 id="recurringHeading" class="profile-card-title">Recurring Expenses</h2>
+                    <span class="profile-card-meta profile-tabular" id="recurringMonthlyEst">{{ recurring_overview.formatted_estimated_monthly_total }} / mo est.</span>
+                </div>
+                <button type="button" class="tx-add-inline-btn" id="openRecurringModalBtn">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+                    <span>Schedule</span>
+                </button>
+            </div>
+
+            <div class="recurring-upcoming-strip"
+                 id="recurringUpcomingStrip"
+                 {% if not recurring_overview.upcoming %}hidden{% endif %}>
+                <span class="recurring-upcoming-kicker">Upcoming</span>
+                {% for item in recurring_overview.upcoming[:3] %}
+                <span class="recurring-upcoming-chip">
+                    <span class="tx-cat-dot category-dot-{{ item.category_key }}" aria-hidden="true"></span>
+                    <span>{{ item.description }}</span>
+                    <strong class="profile-tabular">{{ item.formatted_amount }}</strong>
+                    <span class="recurring-upcoming-due">{{ item.due_hint }}</span>
+                </span>
+                {% endfor %}
+            </div>
+
+            <div class="recurring-list" id="recurringList" {% if not recurring_overview.items %}hidden{% endif %}></div>
+
+            <div class="empty-state-panel" id="recurringEmptyState" {% if recurring_overview.items %}hidden{% endif %}>
+                <div class="empty-state-icon" aria-hidden="true">
+                    <svg viewBox="0 0 48 48">
+                        <path d="M36 16a14 14 0 1 0 3 13"/>
+                        <polyline points="36 8 36 16 28 16"/>
+                    </svg>
+                </div>
+                <p class="empty-state-title">No recurring expenses scheduled</p>
+                <p class="empty-state-sub">Automate rent, subscriptions, or commuting passes daily, weekly, monthly, or yearly.</p>
+                <div class="empty-state-actions">
+                    <button type="button" class="btn-ghost empty-state-cta" id="recurringEmptyAddBtn">Schedule recurring expense</button>
+                </div>
+            </div>
+        </section>
+    </div>
+</section>
+{% endblock %}
+
+{% block modals %}
+{% include "partials/financial_modals.html" %}
+{% endblock %}
+
+{% block scripts %}
+{% include "partials/financial_scripts.html" %}
+{% endblock %}

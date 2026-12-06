@@ -1,0 +1,400 @@
+/* ------------------------------------------------------------------ */
+/* Spendly Financial Dashboard, Transactions & Analytics Layout        */
+/* Uses tokens from style.css & profile.css with zero hex colors       */
+/* ------------------------------------------------------------------ */
+
+.financial-page {
+    padding-top: 1.85rem;
+}
+
+.dash-hero-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.4rem;
+    flex-wrap: wrap;
+    padding: 1.5rem 1.65rem;
+    border-radius: var(--radius-xl);
+    margin-bottom: 1.35rem;
+}
+
+.dash-hero-copy {
+    min-width: 0;
+    flex: 1 1 320px;
+}
+
+.dash-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--ink-muted);
+    margin-bottom: 0.4rem;
+}
+
+.dash-kicker-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--theme-accent);
+}
+
+.dash-title {
+    font-family: var(--font-display);
+    font-size: clamp(1.45rem, 2.2vw, 1.9rem);
+    font-weight: 700;
+    letter-spacing: -0.028em;
+    color: var(--ink);
+    line-height: 1.18;
+}
+
+.dash-subtitle {
+    margin-top: 0.35rem;
+    font-size: 0.92rem;
+    color: var(--ink-muted);
+    line-height: 1.45;
+}
+
+.dash-page-header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem 1.5rem;
+    flex-wrap: wrap;
+    margin-bottom: 1.35rem;
+}
+
+.dash-page-title {
+    font-family: var(--font-display);
+    font-size: clamp(1.5rem, 2.4vw, 1.95rem);
+    font-weight: 700;
+    letter-spacing: -0.028em;
+    color: var(--ink);
+    line-height: 1.15;
+}
+
+.dash-page-subtitle {
+    margin-top: 0.3rem;
+    font-size: 0.9rem;
+    color: var(--ink-muted);
+}
+
+/* ------------------------------------------------------------------ */
+/* Quick Actions Strip                                                 */
+/* ------------------------------------------------------------------ */
+
+.dash-quick-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.55rem;
+}
+
+.dash-action-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.42rem;
+    min-height: 38px;
+    padding: 0.5rem 0.95rem;
+    border-radius: var(--radius-md);
+    font-family: var(--font-body);
+    font-size: 0.84rem;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: transform var(--dur-fast) var(--ease-spring),
+                background-color var(--dur-fast) var(--ease-out),
+                border-color var(--dur-fast) var(--ease-out),
+                box-shadow var(--dur-fast) var(--ease-out);
+}
+
+.dash-action-btn:active {
+    transform: scale(0.97);
+}
+
+.dash-action-btn--income {
+    border: 1px solid rgba(22, 163, 74, 0.28);
+    background: var(--success-soft);
+    color: var(--success-text);
+}
+
+.dash-action-btn--income:hover {
+    background: rgba(22, 163, 74, 0.16);
+    border-color: rgba(22, 163, 74, 0.44);
+}
+
+/* ------------------------------------------------------------------ */
+/* 4-Card Modern Financial Summary Grid (Non-credit-card SaaS style)   */
+/* ------------------------------------------------------------------ */
+
+.dash-overview-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1rem;
+}
+
+.dash-metric-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 0.45rem;
+}
+
+.dash-indicator-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.22rem 0.56rem;
+    border-radius: 999px;
+    font-size: 0.69rem;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+}
+
+.dash-indicator-pill.is-positive {
+    background: var(--success-soft);
+    color: var(--success-text);
+}
+
+.dash-indicator-pill.is-negative {
+    background: var(--danger-light);
+    color: var(--danger);
+}
+
+.dash-indicator-pill.is-warn {
+    background: var(--warn-soft);
+    color: var(--warn-text);
+}
+
+.dash-indicator-pill.is-neutral {
+    background: rgba(128, 128, 138, 0.12);
+    color: var(--ink-muted);
+}
+
+.is-positive-val {
+    color: var(--success-text);
+}
+
+.is-negative-val {
+    color: var(--danger);
+}
+
+/* ------------------------------------------------------------------ */
+/* Monthly Budget Preview & Warning Banner                             */
+/* ------------------------------------------------------------------ */
+
+.dash-card-header-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}
+
+.dash-subtle-link {
+    padding: 0.42rem 0.85rem;
+    min-height: 34px;
+    font-size: 0.8rem;
+}
+
+.dash-budget-warning {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin-top: 0.9rem;
+    padding: 0.78rem 1rem;
+    border-radius: var(--radius-md);
+    background: var(--danger-light);
+    border: 1px solid var(--danger-border);
+    color: var(--danger);
+    font-size: 0.86rem;
+    font-weight: 500;
+}
+
+.dash-budget-warning[hidden] {
+    display: none;
+}
+
+.dash-view-all-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.48rem 0.95rem;
+    font-size: 0.82rem;
+    font-weight: 600;
+}
+
+/* ------------------------------------------------------------------ */
+/* Transaction Type Filter & Income/Expense Visual Indicators          */
+/* ------------------------------------------------------------------ */
+
+.tx-filter-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    margin-bottom: 0.85rem;
+}
+
+.tx-type-filter-bar {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+}
+
+.tx-type-chip {
+    padding: 0.36rem 0.82rem;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--glass-bg-subtle);
+    color: var(--ink-muted);
+    font-family: var(--font-body);
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color var(--dur-fast) var(--ease-out),
+                color var(--dur-fast) var(--ease-out),
+                border-color var(--dur-fast) var(--ease-out);
+}
+
+.tx-type-chip:hover {
+    color: var(--ink);
+    border-color: var(--border-strong);
+}
+
+.tx-type-chip.is-active {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--paper);
+}
+
+.tx-type-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.22rem 0.58rem;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+}
+
+.tx-type-badge--income {
+    background: var(--success-soft);
+    color: var(--success-text);
+}
+
+.tx-type-badge--expense {
+    background: rgba(128, 128, 138, 0.11);
+    color: var(--ink-soft);
+}
+
+.tx-amount-value--income {
+    color: var(--success-text);
+}
+
+.category-dot-income {
+    background: var(--success);
+}
+
+.category-badge.category-income {
+    background: var(--success-soft);
+    color: var(--success-text);
+    border-color: rgba(22, 163, 74, 0.25);
+}
+
+.category-icon-income {
+    background: var(--success-soft);
+    color: var(--success-text);
+}
+
+/* ------------------------------------------------------------------ */
+/* Add / Edit Modal: Expense vs Income Mode Switcher                   */
+/* ------------------------------------------------------------------ */
+
+.tx-mode-switch {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.35rem;
+    padding: 0.28rem;
+    border-radius: var(--radius-md);
+    background: rgba(128, 128, 138, 0.11);
+    margin-bottom: 1rem;
+}
+
+.tx-mode-pill {
+    padding: 0.5rem 0.8rem;
+    border: none;
+    border-radius: calc(var(--radius-md) - 3px);
+    background: transparent;
+    color: var(--ink-muted);
+    font-family: var(--font-body);
+    font-size: 0.84rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color var(--dur-fast) var(--ease-out),
+                color var(--dur-fast) var(--ease-out),
+                box-shadow var(--dur-fast) var(--ease-out);
+}
+
+.tx-mode-pill.is-selected {
+    background: var(--paper-card);
+    color: var(--ink);
+    box-shadow: var(--shadow-xs);
+}
+
+.spendly-modal.is-income-mode .tx-mode-pill[data-tx-mode="income"].is-selected {
+    background: var(--success);
+    color: var(--on-accent);
+}
+
+.spendly-modal.is-income-mode .expense-submit-btn {
+    background: var(--success);
+    border-color: var(--success);
+    color: var(--on-accent);
+}
+
+.analytics-charts-grid--3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.analytics-chart-panel--full {
+    grid-column: 1 / -1;
+}
+
+/* ------------------------------------------------------------------ */
+/* Responsive Breakpoints                                              */
+/* ------------------------------------------------------------------ */
+
+@media (max-width: 1080px) {
+    .dash-overview-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 720px) {
+    .dash-hero-header {
+        padding: 1.2rem 1.15rem;
+    }
+
+    .analytics-charts-grid--3 {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 600px) {
+    .dash-overview-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .dash-quick-actions {
+        width: 100%;
+    }
+
+    .dash-action-btn {
+        flex: 1 1 calc(50% - 0.35rem);
+    }
+}

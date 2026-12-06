@@ -18,6 +18,41 @@
         return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
     }
 
+    const CATEGORY_ALIASES = {
+        food: "Food & Dining",
+        "food & dining": "Food & Dining",
+        transport: "Transportation",
+        transportation: "Transportation",
+        bills: "Bills & Utilities",
+        "bills & utilities": "Bills & Utilities",
+        health: "Healthcare",
+        healthcare: "Healthcare",
+        groceries: "Groceries",
+        grocery: "Groceries",
+        "personal care": "Personal Care",
+        "personal-care": "Personal Care",
+    };
+
+    function selectCategoryOption(selectEl, rawCategory) {
+        if (!selectEl) return;
+        const val = String(rawCategory || "Bills & Utilities").trim();
+        const opts = Array.from(selectEl.options || []);
+        const exact = opts.find(function (o) { return o.value === val; });
+        if (exact) {
+            selectEl.value = exact.value;
+            return;
+        }
+        const alias = CATEGORY_ALIASES[val.toLowerCase()];
+        if (alias) {
+            const matched = opts.find(function (o) { return o.value === alias; });
+            if (matched) {
+                selectEl.value = matched.value;
+                return;
+            }
+        }
+        if (opts.length) selectEl.value = opts[0].value;
+    }
+
     const ACTION_SVGS = {
         history: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>',
         pause: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>',
@@ -148,7 +183,7 @@
                         const occCountText = item.generated_count === 1 ? "1 posted" : item.generated_count + " posted";
 
                         return (
-                            '<article class="recurring-item-row' + pausedCls + ' glass-subtle" data-rule-id="' + item.id + '">' +
+                            '<article class="recurring-item-row' + pausedCls + '" data-rule-id="' + item.id + '">' +
                                 '<div class="recurring-item-main">' +
                                     '<span class="tx-cat-dot category-dot-' + key + '" aria-hidden="true"></span>' +
                                     '<div class="recurring-item-copy">' +
@@ -202,7 +237,7 @@
             if (modalTitleEl) modalTitleEl.textContent = isEdit ? "Edit Recurring Expense" : "New Recurring Expense";
             if (submitBtnEl) submitBtnEl.textContent = isEdit ? "Save Changes" : "Schedule Expense";
             if (amountInputEl) amountInputEl.value = isEdit ? String(rule.amount || "") : "";
-            if (categorySelectEl) categorySelectEl.value = isEdit ? (rule.category || "Bills") : "Bills";
+            if (categorySelectEl) selectCategoryOption(categorySelectEl, isEdit ? (rule.category || "Bills & Utilities") : "Bills & Utilities");
             if (descInputEl) descInputEl.value = isEdit ? (rule.description || "") : "";
             if (dateLabelEl) dateLabelEl.textContent = isEdit ? "Next occurrence date" : "Start date";
             if (dateInputEl) dateInputEl.value = isEdit ? (rule.next_run_date || todayIso()) : todayIso();

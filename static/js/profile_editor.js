@@ -14,6 +14,8 @@
 
     const modalEl = document.getElementById("editProfileModal");
     const openBtn = document.getElementById("openEditProfileBtn");
+    const openInfoBtn = document.getElementById("openEditInfoBtn");
+    const changePhotoQuickBtn = document.getElementById("changePhotoQuickBtn");
     const avatarTriggerBtn = document.getElementById("profileAvatarTrigger");
     const form = document.getElementById("editProfileForm");
     const errorBox = document.getElementById("editProfileError");
@@ -32,6 +34,8 @@
 
     const navUserNameEl = document.getElementById("navUserName");
     const navUserAvatarEl = document.getElementById("navUserAvatar");
+    const navDropdownNameEl = document.getElementById("navDropdownName");
+    const navDropdownEmailEl = document.getElementById("navDropdownEmail");
     const dockProfileIconEl = document.getElementById("dockProfileIcon");
 
     const dropZone = document.getElementById("avatarDropZone");
@@ -459,9 +463,15 @@
         img.src = objectUrl;
     }
 
-    function updateNavAvatar(avatarUrl, name, initials) {
+    function updateNavAvatar(avatarUrl, name, initials, email) {
         if (navUserNameEl) {
             navUserNameEl.textContent = name;
+        }
+        if (navDropdownNameEl) {
+            navDropdownNameEl.textContent = name;
+        }
+        if (navDropdownEmailEl && email) {
+            navDropdownEmailEl.textContent = email;
         }
         if (navUserAvatarEl) {
             while (navUserAvatarEl.firstChild) {
@@ -545,13 +555,25 @@
             }
         }
 
-        updateNavAvatar(nextAvatarUrl, nextName, nextInitials);
+        updateNavAvatar(nextAvatarUrl, nextName, nextInitials, nextEmail);
     }
 
     /* Trigger bindings */
     if (openBtn) {
         openBtn.addEventListener("click", function () {
             openProfileModal("name");
+        });
+    }
+
+    if (openInfoBtn) {
+        openInfoBtn.addEventListener("click", function () {
+            openProfileModal("name");
+        });
+    }
+
+    if (changePhotoQuickBtn) {
+        changePhotoQuickBtn.addEventListener("click", function () {
+            openProfileModal("avatar");
         });
     }
 
@@ -886,4 +908,165 @@
             }
         }
     });
+
+    /* -------------------------------------------------------------- */
+    /* Account Security: Change Password Form                         */
+    /* -------------------------------------------------------------- */
+
+    const pwForm = document.getElementById("changePasswordForm");
+    const pwErrorBox = document.getElementById("changePasswordError");
+    const pwCurrentInput = document.getElementById("currentPasswordInput");
+    const pwNewInput = document.getElementById("newPasswordInput");
+    const pwConfirmInput = document.getElementById("confirmPasswordInput");
+    const pwSubmitBtn = document.getElementById("changePasswordSubmitBtn");
+
+    function setPwError(msg) {
+        if (!pwErrorBox) return;
+        pwErrorBox.textContent = msg;
+        pwErrorBox.hidden = false;
+    }
+
+    function clearPwError() {
+        if (!pwErrorBox) return;
+        pwErrorBox.hidden = true;
+        pwErrorBox.textContent = "";
+    }
+
+    if (pwForm) {
+        [pwCurrentInput, pwNewInput, pwConfirmInput].forEach(function (inp) {
+            if (!inp) return;
+            inp.addEventListener("input", clearPwError);
+        });
+
+        pwForm.addEventListener("submit", async function (event) {
+            event.preventDefault();
+            clearPwError();
+
+            const cur = pwCurrentInput ? pwCurrentInput.value : "";
+            const next = pwNewInput ? pwNewInput.value : "";
+            const confirm = pwConfirmInput ? pwConfirmInput.value : "";
+
+            if (!cur) {
+                setPwError("Please enter your current password.");
+                if (pwCurrentInput) pwCurrentInput.focus();
+                return;
+            }
+            if (next.length < 8 || !next.trim()) {
+                setPwError("New password must be at least 8 characters long.");
+                if (pwNewInput) pwNewInput.focus();
+                return;
+            }
+            if (next !== confirm) {
+                setPwError("New passwords do not match.");
+                if (pwConfirmInput) pwConfirmInput.focus();
+                return;
+            }
+
+            if (pwSubmitBtn) {
+                pwSubmitBtn.disabled = true;
+                pwSubmitBtn.textContent = "Updating...";
+            }
+
+            try {
+                const res = await fetch("/api/profile/password", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json", Accept: "application/json" },
+                    body: JSON.stringify({
+                        current_password: cur,
+                        new_password: next,
+                        confirm_password: confirm
+                    })
+                });
+                const payload = await res.json();
+                if (!res.ok) {
+                    throw new Error(payload.error || "Could not update password.");
+                }
+                pwForm.reset();
+                showToast("Password updated successfully.");
+            } catch (err) {
+                setPwError(err && err.message ? err.message : "Could not update password.");
+            } finally {
+                if (pwSubmitBtn) {
+                    pwSubmitBtn.disabled = false;
+                    pwSubmitBtn.textContent = "Update Password";
+                }
+            }
+        });
+    }
+
+    /* -------------------------------------------------------------- */
+    /* Account Management: Permanent Account Deletion                 */
+    /* -------------------------------------------------------------- */
+
+    const deleteModalEl = document.getElementById("deleteAccountModal");
+    const openDeleteBtn = document.getElementById("openDeleteAccountBtn");
+    const deleteForm = document.getElementById("deleteAccountForm");
+    const deleteErrorBox = document.getElementById("deleteAccountError");
+    const deletePasswordInput = document.getElementById("deleteAccountPasswordInput");
+    const confirmDeleteBtn = document.getElementById("confirmDeleteAccountBtn");
+
+    const deleteController = deleteModalEl && window.SpendlyMotion && typeof window.SpendlyMotion.createModalController === "function"
+        ? window.SpendlyMotion.createModalController(deleteModalEl, {
+            onClose: function () {
+                if (deleteErrorBox) {
+                    deleteErrorBox.hidden = true;
+                    deleteErrorBox.textContent = "";
+                }
+                if (deletePasswordInput) deletePasswordInput.value = "";
+            }
+        })
+        : null;
+
+    if (openDeleteBtn && deleteController) {
+        openDeleteBtn.addEventListener("click", function () {
+            deleteController.open();
+        });
+    }
+
+    if (deleteForm) {
+        deleteForm.addEventListener("submit", async function (event) {
+            event.preventDefault();
+            if (deleteErrorBox) {
+                deleteErrorBox.hidden = true;
+                deleteErrorBox.textContent = "";
+            }
+
+            const pwd = deletePasswordInput ? deletePasswordInput.value : "";
+            if (!pwd) {
+                if (deleteErrorBox) {
+                    deleteErrorBox.textContent = "Please enter your password to confirm deletion.";
+                    deleteErrorBox.hidden = false;
+                }
+                if (deletePasswordInput) deletePasswordInput.focus();
+                return;
+            }
+
+            if (confirmDeleteBtn) {
+                confirmDeleteBtn.disabled = true;
+                confirmDeleteBtn.textContent = "Deleting...";
+            }
+
+            try {
+                const res = await fetch("/api/profile/delete", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json", Accept: "application/json" },
+                    body: JSON.stringify({ password: pwd })
+                });
+                const payload = await res.json();
+                if (!res.ok) {
+                    throw new Error(payload.error || "Could not delete account.");
+                }
+                window.location.href = (payload && payload.redirect) || "/login";
+            } catch (err) {
+                if (deleteErrorBox) {
+                    deleteErrorBox.textContent = err && err.message ? err.message : "Could not delete account.";
+                    deleteErrorBox.hidden = false;
+                }
+                if (confirmDeleteBtn) {
+                    confirmDeleteBtn.disabled = false;
+                    confirmDeleteBtn.textContent = "Delete Permanently";
+                }
+            }
+        });
+    }
 })();

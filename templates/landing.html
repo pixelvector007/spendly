@@ -9,15 +9,8 @@
 {% block content %}
 
 <section class="hero" id="heroSection" data-section-tone="hero">
-    <div class="hero-depth-layer" aria-hidden="true">
-        <span class="hero-parallax-orb hero-parallax-orb--emerald"></span>
-        <span class="hero-parallax-orb hero-parallax-orb--amber"></span>
-        <span class="hero-parallax-ring"></span>
-    </div>
-
     <div class="hero-inner" data-scroll-scrub>
         <div class="hero-badge">
-            <span class="hero-badge-dot"></span>
             Free to use · No credit card needed
         </div>
         <h1 class="hero-title" data-reveal-words data-reveal-immediate>
@@ -35,18 +28,7 @@
     </div>
 
     <div class="hero-mockup-wrap" id="heroMockupWrap" data-scroll-scrub>
-        <div class="hero-float-chip hero-float-chip--left glass-elevated" aria-hidden="true">
-            <span class="hero-float-dot hero-float-dot--food"></span>
-            <span class="hero-float-label">Filter Coffee</span>
-            <span class="hero-float-amt">−₹180</span>
-        </div>
-        <div class="hero-float-chip hero-float-chip--right glass-elevated" aria-hidden="true">
-            <span class="hero-float-dot hero-float-dot--good"></span>
-            <span class="hero-float-label">Monthly pace</span>
-            <span class="hero-float-amt is-good">−12%</span>
-        </div>
-
-        <div class="hero-mockup glass-elevated">
+        <div class="hero-mockup">
             <div class="mockup-topbar">
                 <div class="mockup-dots">
                     <span class="mockup-dot mockup-dot-red"></span>
@@ -62,24 +44,24 @@
             </div>
 
             <div class="mockup-stats" data-stagger-group>
-                <div class="mockup-stat-card glass-subtle" data-stagger-item>
+                <div class="mockup-stat-card" data-stagger-item>
                     <div class="mockup-stat-label" id="mockupSpentLabel">This month</div>
                     <div class="mockup-stat-value" id="mockupSpentValue" data-count-up data-count-delay="280">₹18,240</div>
                     <div class="mockup-stat-meta is-up" id="mockupSpentMeta">+12% vs last</div>
                 </div>
-                <div class="mockup-stat-card glass-subtle" data-stagger-item>
+                <div class="mockup-stat-card" data-stagger-item>
                     <div class="mockup-stat-label">Budget left</div>
                     <div class="mockup-stat-value" id="mockupBudgetValue" data-count-up data-count-delay="360">₹6,760</div>
                     <div class="mockup-stat-meta is-good" id="mockupBudgetMeta">43% remaining</div>
                 </div>
-                <div class="mockup-stat-card glass-subtle" data-stagger-item>
+                <div class="mockup-stat-card" data-stagger-item>
                     <div class="mockup-stat-label">Transactions</div>
                     <div class="mockup-stat-value" id="mockupCountValue" data-count-up data-count-delay="440">34</div>
                     <div class="mockup-stat-meta is-neutral" id="mockupCountMeta">this month</div>
                 </div>
             </div>
 
-            <div class="mockup-bars-card glass-subtle">
+            <div class="mockup-bars-card">
                 <div class="mockup-bar-row" tabindex="0" data-mockup-bar="food">
                     <span class="mockup-bar-label">Food</span>
                     <div class="mockup-bar-track">
@@ -146,8 +128,7 @@
             </div>
 
             <div class="story-stage-col">
-                <div class="story-stage-card glass-elevated" id="storyStageCard" data-active-step="0" data-reveal="mask">
-                    <div class="story-stage-glow" aria-hidden="true"></div>
+                <div class="story-stage-card" id="storyStageCard" data-active-step="0" data-reveal="mask">
                     <div class="story-stage-topbar">
                         <span class="story-stage-pill" id="storyStagePill">01 · Instant Entry</span>
                         <div class="story-stage-dots" role="tablist" aria-label="Showcase steps">
@@ -160,7 +141,7 @@
                     <div class="story-scenes">
                         <!-- Scene 0: Instant Expense Logging -->
                         <div class="story-scene story-scene--0 is-active">
-                            <div class="story-entry-card glass-subtle">
+                            <div class="story-entry-card">
                                 <div class="story-entry-head">
                                     <span class="story-entry-badge">New Expense</span>
                                     <span class="story-entry-check" aria-hidden="true">
@@ -205,7 +186,7 @@
 
                         <!-- Scene 2: Daily Trend & Clarity -->
                         <div class="story-scene story-scene--2">
-                            <div class="story-trend-card glass-subtle">
+                            <div class="story-trend-card">
                                 <div class="story-trend-head">
                                     <div>
                                         <span class="story-trend-kicker">7-Day Spending Pulse</span>

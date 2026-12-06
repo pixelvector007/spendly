@@ -34,6 +34,41 @@
         del: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>',
     };
 
+    const CATEGORY_ALIASES = {
+        food: "Food & Dining",
+        "food & dining": "Food & Dining",
+        transport: "Transportation",
+        transportation: "Transportation",
+        bills: "Bills & Utilities",
+        "bills & utilities": "Bills & Utilities",
+        health: "Healthcare",
+        healthcare: "Healthcare",
+        groceries: "Groceries",
+        grocery: "Groceries",
+        "personal care": "Personal Care",
+        "personal-care": "Personal Care",
+    };
+
+    function selectCategoryOption(selectEl, rawCategory) {
+        if (!selectEl) return;
+        const val = String(rawCategory || "__total__").trim();
+        const opts = Array.from(selectEl.options || []);
+        const exact = opts.find(function (o) { return o.value === val; });
+        if (exact) {
+            selectEl.value = exact.value;
+            return;
+        }
+        const alias = CATEGORY_ALIASES[val.toLowerCase()];
+        if (alias) {
+            const matched = opts.find(function (o) { return o.value === alias; });
+            if (matched) {
+                selectEl.value = matched.value;
+                return;
+            }
+        }
+        selectEl.value = "__total__";
+    }
+
     function statusLabel(status) {
         if (status === "exceeded") return "Exceeded";
         if (status === "warn") return "Approaching limit";
@@ -57,6 +92,9 @@
         const overallAmountEl = document.getElementById("budgetOverallNumbers");
         const overallRemainEl = document.getElementById("budgetOverallRemaining");
         const overallFillEl = document.getElementById("budgetOverallFill");
+        const exceededWarningEl = document.getElementById("budgetExceededWarning");
+        const exceededDeltaEl = document.getElementById("budgetExceededDelta");
+        const headerAddBtn = document.getElementById("openBudgetHeaderBtn");
         const categoryGridEl = document.getElementById("budgetCategoryGrid");
         const emptyStateEl = document.getElementById("budgetEmptyState");
 
@@ -155,12 +193,20 @@
                     if (overallRemainEl) {
                         overallRemainEl.textContent = overall.is_over
                             ? "Exceeded by " + (overall.formatted_remaining || "₹0.00")
-                            : (overall.formatted_remaining || "₹0.00") + " remaining";
+                            : (overall.formatted_remaining || "₹0.00") + " remaining (" + Number(overall.pct_used || 0) + "% consumed)";
                     }
                     if (overallFillEl) {
                         overallFillEl.className = "budget-bar-fill budget-bar-fill--" + status;
                         overallFillEl.setAttribute("data-pct", String(overall.bar_pct || 0));
                     }
+                }
+            }
+
+            if (exceededWarningEl) {
+                const showWarning = Boolean(hasAny && overall.is_over);
+                exceededWarningEl.hidden = !showWarning;
+                if (showWarning && exceededDeltaEl) {
+                    exceededDeltaEl.textContent = overall.formatted_remaining || "₹0.00";
                 }
             }
 
@@ -176,7 +222,7 @@
                             ? "Over by " + item.formatted_remaining
                             : item.formatted_remaining + " left";
                         return (
-                            '<article class="budget-item-card budget-item-card--' + status + ' glass-subtle" data-budget-id="' + item.id + '">' +
+                            '<article class="budget-item-card budget-item-card--' + status + '" data-budget-id="' + item.id + '">' +
                                 '<div class="budget-item-top">' +
                                     '<div class="budget-item-cat">' +
                                         '<span class="tx-cat-dot category-dot-' + key + '" aria-hidden="true"></span>' +
@@ -240,7 +286,7 @@
                 modalTitleEl.textContent = isEdit ? "Edit Monthly Budget" : "Set Monthly Budget";
             }
             if (categorySelectEl) {
-                categorySelectEl.value = isEdit ? (item.category || "__total__") : "__total__";
+                selectCategoryOption(categorySelectEl, isEdit ? (item.category || "__total__") : "__total__");
             }
             if (monthInputEl) {
                 monthInputEl.value = (isEdit && item.month) ? item.month : currentMonth;
@@ -299,7 +345,7 @@
         }
 
         /* Event Wiring */
-        [openModalBtn, emptyAddBtn].filter(Boolean).forEach(function (btn) {
+        [openModalBtn, emptyAddBtn, headerAddBtn].filter(Boolean).forEach(function (btn) {
             btn.addEventListener("click", function () {
                 openBudgetModal(null);
             });

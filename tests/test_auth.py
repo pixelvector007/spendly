@@ -55,7 +55,7 @@ def test_post_login_demo_user_sets_session_and_updates_navbar(client, login_emai
     )
 
     assert resp.status_code == 302
-    assert resp.headers["Location"].endswith("/profile")
+    assert resp.headers["Location"].endswith("/dashboard")
 
     with client.session_transaction() as sess:
         assert "user_id" in sess
@@ -63,12 +63,12 @@ def test_post_login_demo_user_sets_session_and_updates_navbar(client, login_emai
         assert sess["user_name"] == "Demo User"
         assert "password_hash" not in sess
 
-    profile_resp = client.get("/profile")
-    profile_html = profile_resp.get_data(as_text=True)
-    assert profile_resp.status_code == 200
-    assert "Demo User" in profile_html
-    assert "Log out" in profile_html
-    assert "Get started" not in profile_html
+    dash_resp = client.get("/dashboard")
+    dash_html = dash_resp.get_data(as_text=True)
+    assert dash_resp.status_code == 200
+    assert "Demo User" in dash_html
+    assert "Logout" in dash_html
+    assert "Get started" not in dash_html
 
 
 def test_post_login_newly_registered_user(client):
@@ -90,7 +90,7 @@ def test_post_login_newly_registered_user(client):
         follow_redirects=False,
     )
     assert login_resp.status_code == 302
-    assert login_resp.headers["Location"].endswith("/profile")
+    assert login_resp.headers["Location"].endswith("/dashboard")
 
     with client.session_transaction() as sess:
         assert "user_id" in sess
@@ -152,13 +152,13 @@ def test_post_login_missing_fields(client, payload):
         assert "user_id" not in sess
 
 
-def test_get_login_while_authenticated_redirects_to_profile(client):
-    """Authenticated users visiting GET /login are redirected to /profile."""
+def test_get_login_while_authenticated_redirects_to_dashboard(client):
+    """Authenticated users visiting GET /login are redirected to /dashboard."""
     client.post("/login", data={"email": "demo@spendly.com", "password": "demo123"})
 
     resp = client.get("/login", follow_redirects=False)
     assert resp.status_code == 302
-    assert resp.headers["Location"].endswith("/profile")
+    assert resp.headers["Location"].endswith("/dashboard")
 
 
 def test_logout_clears_session_and_redirects_to_login(client):

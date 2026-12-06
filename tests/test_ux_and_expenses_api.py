@@ -164,6 +164,8 @@ def test_interactive_ux_markup_and_assets_present(client):
     assert 'id="registerPasswordStrength"' in reg_html
 
     client.post("/login", data={"email": "demo@spendly.com", "password": "demo123"})
+    dash_html = client.get("/dashboard").get_data(as_text=True)
+    analytics_html = client.get("/analytics").get_data(as_text=True)
     profile_html = client.get("/profile").get_data(as_text=True)
 
     for marker in [
@@ -173,20 +175,22 @@ def test_interactive_ux_markup_and_assets_present(client):
         'id="txSkeletonLoader"',
         'id="categorySkeletonLoader"',
         'id="categoryDonutSvg"',
-        'id="spendingTrendSvg"',
+        'id="monthlyTrendSvg"',
         'id="chartTooltip"',
         'id="expenseFormModal"',
         'id="txDeleteConfirmBar"',
-        'id="editAvatarLiveCanvas"',
         'id="dashboardAnalyticsInitialData"',
         "dashboard_charts.js",
         "expenses_manager.js",
     ]:
-        assert marker in profile_html
+        assert marker in dash_html
+
+    assert 'id="spendingTrendSvg"' in analytics_html
+    assert 'id="editAvatarLiveCanvas"' in profile_html
 
     match = re.search(
         r'<script type="application/json" id="dashboardAnalyticsInitialData">(.*?)</script>',
-        profile_html,
+        analytics_html,
         re.DOTALL,
     )
     assert match is not None
@@ -214,14 +218,14 @@ def test_scroll_choreography_markup_css_and_reduced_motion(client):
     assert "data-reveal-words" in terms_html
 
     client.post("/login", data={"email": "demo@spendly.com", "password": "demo123"})
-    profile_html = client.get("/profile").get_data(as_text=True)
+    analytics_html = client.get("/analytics").get_data(as_text=True)
     for token in [
         'data-reveal="mask"',
         'data-reveal="perspective"',
         "data-stagger-group",
         "data-scroll-heading",
     ]:
-        assert token in profile_html
+        assert token in analytics_html
 
     style_css = (ROOT_DIR / "static" / "css" / "style.css").read_text(encoding="utf-8")
     landing_css = (ROOT_DIR / "static" / "css" / "landing.css").read_text(encoding="utf-8")
@@ -309,7 +313,8 @@ def test_command_palette_insights_and_mobile_polish_present(client):
     assert 'id="cmdPaletteInput"' in landing_html
 
     client.post("/login", data={"email": "demo@spendly.com", "password": "demo123"})
-    profile_html = client.get("/profile").get_data(as_text=True)
+    analytics_html = client.get("/analytics").get_data(as_text=True)
+    dash_html = client.get("/dashboard").get_data(as_text=True)
     for marker in [
         'id="spendingInsightsGrid"',
         'id="txDayFilterPill"',
@@ -317,11 +322,11 @@ def test_command_palette_insights_and_mobile_polish_present(client):
         'data-date-preset="yesterday"',
         'inputmode="decimal"',
     ]:
-        assert marker in profile_html
+        assert marker in analytics_html or marker in dash_html
 
     match = re.search(
         r'<script type="application/json" id="dashboardAnalyticsInitialData">(.*?)</script>',
-        profile_html,
+        analytics_html,
         re.DOTALL,
     )
     assert match is not None

@@ -1,37 +1,15 @@
 {% extends "base.html" %}
 
-{% block title %}{{ user["name"] }} — Profile · Spendly{% endblock %}
+{% block title %}{{ user["name"] }} — Profile &amp; Account Settings · Spendly{% endblock %}
 
 {% block head %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/profile.css') }}">
 {% endblock %}
 
-{% macro category_icon(cat_key) -%}
-{% if cat_key == "food" %}
-<svg viewBox="0 0 24 24"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>
-{% elif cat_key == "transport" %}
-<svg viewBox="0 0 24 24"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg>
-{% elif cat_key == "bills" %}
-<svg viewBox="0 0 24 24"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M8 7h8"/><path d="M8 11h8"/><path d="M8 15h5"/></svg>
-{% elif cat_key == "health" %}
-<svg viewBox="0 0 24 24"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
-{% elif cat_key == "entertainment" %}
-<svg viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="15" rx="2"/><polyline points="17 2 12 7 7 2"/></svg>
-{% elif cat_key == "shopping" %}
-<svg viewBox="0 0 24 24"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
-{% elif cat_key == "education" %}
-<svg viewBox="0 0 24 24"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
-{% elif cat_key == "travel" %}
-<svg viewBox="0 0 24 24"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg>
-{% else %}
-<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg>
-{% endif %}
-{%- endmacro %}
-
 {% block content %}
-<section class="profile-section" id="profileDashboard" data-active-period="{{ selected_period }}">
+<section class="profile-section" id="profileAccountPage">
     <div class="profile-container">
-        <header class="profile-header-card glass-tinted" id="profileHeaderSection" data-reveal="scale">
+        <header class="profile-header-card" id="profileHeaderSection" data-reveal="scale">
             <div class="profile-identity">
                 <button type="button"
                         class="profile-avatar-btn"
@@ -53,42 +31,38 @@
                     </span>
                 </button>
                 <div class="profile-meta">
-                    <p class="profile-eyebrow">Personal Profile</p>
+                    <p class="profile-eyebrow">Profile &amp; Account</p>
                     <h1 class="profile-name" id="profileDisplayName">{{ user["name"] }}</h1>
                     <p class="profile-email" id="profileDisplayEmail">{{ user["email"] }}</p>
                     <p class="profile-joined">Member since {{ member_since }}</p>
                 </div>
             </div>
             <div class="profile-header-actions">
-                <div class="profile-header-badge glass-subtle" id="dominantThemeBadge">
-                    <span class="profile-header-badge-dot" aria-hidden="true"></span>
-                    <span id="dominantThemeText">
-                        {% if dominant_category_name %}
-                        Theme: {{ dominant_category_name }} · {{ dominant_category_share }}%
-                        {% else %}
-                        Personal Ledger · INR
-                        {% endif %}
-                    </span>
+                <div class="profile-header-badge">
+                    <span class="account-status-dot" aria-hidden="true"></span>
+                    <span>Active Account</span>
                 </div>
                 <div class="profile-header-buttons">
-                    <button type="button" class="profile-edit-btn glass-subtle" id="openEditProfileBtn">
+                    <button type="button" class="profile-edit-btn" id="openEditProfileBtn">
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
                         <span>Edit Profile</span>
                     </button>
-                    <button type="button" class="btn-primary profile-add-expense-btn" id="openAddExpenseBtn">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
-                        <span>Add Expense</span>
-                    </button>
+                    <a href="{{ url_for('dashboard') }}" class="btn-ghost profile-back-dash-btn">
+                        <span>Back to Dashboard</span>
+                    </a>
                 </div>
             </div>
         </header>
 
         <div class="profile-status-toast glass-elevated" id="profileStatusToast" role="status" aria-live="polite" hidden></div>
 
-        <section class="profile-info-panel glass-regular" id="profileAccountSection" data-reveal="perspective" aria-label="Personal and account information">
+        <section class="profile-info-panel" id="profileAccountSection" data-reveal="perspective" aria-label="Personal and account information">
             <div class="profile-info-grid">
                 <div class="profile-info-group" data-reveal="left">
-                    <h2 class="profile-info-heading">Personal Information</h2>
+                    <div class="profile-panel-head">
+                        <h2 class="profile-info-heading">Personal Information</h2>
+                        <button type="button" class="profile-inline-edit-link" id="openEditInfoBtn">Edit details</button>
+                    </div>
                     <dl class="profile-info-list">
                         <div class="profile-info-row">
                             <dt>Full name</dt>
@@ -102,11 +76,17 @@
                             <dt>Profile photo</dt>
                             <dd id="infoPhotoStatus">{{ 'Custom photo' if avatar_url else 'Initials monogram' }}</dd>
                         </div>
+                        <div class="profile-info-row">
+                            <dt>Photo action</dt>
+                            <dd>
+                                <button type="button" class="profile-inline-edit-link" id="changePhotoQuickBtn">Change profile picture</button>
+                            </dd>
+                        </div>
                     </dl>
                 </div>
 
                 <div class="profile-info-group" data-reveal="right">
-                    <h2 class="profile-info-heading">Account Information</h2>
+                    <h2 class="profile-info-heading">Account Preferences</h2>
                     <dl class="profile-info-list">
                         <div class="profile-info-row">
                             <dt>Account created</dt>
@@ -117,11 +97,17 @@
                             <dd><span class="account-status-pill"><span class="account-status-dot" aria-hidden="true"></span>Active</span></dd>
                         </div>
                         <div class="profile-info-row">
-                            <dt>Ledger currency</dt>
-                            <dd>INR (₹)</dd>
+                            <dt>Appearance</dt>
+                            <dd>
+                                <div class="theme-switcher theme-switcher--inline" role="group" aria-label="Choose appearance theme">
+                                    <button type="button" class="theme-switcher-opt" data-theme-option="light" aria-pressed="false">Light</button>
+                                    <button type="button" class="theme-switcher-opt" data-theme-option="dark" aria-pressed="false">Dark</button>
+                                    <button type="button" class="theme-switcher-opt" data-theme-option="system" aria-pressed="false">System</button>
+                                </div>
+                            </dd>
                         </div>
                         <div class="profile-info-row">
-                            <dt>Appearance</dt>
+                            <dt>Active theme</dt>
                             <dd id="infoThemeStatus">{{ user_theme_preference | capitalize }}</dd>
                         </div>
                     </dl>
@@ -129,647 +115,88 @@
             </div>
         </section>
 
-        <div class="period-toolbar" data-reveal>
-            <div class="period-segmented glass-subtle" role="group" aria-label="Filter spending by time period" id="periodSelector">
-                <span class="period-active-pill" id="periodActivePill" aria-hidden="true"></span>
-                <button type="button" class="period-pill{% if selected_period == 'all' %} is-active{% endif %}" data-period="all" aria-pressed="{{ 'true' if selected_period == 'all' else 'false' }}">All time</button>
-                <button type="button" class="period-pill{% if selected_period == 'this-week' %} is-active{% endif %}" data-period="this-week" aria-pressed="{{ 'true' if selected_period == 'this-week' else 'false' }}">This week</button>
-                <button type="button" class="period-pill{% if selected_period == 'this-month' %} is-active{% endif %}" data-period="this-month" aria-pressed="{{ 'true' if selected_period == 'this-month' else 'false' }}">This month</button>
-                <button type="button" class="period-pill{% if selected_period == 'last-month' %} is-active{% endif %}" data-period="last-month" aria-pressed="{{ 'true' if selected_period == 'last-month' else 'false' }}">Last month</button>
-                <button type="button" class="period-pill{% if selected_period == 'custom' %} is-active{% endif %}" data-period="custom" aria-pressed="{{ 'true' if selected_period == 'custom' else 'false' }}">Custom</button>
-            </div>
+        <div class="profile-settings-grid">
+            <section class="profile-card" id="profileSecuritySection" data-reveal="perspective" aria-labelledby="securityHeading">
+                <div class="profile-card-header">
+                    <div>
+                        <h2 id="securityHeading" class="profile-card-title">Account Security</h2>
+                        <p class="profile-card-subtitle">Update your password to keep your Spendly account secure.</p>
+                    </div>
+                </div>
 
-            <div class="period-custom-range glass-subtle{% if selected_period == 'custom' %} is-open{% endif %}" id="customPeriodForm" {% if selected_period != 'custom' %}hidden{% endif %}>
-                <input type="date" id="periodStartInput" class="period-date-input" aria-label="Start date" value="{{ selected_start_date }}">
-                <span class="period-date-sep" aria-hidden="true">to</span>
-                <input type="date" id="periodEndInput" class="period-date-input" aria-label="End date" value="{{ selected_end_date }}">
-                <button type="button" id="applyCustomPeriodBtn" class="period-apply-btn">Apply</button>
-            </div>
+                <form id="changePasswordForm" class="profile-security-form" novalidate>
+                    <div class="auth-error" id="changePasswordError" role="alert" hidden></div>
+
+                    <div class="form-group">
+                        <label for="currentPasswordInput">Current password</label>
+                        <input type="password"
+                               id="currentPasswordInput"
+                               name="current_password"
+                               class="form-input"
+                               autocomplete="current-password"
+                               placeholder="Enter current password"
+                               required>
+                    </div>
+
+                    <div class="expense-two-col">
+                        <div class="form-group">
+                            <label for="newPasswordInput">New password</label>
+                            <input type="password"
+                                   id="newPasswordInput"
+                                   name="new_password"
+                                   class="form-input"
+                                   autocomplete="new-password"
+                                   minlength="8"
+                                   placeholder="At least 8 characters"
+                                   required>
+                        </div>
+                        <div class="form-group">
+                            <label for="confirmPasswordInput">Confirm new password</label>
+                            <input type="password"
+                                   id="confirmPasswordInput"
+                                   name="confirm_password"
+                                   class="form-input"
+                                   autocomplete="new-password"
+                                   minlength="8"
+                                   placeholder="Re-enter new password"
+                                   required>
+                        </div>
+                    </div>
+
+                    <div class="profile-security-footer">
+                        <p class="profile-security-note">Password must be at least 8 characters long.</p>
+                        <button type="submit" class="btn-primary edit-save-btn" id="changePasswordSubmitBtn">Update Password</button>
+                    </div>
+                </form>
+            </section>
+
+            <section class="profile-card" id="profileAccountManagementSection" data-reveal="perspective" aria-labelledby="accountManagementHeading">
+                <div class="profile-card-header">
+                    <div>
+                        <h2 id="accountManagementHeading" class="profile-card-title">Account Management</h2>
+                        <p class="profile-card-subtitle">Manage your current session and permanent account settings.</p>
+                    </div>
+                </div>
+
+                <div class="profile-account-rows">
+                    <div class="profile-account-row">
+                        <div class="profile-account-copy">
+                            <p class="profile-account-row-title">Sign out of Spendly</p>
+                            <p class="profile-account-row-sub">End your current session on this browser safely.</p>
+                        </div>
+                        <a href="{{ url_for('logout') }}" class="btn-ghost profile-logout-btn" id="profileLogoutBtn">Logout</a>
+                    </div>
+
+                    <div class="profile-account-row profile-danger-zone">
+                        <div class="profile-account-copy">
+                            <p class="profile-account-row-title profile-danger-title">Delete account</p>
+                            <p class="profile-account-row-sub">Permanently erase your profile and all saved financial records. This action cannot be undone.</p>
+                        </div>
+                        <button type="button" class="tx-detail-btn tx-detail-btn--danger" id="openDeleteAccountBtn">Delete Account</button>
+                    </div>
+                </div>
+            </section>
         </div>
-
-        <section class="spending-card-showcase" id="spendingCardSection" data-reveal="mask" data-scroll-scrub aria-labelledby="spendingCardHeading">
-            <h2 id="spendingCardHeading" class="sr-only">Dynamic Spending Visual</h2>
-            <div class="spending-card-stage"
-                 id="spendingCardStage"
-                 data-dominant-category="{{ spending_card.dominant_category_key }}"
-                 data-empty="{{ 'true' if spending_card.is_empty else 'false' }}">
-                <div class="spending-card-aura" aria-hidden="true"></div>
-                <article class="spending-card spending-visual" id="dynamicSpendingCard" tabindex="0">
-                    <div class="spending-card-mesh" aria-hidden="true"></div>
-                    <div class="spending-card-frost" aria-hidden="true"></div>
-                    <div class="spending-card-sheen" aria-hidden="true"></div>
-                    <div class="spending-card-edge" aria-hidden="true"></div>
-
-                    <div class="spending-visual-content">
-                        <div class="spending-visual-summary">
-                            <div class="spending-visual-top">
-                                <span class="spending-visual-kicker">
-                                    <span class="spending-visual-kicker-dot" aria-hidden="true"></span>
-                                    <span>Spending Atmosphere</span>
-                                </span>
-                                <span class="spending-card-period" id="spendingCardPeriod">{{ spending_card.period_label }}</span>
-                            </div>
-
-                            <div class="spending-visual-metrics">
-                                <span class="spending-card-eyebrow">Total Spending</span>
-                                <p class="spending-card-total profile-tabular" id="spendingCardTotal" data-count-up data-count-delay="60">{{ spending_card.formatted_total_spent }}</p>
-                                <div class="spending-card-dominant" id="spendingCardDominant">
-                                    <span class="spending-card-dominant-dot" aria-hidden="true"></span>
-                                    <span class="spending-card-dominant-text" id="spendingCardDominantText">
-                                        {% if spending_card.dominant_category_name %}
-                                        {{ spending_card.dominant_category_name }} · {{ spending_card.dominant_category_share }}%
-                                        {% else %}
-                                        Neutral · Ready
-                                        {% endif %}
-                                    </span>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="spending-visual-sculpture" aria-hidden="true">
-                            <div class="spending-orb-ring spending-orb-ring--outer"></div>
-                            <div class="spending-orb-ring spending-orb-ring--inner"></div>
-                            <div class="spending-orb-core">
-                                <span class="spending-orb-highlight"></span>
-                            </div>
-                            <div class="spending-orb-satellite spending-orb-satellite--one"></div>
-                            <div class="spending-orb-satellite spending-orb-satellite--two"></div>
-                        </div>
-                    </div>
-                </article>
-            </div>
-
-            <div class="spending-card-legend" id="spendingCardLegend" data-stagger-group aria-label="Spending distribution breakdown">
-                {% if spending_card.categories %}
-                    {% for item in spending_card.categories %}
-                    <button type="button"
-                            class="spending-legend-pill"
-                            data-stagger-item
-                            data-category-filter="{{ item.key }}"
-                            aria-pressed="false"
-                            title="Filter transactions by {{ item.category }}">
-                        <span class="spending-legend-dot category-dot-{{ item.key }}" aria-hidden="true"></span>
-                        <span class="spending-legend-name">{{ item.category }}</span>
-                        <span class="spending-legend-pct profile-tabular">{{ item.pct }}%</span>
-                    </button>
-                    {% endfor %}
-                {% else %}
-                    <p class="spending-legend-empty">Your spending visual shifts colors organically as you log expenses.</p>
-                {% endif %}
-            </div>
-        </section>
-
-        <section class="profile-overview-section" id="financialOverviewSection" aria-labelledby="financialOverviewHeading">
-            <h2 id="financialOverviewHeading" class="profile-section-heading" data-reveal-words data-scroll-heading data-scroll-scrub>Financial Overview</h2>
-            <div class="profile-stats-grid" data-stagger-group>
-                <article class="profile-stat-card profile-stat-card--primary glass-tinted" data-stagger-item>
-                    <div class="profile-stat-top">
-                        <p class="profile-stat-label">Total Expenses</p>
-                        <span class="profile-stat-icon" aria-hidden="true">
-                            <svg viewBox="0 0 24 24"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg>
-                        </span>
-                    </div>
-                    <p class="profile-stat-value profile-stat-value--hero profile-tabular" id="statTotalSpent" data-count-up data-count-delay="80">{{ formatted_total_spent }}</p>
-                    <p class="profile-stat-caption" id="statPeriodCaption">{{ selected_period_label }} expenses</p>
-                </article>
-
-                <article class="profile-stat-card glass-regular" data-stagger-item>
-                    <div class="profile-stat-top">
-                        <p class="profile-stat-label">Transactions</p>
-                        <span class="profile-stat-icon" aria-hidden="true">
-                            <svg viewBox="0 0 24 24"><path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/></svg>
-                        </span>
-                    </div>
-                    <p class="profile-stat-value profile-stat-value--metric profile-tabular" id="statExpenseCount" data-count-up data-count-delay="140">{{ expense_count }}</p>
-                    <p class="profile-stat-caption">Logged entries</p>
-                </article>
-
-                <article class="profile-stat-card glass-regular" data-stagger-item>
-                    <div class="profile-stat-top">
-                        <p class="profile-stat-label">Most-Used Category</p>
-                        <span class="profile-stat-icon" aria-hidden="true">
-                            <svg viewBox="0 0 24 24"><path d="M12 2v10l8.5 5"/><circle cx="12" cy="12" r="10"/></svg>
-                        </span>
-                    </div>
-                    <p class="profile-stat-value" id="statTopCategory">{{ top_category_name }}</p>
-                    <p class="profile-stat-caption" id="statTopShare">
-                        {% if dominant_category_name %}
-                        {{ dominant_category_share }}% of spending
-                        {% else %}
-                        Highest spend share
-                        {% endif %}
-                    </p>
-                </article>
-            </div>
-
-            <div class="spending-insights-grid"
-                 id="spendingInsightsGrid"
-                 data-stagger-group
-                 aria-label="Actionable spending insights"
-                 {% if not spending_insights %}hidden{% endif %}>
-                {% for insight in spending_insights %}
-                <button type="button"
-                        class="insight-pill insight-pill--{{ insight.tone }} glass-subtle"
-                        data-stagger-item
-                        data-insight-action="{{ insight.action }}"
-                        {% if insight.iso_date %}data-insight-date="{{ insight.iso_date }}"{% endif %}
-                        {% if insight.category %}data-insight-category="{{ insight.category }}"{% endif %}
-                        {% if insight.category_key %}data-insight-category-key="{{ insight.category_key }}"{% endif %}
-                        {% if insight.target_period %}data-insight-period="{{ insight.target_period }}"{% endif %}>
-                    <span class="insight-pill-head">
-                        <span class="insight-pill-label">{{ insight.label }}</span>
-                        <span class="insight-pill-dot" aria-hidden="true"></span>
-                    </span>
-                    <span class="insight-pill-value profile-tabular">{{ insight.value }}</span>
-                    <span class="insight-pill-detail">{{ insight.detail }}</span>
-                </button>
-                {% endfor %}
-            </div>
-        </section>
-
-        <section class="profile-card glass-regular budgets-card"
-                 id="budgetsSection"
-                 data-month="{{ budgets_overview.month }}"
-                 data-reveal="perspective"
-                 aria-labelledby="budgetsHeading">
-            <div class="profile-card-header">
-                <div class="profile-card-title-group">
-                    <h2 id="budgetsHeading" class="profile-card-title">Monthly Budgets</h2>
-                    <div class="month-nav-pill glass-subtle" role="group" aria-label="Select budget month">
-                        <button type="button" class="month-nav-btn" id="budgetPrevMonthBtn" aria-label="Previous month">&lsaquo;</button>
-                        <span class="month-nav-label" id="budgetMonthLabel">{{ budgets_overview.month_label }}</span>
-                        <button type="button" class="month-nav-btn" id="budgetNextMonthBtn" aria-label="Next month">&rsaquo;</button>
-                    </div>
-                </div>
-                <button type="button" class="tx-add-inline-btn glass-subtle" id="openBudgetModalBtn">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
-                    <span>Set Budget</span>
-                </button>
-            </div>
-
-            <div class="budget-overall-banner glass-subtle"
-                 id="budgetOverallBanner"
-                 tabindex="0"
-                 role="button"
-                 aria-label="Edit overall monthly budget"
-                 {% if not budgets_overview.items %}hidden{% endif %}>
-                <div class="budget-overall-top">
-                    <div class="budget-overall-heading">
-                        <span class="budget-overall-title" id="budgetOverallTitle">
-                            {{ 'Overall Monthly Budget' if budgets_overview.overall.has_explicit_overall else 'Combined Category Budgets' }}
-                        </span>
-                        <span class="budget-status-pill budget-status-pill--{{ budgets_overview.overall.status }}" id="budgetOverallStatus">
-                            {% if budgets_overview.overall.status == 'exceeded' %}Exceeded{% elif budgets_overview.overall.status == 'warn' %}Approaching limit{% else %}On track{% endif %} ({{ budgets_overview.overall.pct_used }}%)
-                        </span>
-                    </div>
-                    <div class="budget-overall-figures profile-tabular">
-                        <span id="budgetOverallNumbers">{{ budgets_overview.overall.formatted_spent }} of {{ budgets_overview.overall.formatted_limit }}</span>
-                    </div>
-                </div>
-                <div class="budget-bar-track budget-bar-track--lg">
-                    <div class="budget-bar-fill budget-bar-fill--{{ budgets_overview.overall.status }}"
-                         id="budgetOverallFill"
-                         data-pct="{{ budgets_overview.overall.bar_pct }}"></div>
-                </div>
-                <p class="budget-overall-remaining profile-tabular" id="budgetOverallRemaining">
-                    {% if budgets_overview.overall.is_over %}
-                    Exceeded by {{ budgets_overview.overall.formatted_remaining }}
-                    {% else %}
-                    {{ budgets_overview.overall.formatted_remaining }} remaining
-                    {% endif %}
-                </p>
-            </div>
-
-            <div class="budget-category-grid" id="budgetCategoryGrid" {% if not budgets_overview.items %}hidden{% endif %}></div>
-
-            <div class="empty-state-panel" id="budgetEmptyState" {% if budgets_overview.items %}hidden{% endif %}>
-                <div class="empty-state-icon" aria-hidden="true">
-                    <svg viewBox="0 0 48 48">
-                        <rect x="8" y="12" width="32" height="24" rx="5"/>
-                        <path d="M16 24h16"/>
-                        <path d="M16 30h9"/>
-                    </svg>
-                </div>
-                <p class="empty-state-title">No monthly budgets set for this month</p>
-                <p class="empty-state-sub">Create a monthly cap or category limits to track remaining budget live as you spend.</p>
-                <div class="empty-state-actions">
-                    <button type="button" class="btn-ghost empty-state-cta" id="budgetEmptyAddBtn">Create a monthly budget</button>
-                </div>
-            </div>
-        </section>
-
-        <section class="profile-card glass-regular recurring-card"
-                 id="recurringSection"
-                 data-reveal="perspective"
-                 aria-labelledby="recurringHeading">
-            <div class="profile-card-header">
-                <div class="profile-card-title-group">
-                    <h2 id="recurringHeading" class="profile-card-title">Recurring Expenses</h2>
-                    <span class="profile-card-meta profile-tabular" id="recurringMonthlyEst">{{ recurring_overview.formatted_estimated_monthly_total }} / mo est.</span>
-                </div>
-                <button type="button" class="tx-add-inline-btn glass-subtle" id="openRecurringModalBtn">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
-                    <span>Schedule</span>
-                </button>
-            </div>
-
-            <div class="recurring-upcoming-strip glass-subtle"
-                 id="recurringUpcomingStrip"
-                 {% if not recurring_overview.upcoming %}hidden{% endif %}>
-                <span class="recurring-upcoming-kicker">Upcoming</span>
-                {% for item in recurring_overview.upcoming[:3] %}
-                <span class="recurring-upcoming-chip">
-                    <span class="tx-cat-dot category-dot-{{ item.category_key }}" aria-hidden="true"></span>
-                    <span>{{ item.description }}</span>
-                    <strong class="profile-tabular">{{ item.formatted_amount }}</strong>
-                    <span class="recurring-upcoming-due">{{ item.due_hint }}</span>
-                </span>
-                {% endfor %}
-            </div>
-
-            <div class="recurring-list" id="recurringList" {% if not recurring_overview.items %}hidden{% endif %}></div>
-
-            <div class="empty-state-panel" id="recurringEmptyState" {% if recurring_overview.items %}hidden{% endif %}>
-                <div class="empty-state-icon" aria-hidden="true">
-                    <svg viewBox="0 0 48 48">
-                        <path d="M36 16a14 14 0 1 0 3 13"/>
-                        <polyline points="36 8 36 16 28 16"/>
-                    </svg>
-                </div>
-                <p class="empty-state-title">No recurring expenses scheduled</p>
-                <p class="empty-state-sub">Automate rent, subscriptions, or commuting passes daily, weekly, monthly, or yearly.</p>
-                <div class="empty-state-actions">
-                    <button type="button" class="btn-ghost empty-state-cta" id="recurringEmptyAddBtn">Schedule recurring expense</button>
-                </div>
-            </div>
-        </section>
-
-        <section class="profile-card glass-regular" id="recentTransactionsSection" data-reveal="perspective" aria-labelledby="recent-transactions-heading">
-            <div class="profile-card-header">
-                <div class="profile-card-title-group">
-                    <h2 id="recent-transactions-heading" class="profile-card-title">Recent Transactions</h2>
-                    <span class="profile-card-meta profile-tabular" id="txVisibleCount">{{ recent_expenses|length }} shown</span>
-                </div>
-
-                <div class="tx-toolbar-controls">
-                    <div class="tx-search-box glass-subtle">
-                        <svg class="tx-search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-                        <input type="search"
-                               id="txSearchInput"
-                               class="tx-search-input"
-                               placeholder="Search expenses..."
-                               aria-label="Search transactions"
-                               autocomplete="off">
-                        <button type="button" class="tx-search-clear" id="txSearchClearBtn" aria-label="Clear search" hidden>&times;</button>
-                    </div>
-
-                    <div class="sort-dropdown" id="txSortDropdown">
-                        <button type="button" class="sort-trigger glass-subtle" id="txSortTrigger" aria-haspopup="listbox" aria-expanded="false">
-                            <span id="txSortLabel">Sort: Newest</span>
-                            <span class="sort-chevron" aria-hidden="true">▾</span>
-                        </button>
-                        <div class="sort-menu glass-elevated" id="txSortMenu" role="listbox" aria-label="Sort transactions">
-                            <button type="button" class="sort-option is-selected" role="option" aria-selected="true" data-sort="newest">Newest first</button>
-                            <button type="button" class="sort-option" role="option" aria-selected="false" data-sort="amount-desc">Highest amount</button>
-                            <button type="button" class="sort-option" role="option" aria-selected="false" data-sort="amount-asc">Lowest amount</button>
-                        </div>
-                    </div>
-
-                    <button type="button" class="tx-add-inline-btn glass-subtle" id="txAddExpenseBtn">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
-                        <span>Add</span>
-                    </button>
-                </div>
-            </div>
-
-            <div class="tx-filter-bar" id="txFilterBar" role="group" aria-label="Filter transactions by category" {% if not recent_expenses %}hidden{% endif %}>
-                <button type="button" class="tx-filter-chip is-active" data-filter-category="all">All</button>
-                {% set seen_categories = [] %}
-                {% for expense in recent_expenses %}
-                    {% if expense.category not in seen_categories %}
-                        {% set _ = seen_categories.append(expense.category) %}
-                        <button type="button" class="tx-filter-chip" data-filter-category="{{ expense.category_key }}">{{ expense.category }}</button>
-                    {% endif %}
-                {% endfor %}
-            </div>
-
-            <div class="tx-active-filters" id="txActiveFilters" hidden>
-                <button type="button" class="tx-day-filter-pill" id="txDayFilterPill" hidden>
-                    <span class="tx-day-filter-dot" aria-hidden="true"></span>
-                    <span id="txDayFilterLabel"></span>
-                    <span class="tx-day-filter-x" aria-hidden="true">&times;</span>
-                </button>
-            </div>
-
-            <div class="tx-skeleton-list" id="txSkeletonLoader" hidden aria-hidden="true">
-                <div class="skeleton-row"><span class="skeleton-line skeleton-line--sm"></span><span class="skeleton-line skeleton-line--lg"></span><span class="skeleton-pill"></span><span class="skeleton-line skeleton-line--md"></span></div>
-                <div class="skeleton-row"><span class="skeleton-line skeleton-line--sm"></span><span class="skeleton-line skeleton-line--md"></span><span class="skeleton-pill"></span><span class="skeleton-line skeleton-line--md"></span></div>
-                <div class="skeleton-row"><span class="skeleton-line skeleton-line--sm"></span><span class="skeleton-line skeleton-line--lg"></span><span class="skeleton-pill"></span><span class="skeleton-line skeleton-line--md"></span></div>
-                <div class="skeleton-row"><span class="skeleton-line skeleton-line--sm"></span><span class="skeleton-line skeleton-line--md"></span><span class="skeleton-pill"></span><span class="skeleton-line skeleton-line--md"></span></div>
-            </div>
-
-            <div class="profile-table-wrap" id="txTableWrap" {% if not recent_expenses %}hidden{% endif %}>
-                <table class="profile-table" id="txTable">
-                    <thead>
-                        <tr>
-                            <th>Date</th>
-                            <th>Description</th>
-                            <th>Category</th>
-                            <th class="is-right">Amount</th>
-                        </tr>
-                    </thead>
-                    <tbody id="txTableBody">
-                        {% for expense in recent_expenses %}
-                        <tr class="tx-row"
-                            tabindex="0"
-                            data-index="{{ loop.index0 }}"
-                            data-id="{{ expense.id }}"
-                            data-iso-date="{{ expense.iso_date }}"
-                            data-date="{{ expense.date }}"
-                            data-description="{{ expense.description }}"
-                            data-category="{{ expense.category }}"
-                            data-category-key="{{ expense.category_key }}"
-                            data-raw-amount="{{ expense.amount }}"
-                            data-amount="{{ expense.formatted_amount }}"
-                            data-has-receipt="{{ '1' if expense.has_receipt else '0' }}"
-                            data-receipt-url="{{ expense.receipt_url or '' }}">
-                            <td class="profile-td-date">{{ expense.date }}</td>
-                            <td class="profile-td-desc">
-                                <span class="tx-desc-wrap">
-                                    <span class="tx-cat-dot category-dot-{{ expense.category_key }}" aria-hidden="true"></span>
-                                    <span>{{ expense.description }}</span>
-                                    {% if expense.has_receipt %}
-                                    <span class="tx-receipt-tag" title="Receipt attached" aria-label="Receipt attached">
-                                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
-                                        Receipt
-                                    </span>
-                                    {% endif %}
-                                </span>
-                            </td>
-                            <td>
-                                <span class="category-badge category-{{ expense.category_key }}">{{ expense.category }}</span>
-                            </td>
-                            <td class="profile-td-amount is-right profile-tabular">
-                                <span class="tx-amount-cell">
-                                    <span class="tx-amount-value">{{ expense.formatted_amount }}</span>
-                                    <span class="tx-row-actions">
-                                        <button type="button" class="tx-row-action-btn" data-row-action="edit" aria-label="Edit {{ expense.description }}" title="Edit expense">
-                                            <svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
-                                        </button>
-                                        <button type="button" class="tx-row-action-btn tx-row-action-btn--danger" data-row-action="delete" aria-label="Delete {{ expense.description }}" title="Delete expense">
-                                            <svg viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
-                                        </button>
-                                    </span>
-                                </span>
-                            </td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-
-            <div class="tx-footer-bar">
-                <button type="button" class="tx-limit-toggle-btn" id="txLimitToggleBtn" hidden>Show all</button>
-            </div>
-
-            <div class="empty-state-panel" id="txEmptyState" {% if recent_expenses %}hidden{% endif %}>
-                <div class="empty-state-icon" aria-hidden="true">
-                    <svg viewBox="0 0 48 48">
-                        <rect x="10" y="6" width="28" height="36" rx="5"/>
-                        <path d="M17 16h14"/>
-                        <path d="M17 23h14"/>
-                        <path d="M17 30h8"/>
-                    </svg>
-                </div>
-                <p class="empty-state-title" id="txEmptyStateTitle">No expenses recorded yet.</p>
-                <p class="empty-state-sub" id="txEmptyStateSub">Log your first expense to bring your Spending Atmosphere and charts to life.</p>
-                <div class="empty-state-actions">
-                    <button type="button" class="btn-primary empty-state-cta" id="txEmptyAddBtn">Add your first expense</button>
-                    <button type="button" class="btn-ghost empty-state-cta" id="txEmptyResetBtn" hidden>Clear filters</button>
-                </div>
-            </div>
-        </section>
-
-        <section class="profile-card glass-regular" data-reveal="perspective" aria-labelledby="category-breakdown-heading" id="categoryBreakdownSection">
-            <div class="profile-card-header">
-                <h2 id="category-breakdown-heading" class="profile-card-title" data-reveal-words data-scroll-heading data-scroll-scrub>Category Breakdown</h2>
-                <span class="profile-card-meta profile-tabular" id="categoryCountMeta">{{ categories|length }} categories</span>
-            </div>
-
-            <div class="category-skeleton-wrap" id="categorySkeletonLoader" hidden aria-hidden="true">
-                <div class="category-skeleton-charts">
-                    <div class="skeleton-circle"></div>
-                    <div class="skeleton-bars">
-                        <span class="skeleton-line skeleton-line--lg"></span>
-                        <span class="skeleton-line skeleton-line--md"></span>
-                        <span class="skeleton-line skeleton-line--lg"></span>
-                    </div>
-                </div>
-                <div class="skeleton-row"><span class="skeleton-pill"></span><span class="skeleton-line skeleton-line--lg"></span><span class="skeleton-line skeleton-line--sm"></span></div>
-                <div class="skeleton-row"><span class="skeleton-pill"></span><span class="skeleton-line skeleton-line--md"></span><span class="skeleton-line skeleton-line--sm"></span></div>
-            </div>
-
-            <div class="category-chart-wrap" id="categoryChartWrap" {% if not categories %}hidden{% endif %}>
-                <div class="analytics-charts-grid" data-stagger-group>
-                    <div class="analytics-chart-panel" data-stagger-item>
-                        <div class="analytics-panel-head">
-                            <span class="analytics-panel-title">Spending Mix</span>
-                            <span class="analytics-panel-hint">Hover or tap slice</span>
-                        </div>
-                        <div class="donut-chart-box">
-                            <svg id="categoryDonutSvg" class="donut-chart-svg" viewBox="0 0 180 180" role="img" aria-label="Category spending donut chart">
-                                <circle cx="90" cy="90" r="60" fill="none" stroke-width="18" class="donut-track-ring"/>
-                                <g id="categoryDonutSlices"></g>
-                            </svg>
-                            <div class="donut-center" aria-hidden="true">
-                                <span class="donut-center-label" id="donutCenterLabel">Total spent</span>
-                                <span class="donut-center-total profile-tabular" id="donutCenterTotal">{{ formatted_total_spent }}</span>
-                                <span class="donut-center-sub" id="donutCenterSub">{{ categories|length }} categories</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="analytics-chart-panel" data-stagger-item>
-                        <div class="analytics-panel-head">
-                            <span class="analytics-panel-title">Daily Trend</span>
-                            <span class="analytics-panel-hint" id="spendingTrendMeta">{{ spending_timeline|length }} active days</span>
-                        </div>
-                        <div class="trend-chart-box">
-                            <svg id="spendingTrendSvg" class="trend-chart-svg" viewBox="0 0 360 160" role="img" aria-label="Daily spending trend chart"></svg>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="category-chart-header">
-                    <span>Proportional distribution</span>
-                    <span>Click any slice or bar to filter</span>
-                </div>
-                <div class="category-chart-bar" id="categoryChartBar" role="img" aria-label="Category spending distribution chart">
-                    {% for item in categories %}
-                    <div class="category-chart-segment category-fill-{{ item.key }}"
-                         data-pct="{{ item.pct }}"
-                         data-category-filter="{{ item.key }}"
-                         title="{{ item.category }}: {{ item.pct }}%"></div>
-                    {% endfor %}
-                </div>
-
-                <div class="chart-tooltip glass-elevated" id="chartTooltip" role="tooltip" aria-hidden="true">
-                    <div class="chart-tooltip-top">
-                        <span class="chart-tooltip-dot" id="chartTooltipDot" aria-hidden="true"></span>
-                        <span class="chart-tooltip-title" id="chartTooltipTitle"></span>
-                    </div>
-                    <p class="chart-tooltip-value profile-tabular" id="chartTooltipValue"></p>
-                    <p class="chart-tooltip-meta" id="chartTooltipMeta"></p>
-                </div>
-            </div>
-
-            <ul class="category-list" id="categoryList" data-stagger-group {% if not categories %}hidden{% endif %}>
-                {% for item in categories %}
-                <li class="category-item" tabindex="0" data-stagger-item data-category-filter="{{ item.key }}">
-                    <div class="category-item-row">
-                        <div class="category-item-left">
-                            <span class="category-icon-tile category-icon-{{ item.key }}" aria-hidden="true">{{ category_icon(item.key) }}</span>
-                            <span class="category-badge category-{{ item.key }}">{{ item.category }}</span>
-                            <span class="category-count">{{ item.count }} {{ 'item' if item.count == 1 else 'items' }}</span>
-                        </div>
-                        <div class="category-item-right profile-tabular">
-                            <span class="category-amount" data-count-up data-count-delay="180">{{ item.formatted_total }}</span>
-                            <span class="category-pct" data-count-up data-count-delay="220">{{ item.pct }}%</span>
-                        </div>
-                    </div>
-                    <div class="category-bar-track">
-                        <div class="category-bar-fill category-fill-{{ item.key }}" data-pct="{{ item.pct }}"></div>
-                    </div>
-                </li>
-                {% endfor %}
-            </ul>
-
-            <div class="empty-state-panel" id="categoryEmptyState" {% if categories %}hidden{% endif %}>
-                <div class="empty-state-icon" aria-hidden="true">
-                    <svg viewBox="0 0 48 48">
-                        <circle cx="24" cy="24" r="16"/>
-                        <path d="M24 8v16l11 9"/>
-                    </svg>
-                </div>
-                <p class="empty-state-title" id="categoryEmptyStateTitle">No category breakdown available yet.</p>
-                <p class="empty-state-sub">Categories appear automatically once you log expenses.</p>
-                <div class="empty-state-actions">
-                    <button type="button" class="btn-ghost empty-state-cta" id="categoryEmptyAddBtn">Log an expense</button>
-                </div>
-            </div>
-        </section>
-
-        <section class="profile-card glass-regular recap-calendar-section"
-                 id="monthlyRecapSection"
-                 data-month="{{ recap_calendar.month }}"
-                 data-reveal="perspective"
-                 aria-labelledby="recapCalendarHeading">
-            <div class="profile-card-header">
-                <div class="profile-card-title-group">
-                    <h2 id="recapCalendarHeading" class="profile-card-title">Monthly Recap &amp; Calendar</h2>
-                    <span class="profile-card-meta profile-tabular" id="recapActiveDaysMeta">{{ recap_calendar.recap.active_days }} active {{ 'day' if recap_calendar.recap.active_days == 1 else 'days' }}</span>
-                </div>
-                <div class="recap-month-controls">
-                    <div class="month-nav-pill glass-subtle" role="group" aria-label="Navigate months">
-                        <button type="button" class="month-nav-btn" id="recapPrevMonthBtn" aria-label="Previous month">&lsaquo;</button>
-                        <span class="month-nav-label" id="recapMonthLabel">{{ recap_calendar.month_label }}</span>
-                        <button type="button" class="month-nav-btn" id="recapNextMonthBtn" aria-label="Next month">&rsaquo;</button>
-                    </div>
-                    <input type="month"
-                           id="recapMonthPicker"
-                           class="period-date-input recap-month-input"
-                           aria-label="Pick month"
-                           value="{{ recap_calendar.month }}">
-                </div>
-            </div>
-
-            <div class="recap-metrics-grid" data-stagger-group>
-                <article class="recap-metric-card glass-subtle" data-stagger-item>
-                    <p class="recap-metric-label">Monthly Spending</p>
-                    <p class="recap-metric-value profile-tabular" id="recapTotalSpent">{{ recap_calendar.recap.formatted_total_spent }}</p>
-                    <span class="recap-delta-pill recap-delta-pill--flat" id="recapComparisonBadge"></span>
-                </article>
-
-                <article class="recap-metric-card glass-subtle" data-stagger-item>
-                    <p class="recap-metric-label">Daily Average</p>
-                    <p class="recap-metric-value profile-tabular" id="recapAvgDaily">{{ recap_calendar.recap.formatted_avg_daily }} / day</p>
-                    <p class="recap-metric-sub">Calculated across month elapsed days</p>
-                </article>
-
-                <article class="recap-metric-card glass-subtle" data-stagger-item>
-                    <p class="recap-metric-label">Highest Category</p>
-                    <p class="recap-metric-value" id="recapTopCategory">{{ recap_calendar.recap.top_category.category if recap_calendar.recap.top_category else '—' }}</p>
-                    <p class="recap-metric-sub" id="recapTopCategorySub">
-                        {% if recap_calendar.recap.top_category %}
-                        {{ recap_calendar.recap.top_category.formatted_total }} · {{ recap_calendar.recap.top_category.pct }}% of month
-                        {% else %}
-                        No expenses recorded
-                        {% endif %}
-                    </p>
-                </article>
-
-                <article class="recap-metric-card glass-subtle" data-stagger-item>
-                    <p class="recap-metric-label">Largest Expense</p>
-                    <p class="recap-metric-value profile-tabular" id="recapLargestExpense">{{ recap_calendar.recap.largest_expense.formatted_amount if recap_calendar.recap.largest_expense else '₹0.00' }}</p>
-                    <p class="recap-metric-sub" id="recapLargestExpenseSub">
-                        {% if recap_calendar.recap.largest_expense %}
-                        {{ recap_calendar.recap.largest_expense.description }} · {{ recap_calendar.recap.largest_expense.formatted_date }}
-                        {% else %}
-                        No expenses yet
-                        {% endif %}
-                    </p>
-                </article>
-
-                <button type="button" class="recap-metric-card recap-metric-card--interactive glass-subtle" id="recapPeakDayCard" data-stagger-item>
-                    <p class="recap-metric-label">Most Expensive Day</p>
-                    <p class="recap-metric-value profile-tabular" id="recapPeakDayValue">{{ recap_calendar.recap.most_expensive_day.formatted_date if recap_calendar.recap.most_expensive_day else '—' }}</p>
-                    <p class="recap-metric-sub" id="recapPeakDaySub">
-                        {% if recap_calendar.recap.most_expensive_day %}
-                        {{ recap_calendar.recap.most_expensive_day.formatted_total }} · Click to inspect
-                        {% else %}
-                        No peak day recorded
-                        {% endif %}
-                    </p>
-                </button>
-            </div>
-
-            <div class="calendar-panel glass-subtle">
-                <div class="calendar-panel-head">
-                    <span class="calendar-panel-title">Daily Spending Activity</span>
-                    <div class="calendar-legend" aria-label="Spending intensity key">
-                        <span class="calendar-legend-label">Less</span>
-                        <span class="calendar-legend-swatch calendar-cell--tier-0" aria-hidden="true"></span>
-                        <span class="calendar-legend-swatch calendar-cell--tier-1" aria-hidden="true"></span>
-                        <span class="calendar-legend-swatch calendar-cell--tier-2" aria-hidden="true"></span>
-                        <span class="calendar-legend-swatch calendar-cell--tier-3" aria-hidden="true"></span>
-                        <span class="calendar-legend-swatch calendar-cell--tier-4" aria-hidden="true"></span>
-                        <span class="calendar-legend-label">More</span>
-                        <span class="calendar-legend-spike"><span class="calendar-spike-dot" aria-hidden="true"></span> High spend day</span>
-                    </div>
-                </div>
-
-                <div class="calendar-weekdays" aria-hidden="true">
-                    <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span>
-                </div>
-
-                <div class="calendar-grid" id="financialCalendarGrid" role="grid" aria-label="Monthly spending calendar"></div>
-
-                <div class="calendar-day-panel" id="calendarDayPanel" hidden>
-                    <div class="calendar-day-panel-head">
-                        <div>
-                            <h3 class="calendar-day-panel-title" id="calendarDayTitle">Selected Date</h3>
-                            <span class="calendar-day-panel-total profile-tabular" id="calendarDayTotal"></span>
-                        </div>
-                        <button type="button" class="tx-add-inline-btn glass-subtle" id="calendarDayAddBtn">
-                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
-                            <span>Add on date</span>
-                        </button>
-                    </div>
-                    <ul class="calendar-day-tx-list" id="calendarDayTxList" hidden></ul>
-                    <p class="calendar-day-empty" id="calendarDayEmpty" hidden>No transactions recorded on this date.</p>
-                </div>
-            </div>
-        </section>
     </div>
 </section>
 {% endblock %}
@@ -882,393 +309,37 @@
     </div>
 </div>
 
-<div id="txDetailModal" class="spendly-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="txDetailModalTitle">
+<div id="deleteAccountModal" class="spendly-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="deleteAccountModalTitle">
     <div class="spendly-modal-dialog">
         <div class="spendly-modal-header">
-            <h2 id="txDetailModalTitle" class="spendly-modal-title">Transaction Details</h2>
-            <button type="button" class="spendly-modal-close" data-modal-close aria-label="Close transaction details">&times;</button>
+            <h2 id="deleteAccountModalTitle" class="spendly-modal-title">Delete Account</h2>
+            <button type="button" class="spendly-modal-close" data-modal-close aria-label="Close delete account confirmation">&times;</button>
         </div>
-        <div class="spendly-modal-body">
-            <div class="tx-detail-hero">
-                <span class="tx-detail-eyebrow">Amount</span>
-                <p class="tx-detail-amount profile-tabular" id="txDetailAmount"></p>
-            </div>
-            <div class="tx-detail-list">
-                <div class="tx-detail-row">
-                    <span class="tx-detail-label">Description</span>
-                    <span class="tx-detail-value" id="txDetailDesc"></span>
-                </div>
-                <div class="tx-detail-row">
-                    <span class="tx-detail-label">Category</span>
-                    <span class="tx-detail-value"><span class="category-badge" id="txDetailCat"></span></span>
-                </div>
-                <div class="tx-detail-row">
-                    <span class="tx-detail-label">Date</span>
-                    <span class="tx-detail-value" id="txDetailDate"></span>
-                </div>
-            </div>
-
-            <div class="tx-detail-receipt" id="txDetailReceiptSection">
-                <div class="tx-detail-receipt-head">
-                    <span class="tx-detail-label">Receipt</span>
-                    <div class="tx-detail-receipt-actions">
-                        <label for="txDetailReceiptInput" class="tx-receipt-action-btn" id="txDetailReceiptUploadBtn">
-                            <span id="txDetailReceiptUploadLabel">Attach receipt</span>
-                        </label>
-                        <input type="file"
-                               id="txDetailReceiptInput"
-                               accept="image/png,image/jpeg,image/webp"
-                               hidden>
-                        <button type="button" class="tx-receipt-action-btn" id="txDetailReceiptViewBtn" hidden>View full</button>
-                        <button type="button" class="tx-receipt-action-btn tx-receipt-action-btn--danger" id="txDetailReceiptDeleteBtn" hidden>Remove</button>
-                    </div>
-                </div>
-                <div class="tx-detail-receipt-preview" id="txDetailReceiptPreview" hidden>
-                    <button type="button" class="tx-detail-receipt-thumb-btn" id="txDetailReceiptThumbBtn" aria-label="View full size receipt">
-                        <img id="txDetailReceiptImg" alt="Attached expense receipt">
-                    </button>
-                    <span class="tx-detail-receipt-hint">Click receipt to view full size</span>
-                </div>
-                <p class="tx-detail-receipt-empty" id="txDetailReceiptEmpty">No receipt attached to this expense yet.</p>
-            </div>
-
-            <div class="tx-detail-footer">
-                <div class="tx-detail-actions" id="txDetailActions">
-                    <button type="button" class="tx-delete-trigger-btn" id="txDetailDeleteBtn">Delete</button>
-                    <button type="button" class="btn-primary tx-detail-edit-btn" id="txDetailEditBtn">Edit Expense</button>
-                </div>
-
-                <div class="tx-delete-confirm-bar" id="txDeleteConfirmBar" hidden>
-                    <p class="tx-delete-confirm-text" id="txDeleteConfirmText">Delete this expense?</p>
-                    <div class="tx-delete-confirm-buttons">
-                        <button type="button" class="btn-ghost crop-action-btn" id="txDeleteCancelBtn">Keep</button>
-                        <button type="button" class="tx-delete-confirm-btn" id="txDeleteProceedBtn">Confirm delete</button>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
-
-<div id="expenseFormModal" class="spendly-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="expenseFormModalTitle">
-    <div class="spendly-modal-dialog spendly-modal-dialog--wide">
-        <div class="spendly-modal-header">
-            <h2 id="expenseFormModalTitle" class="spendly-modal-title">Add Expense</h2>
-            <button type="button" class="spendly-modal-close" data-modal-close aria-label="Close expense modal">&times;</button>
-        </div>
-        <form id="expenseForm" class="spendly-modal-body" novalidate>
-            <div class="auth-error" id="expenseFormError" role="alert" hidden></div>
+        <form id="deleteAccountForm" class="spendly-modal-body" novalidate>
+            <div class="auth-error" id="deleteAccountError" role="alert" hidden></div>
+            <p class="delete-account-warning">This will permanently remove your Spendly profile, profile photo, expenses, budgets, and recurring schedules. Enter your password to confirm.</p>
 
             <div class="form-group">
-                <label for="expenseAmountInput">Amount (INR)</label>
-                <div class="expense-amount-wrap">
-                    <span class="expense-currency-prefix" aria-hidden="true">₹</span>
-                    <input type="number"
-                           id="expenseAmountInput"
-                           name="amount"
-                           inputmode="decimal"
-                           class="form-input expense-amount-input profile-tabular"
-                           placeholder="0.00"
-                           min="0.01"
-                           step="0.01"
-                           required
-                           data-modal-initial-focus>
-                </div>
-                <div class="amount-presets" aria-label="Quick amount additions">
-                    <button type="button" class="amount-preset-chip" data-amount-add="100">+₹100</button>
-                    <button type="button" class="amount-preset-chip" data-amount-add="500">+₹500</button>
-                    <button type="button" class="amount-preset-chip" data-amount-add="1000">+₹1,000</button>
-                </div>
-            </div>
-
-            <div class="form-group">
-                <label id="expenseCategoryLabel">Category</label>
-                <input type="hidden" id="expenseCategoryInput" name="category" value="Food">
-                <div class="expense-category-grid" id="expenseCategoryGrid" role="radiogroup" aria-labelledby="expenseCategoryLabel">
-                    {% for cat_key, cat_name in [
-                        ("food", "Food"),
-                        ("transport", "Transport"),
-                        ("bills", "Bills"),
-                        ("health", "Health"),
-                        ("entertainment", "Entertainment"),
-                        ("shopping", "Shopping"),
-                        ("education", "Education"),
-                        ("travel", "Travel"),
-                        ("other", "Other")
-                    ] %}
-                    <button type="button"
-                            class="expense-cat-pill{% if loop.first %} is-selected{% endif %}"
-                            role="radio"
-                            aria-checked="{{ 'true' if loop.first else 'false' }}"
-                            data-category-value="{{ cat_name }}">
-                        <span class="expense-cat-dot category-dot-{{ cat_key }}" aria-hidden="true"></span>
-                        <span>{{ cat_name }}</span>
-                    </button>
-                    {% endfor %}
-                </div>
-            </div>
-
-            <div class="expense-two-col">
-                <div class="form-group">
-                    <label for="expenseDateInput">Date</label>
-                    <input type="date"
-                           id="expenseDateInput"
-                           name="date"
-                           class="form-input"
-                           value="{{ default_expense_date }}"
-                           required>
-                    <div class="expense-date-presets" aria-label="Quick date selection">
-                        <button type="button" class="amount-preset-chip" data-date-preset="today">Today</button>
-                        <button type="button" class="amount-preset-chip" data-date-preset="yesterday">Yesterday</button>
-                    </div>
-                </div>
-                <div class="form-group">
-                    <div class="expense-label-row">
-                        <label for="expenseDescriptionInput">Description</label>
-                        <span class="expense-desc-counter profile-tabular" id="expenseDescCounter">0 / 160</span>
-                    </div>
-                    <input type="text"
-                           id="expenseDescriptionInput"
-                           name="description"
-                           class="form-input"
-                           maxlength="160"
-                           placeholder="e.g. Lunch with team">
-                </div>
-            </div>
-
-            <div class="form-group">
-                <div class="expense-label-row">
-                    <label for="expenseReceiptInput">Receipt (Optional)</label>
-                    <span class="expense-receipt-meta">PNG, JPG or WebP up to 5 MB</span>
-                </div>
-                <div class="expense-receipt-field" id="expenseReceiptField">
-                    <input type="file"
-                           id="expenseReceiptInput"
-                           accept="image/png,image/jpeg,image/webp"
-                           hidden>
-                    <div class="expense-receipt-empty" id="expenseReceiptEmpty">
-                        <button type="button" class="btn-ghost expense-receipt-pick-btn" id="expenseReceiptPickBtn">
-                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
-                            <span>Attach Receipt Image</span>
-                        </button>
-                    </div>
-                    <div class="expense-receipt-preview-box" id="expenseReceiptPreviewBox" hidden>
-                        <img id="expenseReceiptPreviewImg" alt="Selected receipt preview">
-                        <div class="expense-receipt-preview-info">
-                            <span class="expense-receipt-preview-name" id="expenseReceiptFileName">Receipt attached</span>
-                            <div class="expense-receipt-preview-actions">
-                                <button type="button" class="tx-receipt-action-btn" id="expenseReceiptChangeBtn">Replace</button>
-                                <button type="button" class="tx-receipt-action-btn tx-receipt-action-btn--danger" id="expenseReceiptRemoveBtn">Remove</button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+                <label for="deleteAccountPasswordInput">Account password</label>
+                <input type="password"
+                       id="deleteAccountPasswordInput"
+                       name="password"
+                       class="form-input"
+                       autocomplete="current-password"
+                       placeholder="Enter your password"
+                       required
+                       data-modal-initial-focus>
             </div>
 
             <div class="edit-profile-footer">
                 <button type="button" class="btn-ghost" data-modal-close>Cancel</button>
-                <button type="submit" class="btn-primary expense-submit-btn" id="expenseSubmitBtn">
-                    <span class="expense-submit-check" aria-hidden="true">
-                        <svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5 9.5-9.5"/></svg>
-                    </span>
-                    <span id="expenseSubmitLabel">Add Expense</span>
-                </button>
+                <button type="submit" class="tx-detail-btn tx-detail-btn--danger" id="confirmDeleteAccountBtn">Delete Permanently</button>
             </div>
         </form>
-    </div>
-</div>
-<div id="budgetModal" class="spendly-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="budgetModalTitle">
-    <div class="spendly-modal-dialog">
-        <div class="spendly-modal-header">
-            <h2 id="budgetModalTitle" class="spendly-modal-title">Set Monthly Budget</h2>
-            <button type="button" class="spendly-modal-close" data-modal-close aria-label="Close budget modal">&times;</button>
-        </div>
-        <form id="budgetForm" class="spendly-modal-body" novalidate>
-            <div class="auth-error" id="budgetFormError" role="alert" hidden></div>
-
-            <div class="expense-two-col">
-                <div class="form-group">
-                    <label for="budgetCategorySelect">Budget Scope</label>
-                    <select id="budgetCategorySelect" name="category" class="form-input">
-                        <option value="__total__">Overall Monthly Budget</option>
-                        <option value="Food">Food</option>
-                        <option value="Transport">Transport</option>
-                        <option value="Bills">Bills</option>
-                        <option value="Health">Health</option>
-                        <option value="Entertainment">Entertainment</option>
-                        <option value="Shopping">Shopping</option>
-                        <option value="Education">Education</option>
-                        <option value="Travel">Travel</option>
-                        <option value="Other">Other</option>
-                    </select>
-                </div>
-                <div class="form-group">
-                    <label for="budgetMonthInput">Month</label>
-                    <input type="month"
-                           id="budgetMonthInput"
-                           name="month"
-                           class="form-input"
-                           value="{{ current_month_key }}"
-                           required>
-                </div>
-            </div>
-
-            <div class="form-group">
-                <label for="budgetLimitInput">Monthly Limit (INR)</label>
-                <div class="expense-amount-wrap">
-                    <span class="expense-currency-prefix" aria-hidden="true">₹</span>
-                    <input type="number"
-                           id="budgetLimitInput"
-                           name="amount_limit"
-                           inputmode="decimal"
-                           class="form-input expense-amount-input profile-tabular"
-                           placeholder="0.00"
-                           min="1"
-                           step="0.01"
-                           required
-                           data-modal-initial-focus>
-                </div>
-                <div class="amount-presets" aria-label="Quick limit additions">
-                    <button type="button" class="amount-preset-chip" data-budget-limit-add="1000">+₹1,000</button>
-                    <button type="button" class="amount-preset-chip" data-budget-limit-add="2500">+₹2,500</button>
-                    <button type="button" class="amount-preset-chip" data-budget-limit-add="5000">+₹5,000</button>
-                </div>
-            </div>
-
-            <div class="edit-profile-footer">
-                <button type="button" class="tx-detail-btn tx-detail-btn--danger" id="budgetDeleteBtn" hidden>Delete</button>
-                <button type="button" class="btn-ghost" data-modal-close>Cancel</button>
-                <button type="submit" class="btn-primary edit-save-btn" id="budgetSubmitBtn">Save Budget</button>
-            </div>
-        </form>
-    </div>
-</div>
-
-<div id="recurringModal" class="spendly-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="recurringModalTitle">
-    <div class="spendly-modal-dialog">
-        <div class="spendly-modal-header">
-            <h2 id="recurringModalTitle" class="spendly-modal-title">New Recurring Expense</h2>
-            <button type="button" class="spendly-modal-close" data-modal-close aria-label="Close recurring expense modal">&times;</button>
-        </div>
-        <form id="recurringForm" class="spendly-modal-body" novalidate>
-            <div class="auth-error" id="recurringFormError" role="alert" hidden></div>
-
-            <div class="expense-two-col">
-                <div class="form-group">
-                    <label for="recurringAmountInput">Amount (INR)</label>
-                    <div class="expense-amount-wrap">
-                        <span class="expense-currency-prefix" aria-hidden="true">₹</span>
-                        <input type="number"
-                               id="recurringAmountInput"
-                               name="amount"
-                               inputmode="decimal"
-                               class="form-input expense-amount-input profile-tabular"
-                               placeholder="0.00"
-                               min="0.01"
-                               step="0.01"
-                               required
-                               data-modal-initial-focus>
-                    </div>
-                </div>
-                <div class="form-group">
-                    <label for="recurringCategorySelect">Category</label>
-                    <select id="recurringCategorySelect" name="category" class="form-input">
-                        <option value="Bills">Bills</option>
-                        <option value="Food">Food</option>
-                        <option value="Transport">Transport</option>
-                        <option value="Health">Health</option>
-                        <option value="Entertainment">Entertainment</option>
-                        <option value="Shopping">Shopping</option>
-                        <option value="Education">Education</option>
-                        <option value="Travel">Travel</option>
-                        <option value="Other">Other</option>
-                    </select>
-                </div>
-            </div>
-
-            <div class="form-group">
-                <label id="recurringFreqLabel">Frequency</label>
-                <input type="hidden" id="recurringFrequencyInput" name="frequency" value="monthly">
-                <div class="recurring-freq-grid" role="radiogroup" aria-labelledby="recurringFreqLabel">
-                    <button type="button" class="expense-cat-pill" role="radio" aria-checked="false" data-recurring-freq="daily">Daily</button>
-                    <button type="button" class="expense-cat-pill" role="radio" aria-checked="false" data-recurring-freq="weekly">Weekly</button>
-                    <button type="button" class="expense-cat-pill is-selected" role="radio" aria-checked="true" data-recurring-freq="monthly">Monthly</button>
-                    <button type="button" class="expense-cat-pill" role="radio" aria-checked="false" data-recurring-freq="yearly">Yearly</button>
-                </div>
-            </div>
-
-            <div class="expense-two-col">
-                <div class="form-group">
-                    <label for="recurringDateInput" id="recurringDateLabel">Start date</label>
-                    <input type="date"
-                           id="recurringDateInput"
-                           name="start_date"
-                           class="form-input"
-                           value="{{ default_expense_date }}"
-                           required>
-                </div>
-                <div class="form-group">
-                    <label for="recurringDescInput">Description</label>
-                    <input type="text"
-                           id="recurringDescInput"
-                           name="description"
-                           class="form-input"
-                           maxlength="160"
-                           placeholder="e.g. Broadband plan">
-                </div>
-            </div>
-
-            <div class="edit-profile-footer">
-                <button type="button" class="btn-ghost" data-modal-close>Cancel</button>
-                <button type="submit" class="btn-primary edit-save-btn" id="recurringSubmitBtn">Schedule Expense</button>
-            </div>
-        </form>
-    </div>
-</div>
-
-<div id="recurringHistoryModal" class="spendly-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="recurringHistoryTitle">
-    <div class="spendly-modal-dialog">
-        <div class="spendly-modal-header">
-            <div>
-                <h2 id="recurringHistoryTitle" class="spendly-modal-title">Recurring History</h2>
-                <p class="recurring-history-meta" id="recurringHistoryMeta"></p>
-            </div>
-            <button type="button" class="spendly-modal-close" data-modal-close aria-label="Close recurring history">&times;</button>
-        </div>
-        <div class="spendly-modal-body">
-            <ul class="calendar-day-tx-list" id="recurringHistoryList" hidden></ul>
-            <p class="calendar-day-empty" id="recurringHistoryEmpty" hidden>No occurrences generated yet.</p>
-        </div>
-    </div>
-</div>
-
-<div id="receiptLightboxModal" class="spendly-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="receiptLightboxTitle">
-    <div class="spendly-modal-dialog spendly-modal-dialog--lightbox">
-        <div class="spendly-modal-header">
-            <div>
-                <h2 id="receiptLightboxTitle" class="spendly-modal-title">Receipt Preview</h2>
-                <p class="recurring-history-meta" id="receiptLightboxMeta"></p>
-            </div>
-            <button type="button" class="spendly-modal-close" data-modal-close aria-label="Close receipt preview">&times;</button>
-        </div>
-        <div class="spendly-modal-body receipt-lightbox-body">
-            <img id="receiptLightboxImg" class="receipt-lightbox-img" alt="Full size receipt image">
-        </div>
     </div>
 </div>
 {% endblock %}
 
 {% block scripts %}
-<script type="application/json" id="spendingCardInitialData">{{ spending_card | tojson }}</script>
-<script type="application/json" id="dashboardAnalyticsInitialData">{{ {"categories": categories, "timeline": spending_timeline, "insights": spending_insights, "formatted_total_spent": formatted_total_spent} | tojson }}</script>
-<script type="application/json" id="budgetsInitialData">{{ budgets_overview | tojson }}</script>
-<script type="application/json" id="recapCalendarInitialData">{{ recap_calendar | tojson }}</script>
-<script type="application/json" id="recurringInitialData">{{ recurring_overview | tojson }}</script>
-<script src="{{ url_for('static', filename='js/spending_card.js') }}"></script>
-<script src="{{ url_for('static', filename='js/dashboard_charts.js') }}"></script>
-<script src="{{ url_for('static', filename='js/budgets_manager.js') }}"></script>
-<script src="{{ url_for('static', filename='js/recap_calendar.js') }}"></script>
-<script src="{{ url_for('static', filename='js/recurring_manager.js') }}"></script>
 <script src="{{ url_for('static', filename='js/profile_editor.js') }}"></script>
-<script src="{{ url_for('static', filename='js/expenses_manager.js') }}"></script>
 {% endblock %}

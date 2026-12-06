@@ -56,37 +56,49 @@ def test_profile_routes_require_authentication(client, path):
     assert resp.headers["Location"].endswith("/login")
 
 
-def test_profile_renders_demo_user_seeded_database_data(client):
-    """Authenticated demo user sees identity card, real seeded INR stats, and 5 newest expenses."""
+def test_dashboard_renders_demo_user_seeded_database_data(client):
+    """Authenticated demo user sees Home Dashboard metrics, real seeded INR stats, and recent transactions."""
     client.post("/login", data={"email": "demo@spendly.com", "password": "demo123"})
 
-    resp = client.get("/profile")
+    resp = client.get("/dashboard")
     html = resp.get_data(as_text=True)
 
     assert resp.status_code == 200
     assert "Demo User" in html
     assert "demo@spendly.com" in html
     assert "DU" in html
-    assert "Member since " in html
+    assert "Total Balance" in html
+    assert "Total Income" in html
+    assert "Total Expenses" in html
+    assert "Remaining Monthly Budget" in html
     assert "₹7,069.00" in html
-    assert ">8<" in html
+    assert "8 expenses" in html
     assert "Shopping" in html
     assert "Recent Transactions" in html
-    assert "Category Breakdown" in html
+    assert "Spending by Category" in html
+    assert "Monthly Spending Trends" in html
     assert "Weekly groceries" in html
     assert "Courier and stationery" in html
     assert "Casual shirt and essentials" in html
     assert "Weekend movie tickets" in html
     assert "Pharmacy and vitamins" in html
-    assert "css/profile.css" in html
+    assert "css/dashboard.css" in html
 
     demo_user = db.get_user_by_email("demo@spendly.com")
     assert "password_hash" not in html
     assert demo_user["password_hash"] not in html
 
+    # Profile page stays strictly dedicated to personal info and account settings
+    profile_html = client.get("/profile").get_data(as_text=True)
+    assert "Personal Information" in profile_html
+    assert "Account Security" in profile_html
+    assert "Account Management" in profile_html
+    assert "Member since " in profile_html
+    assert "Recent Transactions" not in profile_html
 
-def test_profile_renders_empty_state_for_newly_registered_user(client):
-    """A newly registered user with 0 expenses sees zeroed metrics and clean empty states."""
+
+def test_dashboard_renders_empty_state_for_newly_registered_user(client):
+    """A newly registered user with 0 expenses sees zeroed metrics and clean empty states on dashboard."""
     reg_resp = client.post(
         "/register",
         data={
@@ -105,21 +117,20 @@ def test_profile_renders_empty_state_for_newly_registered_user(client):
     )
     assert login_resp.status_code == 302
 
-    resp = client.get("/profile")
+    resp = client.get("/dashboard")
     html = resp.get_data(as_text=True)
 
     assert resp.status_code == 200
-    assert "Nitish Singh" in html
+    assert "Nitish" in html
     assert "nitish@spendly.com" in html
     assert "NS" in html
     assert "₹0.00" in html
-    assert ">0<" in html
-    assert "No expenses yet" in html
-    assert "No expenses recorded yet." in html
-    assert "No category breakdown available yet." in html
+    assert "0 expenses" in html
+    assert "No transactions recorded yet." in html
+    assert "No spending categories recorded yet." in html
 
 
-def test_profile_and_apis_enforce_per_user_isolation(client):
+def test_dashboard_and_apis_enforce_per_user_isolation(client):
     """Expenses belonging to User A are visible only to User A, never to Demo User."""
     client.post(
         "/register",
@@ -130,15 +141,15 @@ def test_profile_and_apis_enforce_per_user_isolation(client):
     _insert_expense(asha["id"], 150.0, "Food", "2026-04-10", "Masala chai")
 
     client.post("/login", data={"email": "asha@spendly.com", "password": "password123"})
-    asha_html = client.get("/profile").get_data(as_text=True)
+    asha_html = client.get("/dashboard").get_data(as_text=True)
     assert "₹1,100.00" in asha_html
-    assert ">2<" in asha_html
+    assert "2 expenses" in asha_html
     assert "Dental checkup" in asha_html
     assert "Weekly groceries" not in asha_html
 
     client.get("/logout")
     client.post("/login", data={"email": "demo@spendly.com", "password": "demo123"})
-    demo_html = client.get("/profile").get_data(as_text=True)
+    demo_html = client.get("/dashboard").get_data(as_text=True)
     assert "₹7,069.00" in demo_html
     assert "Dental checkup" not in demo_html
 
@@ -182,6 +193,12 @@ def test_profile_summary_api_returns_metrics_for_demo_and_empty_user(client):
         "expense_count": 8,
         "total_spent": 7069.0,
         "formatted_total_spent": "₹7,069.00",
+        "income_count": 0,
+        "total_income": 0.0,
+        "formatted_total_income": "₹0.00",
+        "balance": -7069.0,
+        "formatted_balance": "-₹7,069.00",
+        "is_balance_positive": False,
         "top_category_name": "Shopping",
         "top_category_amount": 2150.0,
         "formatted_top_category_amount": "₹2,150.00",
@@ -198,6 +215,12 @@ def test_profile_summary_api_returns_metrics_for_demo_and_empty_user(client):
         "expense_count": 0,
         "total_spent": 0.0,
         "formatted_total_spent": "₹0.00",
+        "income_count": 0,
+        "total_income": 0.0,
+        "formatted_total_income": "₹0.00",
+        "balance": 0.0,
+        "formatted_balance": "₹0.00",
+        "is_balance_positive": True,
         "top_category_name": "No expenses yet",
         "top_category_amount": 0.0,
         "formatted_top_category_amount": "₹0.00",
@@ -259,23 +282,29 @@ def test_profile_css_and_template_enforce_design_rules():
 
 
 @pytest.mark.parametrize("path", ["/login", "/register"])
-def test_authenticated_user_redirects_to_profile_from_auth_routes(client, path):
-    """Logged-in users visiting /login or /register are automatically redirected to /profile."""
+def test_authenticated_user_redirects_to_dashboard_from_auth_routes(client, path):
+    """Logged-in users visiting /login or /register are automatically redirected to /dashboard."""
     client.post("/login", data={"email": "demo@spendly.com", "password": "demo123"})
 
     resp = client.get(path, follow_redirects=False)
     assert resp.status_code == 302
-    assert resp.headers["Location"].endswith("/profile")
+    assert resp.headers["Location"].endswith("/dashboard")
 
 
-def test_authenticated_user_can_visit_home_page(client):
-    """Clicking the Spendly logo (/) renders the home page even when logged in."""
+def test_authenticated_user_root_redirects_to_dashboard_and_welcome_available(client):
+    """Logged-in users visiting / land on Home Dashboard while /welcome remains accessible."""
     client.post("/login", data={"email": "demo@spendly.com", "password": "demo123"})
 
-    resp = client.get("/", follow_redirects=False)
-    html = resp.get_data(as_text=True)
+    root_redirect = client.get("/", follow_redirects=False)
+    assert root_redirect.status_code == 302
+    assert root_redirect.headers["Location"].endswith("/dashboard")
 
-    assert resp.status_code == 200
+    dash_resp = client.get("/", follow_redirects=True)
+    html = dash_resp.get_data(as_text=True)
+    assert dash_resp.status_code == 200
     assert "Demo User" in html
     assert 'href="/profile"' in html
-    assert "Log out" in html
+    assert "Logout" in html
+
+    welcome_resp = client.get("/welcome")
+    assert welcome_resp.status_code == 200

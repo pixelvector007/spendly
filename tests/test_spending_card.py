@@ -81,11 +81,11 @@ def _register_and_login(client, name, email, password="password123"):
     return user
 
 
-def test_profile_renders_dynamic_spending_card_and_compact_legend(client):
-    """Demo user dashboard renders the Spendly card, period badge, total, dominant indicator, and legend."""
+def test_analytics_renders_dynamic_spending_card_and_compact_legend(client):
+    """Demo user analytics page renders the Spendly Spending Atmosphere card, period badge, total, dominant indicator, and legend."""
     client.post("/login", data={"email": "demo@spendly.com", "password": "demo123"})
 
-    html = client.get("/profile").get_data(as_text=True)
+    html = client.get("/analytics").get_data(as_text=True)
     assert 'id="dynamicSpendingCard"' in html
     assert 'id="spendingCardStage"' in html
     assert 'data-dominant-category="shopping"' in html
