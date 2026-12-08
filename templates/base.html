@@ -104,7 +104,7 @@
         {% block content %}{% endblock %}
     </main>
 
-    <div class="liquid-dock-shell" id="liquidDockShell">
+    <div class="liquid-dock-shell" id="liquidDockShell" data-dock-count="{{ 4 if 'user_id' in session else 5 }}">
         <nav class="liquid-dock" id="liquidDock" aria-label="Floating Liquid Glass navigation">
             <div class="liquid-dock-glass" aria-hidden="true"></div>
             <div class="liquid-dock-rim" aria-hidden="true"></div>

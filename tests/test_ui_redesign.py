@@ -76,6 +76,7 @@ def test_unified_liquid_glass_dock_and_minimal_top_utility_header(isolated_clien
     for pub_route in ("/", "/login", "/register"):
         html = isolated_client.get(pub_route).get_data(as_text=True)
         assert 'class="top-utility-header"' in html
+        assert 'id="liquidDockShell" data-dock-count="5"' in html
         assert 'id="liquidDock"' in html
         assert 'id="openCommandPaletteBtn"' in html
         assert 'class="navbar"' not in html
@@ -93,6 +94,7 @@ def test_unified_liquid_glass_dock_and_minimal_top_utility_header(isolated_clien
         assert 'class="top-utility-header"' in html
         assert 'id="topProfileShortcut"' in html
         assert 'id="openCommandPaletteBtn"' in html
+        assert 'id="liquidDockShell" data-dock-count="4"' in html
         assert 'id="liquidDock"' in html
         assert f'data-dock-id="{dock_id}"' in html
         assert 'data-dock-id="budgets"' not in html

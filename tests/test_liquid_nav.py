@@ -88,6 +88,9 @@ def test_liquid_glass_styles_and_physics_script_requirements():
     liquid_js = (ROOT_DIR / "static" / "js" / "liquid_nav.js").read_text(encoding="utf-8")
 
     assert ".liquid-dock-shell" in style_css
+    assert '.liquid-dock-shell[data-dock-count="5"]' in style_css
+    assert "grid-auto-columns: minmax(0, 1fr)" in style_css
+    assert "repeat(5, minmax(0, 1fr))" not in style_css
     assert ".liquid-droplet" in style_css
     assert ".liquid-droplet-lens" in style_css
     assert "backdrop-filter:" in style_css
