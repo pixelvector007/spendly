@@ -76,6 +76,7 @@ def test_unified_liquid_glass_dock_and_minimal_top_utility_header(isolated_clien
     for pub_route in ("/", "/login", "/register"):
         html = isolated_client.get(pub_route).get_data(as_text=True)
         assert 'class="top-utility-header"' in html
+        assert 'id="liquidDockShell" data-dock-count="5"' in html
         assert 'id="liquidDock"' in html
         assert 'id="openCommandPaletteBtn"' in html
         assert 'class="navbar"' not in html
@@ -93,6 +94,7 @@ def test_unified_liquid_glass_dock_and_minimal_top_utility_header(isolated_clien
         assert 'class="top-utility-header"' in html
         assert 'id="topProfileShortcut"' in html
         assert 'id="openCommandPaletteBtn"' in html
+        assert 'id="liquidDockShell" data-dock-count="4"' in html
         assert 'id="liquidDock"' in html
         assert f'data-dock-id="{dock_id}"' in html
         assert 'data-dock-id="budgets"' not in html
@@ -107,30 +109,26 @@ def test_unified_liquid_glass_dock_and_minimal_top_utility_header(isolated_clien
 
 
 def test_minimalist_wallet_homepage_omits_budgets_and_charts(isolated_client):
-    """Homepage prioritizes Total Spending Liquid Glass card, spending overview, Recent Expenses, and Add Expense."""
+    """Home page renders the moved coloured Apple Spending Atmosphere card, overview, Recent Expenses, and Add Expense."""
     isolated_client.post("/login", data={"email": "demo@spendly.com", "password": "demo123"})
     dash_html = isolated_client.get("/dashboard").get_data(as_text=True)
 
     for required in (
-        "dash-wallet-hero",
-        'id="walletCardStage"',
-        'id="walletBalanceCard"',
-        "wallet-card-glass",
-        "wallet-card-reflection",
-        "wallet-card-sheen",
-        "wallet-card-edge",
-        "wallet-card-brand-name",
-        "Spendly",
-        "Expenses",
+        'id="spendingCardSection"',
+        'id="spendingCardStage"',
+        'id="dynamicSpendingCard"',
+        "spending-card-mesh",
+        "spending-card-frost",
+        "spending-card-sheen",
+        "spending-card-edge",
+        "Spending Atmosphere",
+        "spending-visual-sculpture",
+        'id="spendingCardLegend"',
+        "spending_card.js",
         "Total Spending",
-        "Account Holder",
-        "Demo User",
+        "Shopping · 30.4%",
         "₹7,069.00",
         "₹883.62",
-        'id="walletBalancePrivacyBtn"',
-        'id="walletCardDetailsToggle"',
-        'id="walletCardDrawer"',
-        "wallet_card.js",
         "dash-compact-flows",
         "Top Category",
         "Average Expense",
@@ -144,7 +142,11 @@ def test_minimalist_wallet_homepage_omits_budgets_and_charts(isolated_client):
     ):
         assert required in dash_html
 
-    for income_or_balance_token in (
+    for removed_or_income_token in (
+        'id="walletCardStage"',
+        'id="walletBalanceCard"',
+        'id="financialOverviewSection"',
+        "wallet_card.js",
         "Total Balance",
         "Total Income",
         "Net surplus",
@@ -153,26 +155,21 @@ def test_minimalist_wallet_homepage_omits_budgets_and_charts(isolated_client):
         'id="txModeSwitch"',
         'id="txTypeFilterBar"',
     ):
-        assert income_or_balance_token not in dash_html
+        assert removed_or_income_token not in dash_html
 
-    # Verify visual hierarchy order: Welcome -> Financial Card -> Flows -> Recent Expenses -> Quick Add
+    # Verify visual hierarchy order: Welcome -> Spending Atmosphere Card -> Flows -> Recent Expenses -> Quick Add
     welcome_pos = dash_html.index("Welcome back,")
-    card_pos = dash_html.index('id="walletBalanceCard"')
+    card_pos = dash_html.index('id="dynamicSpendingCard"')
     flows_pos = dash_html.index("dash-compact-flows")
     tx_pos = dash_html.index('id="recentTransactionsSection"')
     quick_pos = dash_html.index("dash-quick-bar")
     assert welcome_pos < card_pos < flows_pos < tx_pos < quick_pos
-
-    # No fake card numbers, CVV, or expiry strings
-    for fake_token in ("4111", "CVV", "EXP "):
-        assert fake_token not in dash_html
 
     # Monthly budget cards, Analytics charts, and search clutter stay off homepage
     for excluded in (
         'id="budgetsSection"',
         'id="budgetOverallBanner"',
         "Remaining Monthly Budget",
-        'id="spendingCardSection"',
         'id="categoryBreakdownSection"',
         'id="categoryDonutSvg"',
         'id="weeklyTrendSvg"',
@@ -184,6 +181,13 @@ def test_minimalist_wallet_homepage_omits_budgets_and_charts(isolated_client):
         "<table",
     ):
         assert excluded not in dash_html
+
+    # Coloured Apple card is not duplicated on Analytics, while all other Analytics sections remain intact
+    analytics_html = isolated_client.get("/analytics").get_data(as_text=True)
+    assert 'id="spendingCardSection"' not in analytics_html
+    assert 'id="dynamicSpendingCard"' not in analytics_html
+    assert 'id="categoryBreakdownSection"' in analytics_html
+    assert 'id="monthlyRecapSection"' in analytics_html
 
     assert len(re.findall(r'class="tx-row tx-row--native', dash_html)) <= 5
 
@@ -198,7 +202,7 @@ def test_minimalist_wallet_homepage_omits_budgets_and_charts(isolated_client):
         data={"email": "rhea.wallet@spendly.com", "password": "password123"},
     )
     rhea_dash = isolated_client.get("/dashboard").get_data(as_text=True)
-    assert "Rhea Nair" in rhea_dash
+    assert "Neutral · Ready" in rhea_dash
     assert "₹0.00" in rhea_dash
     assert "₹7,069.00" not in rhea_dash
 
@@ -292,12 +296,12 @@ def test_scoped_liquid_glass_apple_tokens_and_reduced_motion():
 
     # Static content cards remain flat tonal rather than applying backdrop-filter everywhere
     assert "backdrop-filter" not in dashboard_css.split("@supports")[0]
-    for token in ("--wallet-card-bg", "--wallet-card-sheen", "--wallet-card-reflection"):
-        assert token in style_css
-        assert token in dashboard_css
-    wallet_js = (ROOT_DIR / "static" / "js" / "wallet_card.js").read_text(encoding="utf-8")
-    assert "SpendlyWalletCard" in wallet_js
-    assert "prefersReducedMotion" in wallet_js
+    for dead_token in ("--wallet-card-bg", "--wallet-card-sheen", "--wallet-card-reflection"):
+        assert dead_token not in style_css
+        assert dead_token not in dashboard_css
+    assert not (ROOT_DIR / "static" / "js" / "wallet_card.js").exists()
+    assert ".spending-card-mesh" in profile_css
+    assert ".spending-visual-sculpture" in profile_css
     for content in (style_css, dashboard_css, profile_css, landing_css):
         assert "prefers-reduced-motion: reduce" in content
 

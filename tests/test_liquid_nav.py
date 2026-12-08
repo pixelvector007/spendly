@@ -70,11 +70,12 @@ def test_authenticated_pages_render_spendly_dashboard_dock_destinations(client):
     assert 'href="/analytics"' in dash_html
     assert 'href="/profile"' in dash_html
     assert 'id="recentTransactionsSection"' in dash_html
-    assert 'id="financialOverviewSection"' in dash_html
+    assert 'id="spendingCardSection"' in dash_html
+    assert 'id="financialOverviewSection"' not in dash_html
 
     analytics_html = client.get("/analytics").get_data(as_text=True)
+    assert 'id="spendingCardSection"' not in analytics_html
     assert 'id="categoryBreakdownSection"' in analytics_html
-    assert 'id="spendingCardSection"' in analytics_html
     assert 'id="monthlyRecapSection"' in analytics_html
 
     profile_html = client.get("/profile").get_data(as_text=True)
@@ -88,6 +89,9 @@ def test_liquid_glass_styles_and_physics_script_requirements():
     liquid_js = (ROOT_DIR / "static" / "js" / "liquid_nav.js").read_text(encoding="utf-8")
 
     assert ".liquid-dock-shell" in style_css
+    assert '.liquid-dock-shell[data-dock-count="5"]' in style_css
+    assert "grid-auto-columns: minmax(0, 1fr)" in style_css
+    assert "repeat(5, minmax(0, 1fr))" not in style_css
     assert ".liquid-droplet" in style_css
     assert ".liquid-droplet-lens" in style_css
     assert "backdrop-filter:" in style_css

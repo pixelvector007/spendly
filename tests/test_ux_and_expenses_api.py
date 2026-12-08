@@ -232,9 +232,10 @@ def test_scroll_choreography_markup_css_and_reduced_motion(client):
     assert "data-reveal-words" in terms_html
 
     client.post("/login", data={"email": "demo@spendly.com", "password": "demo123"})
+    dash_html = client.get("/dashboard").get_data(as_text=True)
     analytics_html = client.get("/analytics").get_data(as_text=True)
+    assert 'data-reveal="mask"' in dash_html
     for token in [
-        'data-reveal="mask"',
         'data-reveal="perspective"',
         "data-stagger-group",
         "data-scroll-heading",

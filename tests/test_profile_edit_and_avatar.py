@@ -107,13 +107,17 @@ def test_redesigned_profile_and_analytics_layout_separation(isolated_app):
     assert 'id="dynamicSpendingCard"' not in html
     assert ">Username<" not in html
 
-    # /analytics renders the reframed Spending Atmosphere visual without card chrome
+    # /dashboard hosts the moved Spending Atmosphere Apple card (not duplicated on /analytics)
+    dash_html = client.get("/dashboard").get_data(as_text=True)
+    assert "Spending Atmosphere" in dash_html
+    assert 'id="dynamicSpendingCard"' in dash_html
+    assert "spending-visual-sculpture" in dash_html
+    assert "spending-card-chip" not in dash_html
+    assert "spending-card-waves" not in dash_html
+
     analytics_html = client.get("/analytics").get_data(as_text=True)
-    assert "Spending Atmosphere" in analytics_html
-    assert 'id="dynamicSpendingCard"' in analytics_html
-    assert "spending-visual-sculpture" in analytics_html
-    assert "spending-card-chip" not in analytics_html
-    assert "spending-card-waves" not in analytics_html
+    assert 'id="dynamicSpendingCard"' not in analytics_html
+    assert 'id="spendingCardSection"' not in analytics_html
     for dock_label in ("Home", "Expenses", "Analytics", "Profile"):
         assert f'<span class="liquid-dock-label">{dock_label}</span>' in analytics_html
     assert '<span class="liquid-dock-label">Budgets</span>' not in analytics_html
