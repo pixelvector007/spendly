@@ -472,7 +472,6 @@ def test_edit_expense_ui_markup_css_tokens_and_js_suggestions(client):
     style_css = (ROOT_DIR / "static" / "css" / "style.css").read_text(encoding="utf-8")
     profile_css = (ROOT_DIR / "static" / "css" / "profile.css").read_text(encoding="utf-8")
     for key in ("groceries", "personal-care"):
-        assert f'body[data-dominant-category="{key}"]' in style_css
         assert f"--cat-{key}:" in style_css
         assert f".category-{key}" in profile_css
         assert f".category-fill-{key}" in profile_css

@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "partials/macros.html" import category_icon %}
 
 {% block title %}Home · Spendly{% endblock %}
 
@@ -36,7 +37,7 @@
 
         {% include "partials/period_toolbar.html" %}
 
-        <section class="profile-overview-section dash-summary-surface"
+        <section class="profile-overview-section dash-wallet-hero"
                  id="financialOverviewSection"
                  data-reveal="scale"
                  aria-labelledby="financialOverviewHeading">
@@ -81,54 +82,6 @@
             </div>
         </section>
 
-        <section class="dash-clean-section"
-                 id="categoryBreakdownSection"
-                 data-reveal="perspective"
-                 aria-labelledby="spending-overview-heading">
-            <div class="dash-section-head">
-                <div class="dash-section-title-wrap">
-                    <h2 id="spending-overview-heading" class="dash-section-title">Spending Overview</h2>
-                    <span class="dash-section-meta profile-tabular" id="monthlyTrendMeta">{{ monthly_timeline|length }} {{ 'month' if monthly_timeline|length == 1 else 'months' }}</span>
-                </div>
-                <a href="{{ url_for('analytics') }}" class="dash-quiet-link">
-                    <span>Analytics</span>
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
-                </a>
-            </div>
-
-            <div class="category-skeleton-wrap" id="categorySkeletonLoader" hidden aria-hidden="true">
-                <div class="category-skeleton-charts">
-                    <div class="skeleton-bars">
-                        <span class="skeleton-line skeleton-line--lg"></span>
-                        <span class="skeleton-line skeleton-line--md"></span>
-                    </div>
-                </div>
-            </div>
-
-            <div class="category-chart-wrap dash-trend-wrap" id="categoryChartWrap" {% if not monthly_timeline and not categories %}hidden{% endif %}>
-                <div class="trend-chart-box dash-trend-box">
-                    <svg id="monthlyTrendSvg" class="trend-chart-svg" viewBox="0 0 360 160" role="img" aria-label="Monthly spending overview chart"></svg>
-                </div>
-
-                <div class="chart-tooltip glass-elevated" id="chartTooltip" role="tooltip" aria-hidden="true">
-                    <div class="chart-tooltip-top">
-                        <span class="chart-tooltip-dot" id="chartTooltipDot" aria-hidden="true"></span>
-                        <span class="chart-tooltip-title" id="chartTooltipTitle"></span>
-                    </div>
-                    <p class="chart-tooltip-value profile-tabular" id="chartTooltipValue"></p>
-                    <p class="chart-tooltip-meta" id="chartTooltipMeta"></p>
-                </div>
-            </div>
-
-            <div class="empty-state-panel dash-empty-minimal" id="categoryEmptyState" {% if categories or monthly_timeline %}hidden{% endif %}>
-                <p class="empty-state-title" id="categoryEmptyStateTitle">No spending activity yet</p>
-                <p class="empty-state-sub">Add an expense to see your monthly spending pattern.</p>
-                <div class="empty-state-actions">
-                    <button type="button" class="btn-ghost empty-state-cta" id="categoryEmptyAddBtn">Log Expense</button>
-                </div>
-            </div>
-        </section>
-
         <section class="dash-clean-section dash-recent-section"
                  id="recentTransactionsSection"
                  data-reveal="perspective"
@@ -148,57 +101,47 @@
             </div>
 
             <div class="dash-tx-wrap" id="txTableWrap" data-minimal-list="true" {% if not recent_expenses %}hidden{% endif %}>
-                <table class="profile-table dash-tx-table" id="txTable">
-                    <thead class="sr-only">
-                        <tr>
-                            <th>Transaction</th>
-                            <th>Category</th>
-                            <th>Date</th>
-                            <th class="is-right">Amount</th>
-                        </tr>
-                    </thead>
-                    <tbody id="txTableBody">
+                <div class="tx-grouped-list tx-grouped-list--minimal" id="txTableBody" role="list">
+                    <div class="tx-group-surface">
                         {% for expense in recent_expenses[:5] %}
-                        <tr class="tx-row{% if expense.transaction_type == 'income' %} tx-row--income{% endif %}"
-                            tabindex="0"
-                            data-index="{{ loop.index0 }}"
-                            data-id="{{ expense.id }}"
-                            data-title="{{ expense.title }}"
-                            data-iso-date="{{ expense.iso_date }}"
-                            data-date="{{ expense.date }}"
-                            data-description="{{ expense.description }}"
-                            data-category="{{ expense.category }}"
-                            data-category-key="{{ expense.category_key }}"
-                            data-tx-type="{{ expense.transaction_type }}"
-                            data-raw-amount="{{ expense.amount }}"
-                            data-amount="{{ expense.formatted_amount }}"
-                            data-payment-method="{{ expense.payment_method or '' }}"
-                            data-has-receipt="{{ '1' if expense.has_receipt else '0' }}"
-                            data-receipt-url="{{ expense.receipt_url or '' }}">
-                            <td class="dash-tx-cell-title">
+                        <div class="tx-row tx-row--native{% if expense.transaction_type == 'income' %} tx-row--income{% endif %}"
+                             role="listitem"
+                             tabindex="0"
+                             data-index="{{ loop.index0 }}"
+                             data-id="{{ expense.id }}"
+                             data-title="{{ expense.title }}"
+                             data-iso-date="{{ expense.iso_date }}"
+                             data-date="{{ expense.date }}"
+                             data-description="{{ expense.description }}"
+                             data-category="{{ expense.category }}"
+                             data-category-key="{{ expense.category_key }}"
+                             data-tx-type="{{ expense.transaction_type }}"
+                             data-raw-amount="{{ expense.amount }}"
+                             data-amount="{{ expense.formatted_amount }}"
+                             data-payment-method="{{ expense.payment_method or '' }}"
+                             data-has-receipt="{{ '1' if expense.has_receipt else '0' }}"
+                             data-receipt-url="{{ expense.receipt_url or '' }}">
+                            <span class="tx-row-icon category-icon-{{ expense.category_key }}" aria-hidden="true">{{ category_icon(expense.category_key) }}</span>
+                            <div class="tx-row-main">
                                 <span class="tx-title-main">{{ expense.title }}</span>
-                            </td>
-                            <td class="dash-tx-cell-cat">
-                                <span class="dash-tx-category-label">{{ expense.category }}</span>
-                            </td>
-                            <td class="dash-tx-cell-date profile-td-date">{{ expense.date }}</td>
-                            <td class="dash-tx-cell-amount profile-td-amount is-right profile-tabular">
-                                <span class="tx-amount-cell">
-                                    <span class="tx-amount-value tx-amount-value--{{ expense.transaction_type }}">{{ '+' if expense.transaction_type == 'income' else '' }}{{ expense.formatted_amount }}</span>
-                                    <span class="tx-row-actions">
-                                        <button type="button" class="tx-row-action-btn tx-row-edit-btn" data-row-action="edit" aria-label="Edit {{ expense.title }}" title="Edit transaction">
-                                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
-                                        </button>
-                                        <button type="button" class="tx-row-action-btn tx-row-action-btn--danger" data-row-action="delete" aria-label="Delete {{ expense.title }}" title="Delete transaction">
-                                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
-                                        </button>
-                                    </span>
+                                <span class="tx-row-sub">{{ expense.category }} · {{ expense.date }}</span>
+                            </div>
+                            <div class="tx-row-end profile-tabular">
+                                <span class="tx-amount-value tx-amount-value--{{ expense.transaction_type }}">{{ '+' if expense.transaction_type == 'income' else '' }}{{ expense.formatted_amount }}</span>
+                                <span class="tx-row-actions">
+                                    <button type="button" class="tx-row-action-btn tx-row-edit-btn" data-row-action="edit" aria-label="Edit {{ expense.title }}" title="Edit transaction">
+                                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                                    </button>
+                                    <button type="button" class="tx-row-action-btn tx-row-action-btn--danger" data-row-action="delete" aria-label="Delete {{ expense.title }}" title="Delete transaction">
+                                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                                    </button>
                                 </span>
-                            </td>
-                        </tr>
+                                <svg class="tx-row-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+                            </div>
+                        </div>
                         {% endfor %}
-                    </tbody>
-                </table>
+                    </div>
+                </div>
             </div>
 
             <div class="empty-state-panel dash-empty-minimal" id="txEmptyState" {% if recent_expenses %}hidden{% endif %}>

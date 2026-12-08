@@ -118,9 +118,9 @@ def test_theme_preference_persistence_hydration_and_dark_styles(isolated_env):
     # SSR HTML hydrates user's saved theme preference immediately before paint
     profile_html = client.get("/profile").data.decode("utf-8")
     assert 'data-theme-preference="dark"' in profile_html
-    assert 'id="navThemeSwitcher"' in profile_html
     assert 'id="infoThemeStatus"' in profile_html
     assert 'theme-switcher--inline' in profile_html
+    assert 'data-liquid-slider="theme-inline"' in profile_html
 
     # Profile details endpoint also persists optional theme_preference
     update_pref = client.put(
@@ -131,34 +131,33 @@ def test_theme_preference_persistence_hydration_and_dark_styles(isolated_env):
     assert update_pref.get_json()["user"]["theme_preference"] == "light"
     assert db_module.get_user_by_email("mira.theme@spendly.com")["theme_preference"] == "light"
 
-    # CSS files provide comprehensive dark theme tokens & overrides across all pages
+    # CSS files provide dark-first Apple palette tokens & clean light mode overrides
     style_css = (ROOT_DIR / "static" / "css" / "style.css").read_text(encoding="utf-8")
     landing_css = (ROOT_DIR / "static" / "css" / "landing.css").read_text(encoding="utf-8")
     profile_css = (ROOT_DIR / "static" / "css" / "profile.css").read_text(encoding="utf-8")
     dashboard_css = (ROOT_DIR / "static" / "css" / "dashboard.css").read_text(encoding="utf-8")
     assert 'html[data-resolved-theme="dark"]' in style_css
-    assert 'html[data-resolved-theme="dark"]' in landing_css
-    assert 'html[data-resolved-theme="dark"]' in profile_css
+    assert 'html[data-resolved-theme="light"]' in style_css
+    assert 'html[data-resolved-theme="light"]' in landing_css
+    assert 'html[data-resolved-theme="light"]' in profile_css
 
-    # Graphite + Emerald + Silver dark palette tokens live centrally in style.css
+    # Apple Charcoal + System Blue dark-first palette tokens live centrally in style.css
     for dark_token in (
-        "#0B0D0F",
-        "#111519",
-        "#171C20",
-        "#1D2328",
-        "#F5F7F8",
-        "#A1AAB2",
-        "#68737D",
-        "#34D399",
-        "#4AE0A8",
-        "#F08080",
-        "#A7B4C2",
-        "#E9B96E",
+        "#000000",
+        "#0A0A0C",
+        "#161618",
+        "#1C1C1E",
+        "#2C2C2E",
+        "#F5F5F7",
+        "#D1D1D6",
+        "#8E8E93",
+        "#0A84FF",
+        "#409CFF",
+        "#30D158",
+        "#FF453A",
         "rgba(255, 255, 255, 0.055)",
-        "rgba(255, 255, 255, 0.09)",
-        "rgba(255, 255, 255, 0.11)",
-        "rgba(255, 255, 255, 0.16)",
-        "rgba(52, 211, 153, 0.10)",
+        "rgba(255, 255, 255, 0.13)",
+        "rgba(10, 132, 255, 0.14)",
     ):
         assert dark_token in style_css, f"Missing dark palette token: {dark_token}"
 
@@ -166,6 +165,7 @@ def test_theme_preference_persistence_hydration_and_dark_styles(isolated_env):
     hex_pattern = re.compile(r"#[0-9a-fA-F]{3,8}\b")
     assert not hex_pattern.findall(profile_css)
     assert not hex_pattern.findall(dashboard_css)
+    assert not hex_pattern.findall(landing_css)
 
 
 def test_monthly_budgets_crud_warnings_exceeded_and_user_isolation(isolated_env):

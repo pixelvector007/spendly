@@ -137,7 +137,7 @@ def test_dashboard_calculations_income_expenses_balance_budget_and_quick_actions
     assert dash_resp.status_code == 200
     html = dash_resp.get_data(as_text=True)
 
-    # Minimalist Apple homepage: balance + income/expenses + ONE trend visualization + clean recent rows
+    # Minimalist Apple Wallet homepage: balance + income/expenses + clean recent rows (no charts/budgets)
     for token in [
         "Total Balance",
         "Total Income",
@@ -153,19 +153,23 @@ def test_dashboard_calculations_income_expenses_balance_budget_and_quick_actions
         "Team Lunch",
         "Running Sneakers",
         'id="viewAllTransactionsBtn"',
-        'id="monthlyTrendSvg"',
         'id="periodSelector"',
     ]:
         assert token in html
 
-    # Monthly budget cards, search toolbar clutter, and duplicate charts must stay off the homepage
+    # Monthly budget cards, charts, search toolbar clutter must stay off the minimalist homepage
     assert "Remaining Monthly Budget" not in html
     assert 'id="budgetsSection"' not in html
     assert 'id="budgetOverallBanner"' not in html
     assert 'id="budgetExceededWarning"' not in html
     assert 'id="categoryDonutSvg"' not in html
+    assert 'id="monthlyTrendSvg"' not in html
     assert 'id="txSearchInput"' not in html
     assert 'id="txFilterBar"' not in html
+
+    # Verify Analytics owns monthlyTrendSvg
+    analytics_html = client.get("/analytics").get_data(as_text=True)
+    assert 'id="monthlyTrendSvg"' in analytics_html
 
     # Verify Budgets section remains accessible via /budgets with intact exceeded warning
     budgets_resp = client.get("/budgets")
@@ -208,32 +212,37 @@ def test_dashboard_calculations_income_expenses_balance_budget_and_quick_actions
             },
         )
     capped_dash = client.get("/dashboard").get_data(as_text=True)
-    assert len(re.findall(r'<tr class="tx-row', capped_dash)) == 5
+    assert len(re.findall(r'class="tx-row tx-row--native', capped_dash)) == 5
     full_tx = client.get("/transactions").get_data(as_text=True)
-    assert len(re.findall(r'<tr class="tx-row', full_tx)) == 7
+    assert len(re.findall(r'class="tx-row tx-row--native', full_tx)) == 7
+    assert "tx-date-group" in full_tx
 
 
 def test_navigation_active_states_and_top_right_avatar_dropdown(isolated_client):
-    """Navbar links highlight active section and top-right avatar dropdown links cleanly to Profile & Logout."""
+    """Unified floating dock highlights active section and minimal top bar links cleanly to Profile."""
     client, _, _ = isolated_client
     _register_and_login(client, "Ananya Iyer", "ananya.nav@spendly.com")
 
-    for route, expected_label in [
-        ("/dashboard", "Home"),
-        ("/transactions", "Transactions"),
-        ("/budgets", "Budgets"),
-        ("/analytics", "Analytics"),
+    for route, dock_id in [
+        ("/dashboard", "home"),
+        ("/transactions", "transactions"),
+        ("/budgets", "budgets"),
+        ("/analytics", "analytics"),
+        ("/profile", "profile"),
     ]:
         html = client.get(route).get_data(as_text=True)
         assert f'href="{route}"' in html
-        assert f"<span>{expected_label}</span>" in html
-        assert 'id="navAccountMenuBtn"' in html
-        assert 'id="navAccountDropdown"' in html
-        assert "My Profile" in html
-        assert "Account Settings" in html
-        assert "Logout" in html
-        assert 'id="navMobileToggle"' in html
-        assert 'id="navMobileDrawer"' in html
+        assert f'data-dock-id="{dock_id}"' in html
+        assert 'class="top-utility-header"' in html
+        assert 'id="topProfileShortcut"' in html
+        assert 'id="navUserName"' in html
+        assert 'id="openCommandPaletteBtn"' in html
+        assert 'id="navAccountDropdown"' not in html
+        assert 'id="navMobileDrawer"' not in html
+
+    profile_html = client.get("/profile").get_data(as_text=True)
+    assert 'id="profileLogoutBtn"' in profile_html
+    assert "Logout" in profile_html
 
 
 def test_profile_excludes_financial_dashboard_and_supports_password_change_and_account_deletion(isolated_client):
@@ -352,9 +361,9 @@ def test_profile_excludes_financial_dashboard_and_supports_password_change_and_a
 
 
 def test_dashboard_css_and_templates_follow_design_token_rules():
-    """dashboard.css and dashboard.html contain no hardcoded hex colors or inline style attributes."""
+    """Modular CSS and dashboard templates contain no hardcoded hex colors or inline style attributes."""
     hex_pattern = re.compile(r"#[0-9a-fA-F]{3,8}\b")
-    for css_name in ("profile.css", "dashboard.css"):
+    for css_name in ("profile.css", "dashboard.css", "landing.css"):
         css_text = (ROOT_DIR / "static" / "css" / css_name).read_text(encoding="utf-8")
         assert hex_pattern.findall(css_text) == []
 
@@ -369,7 +378,7 @@ def test_dashboard_css_and_templates_follow_design_token_rules():
     profile_css = (ROOT_DIR / "static" / "css" / "profile.css").read_text(encoding="utf-8")
     dashboard_css = (ROOT_DIR / "static" / "css" / "dashboard.css").read_text(encoding="utf-8")
 
-    # Verify cohesive Liquid Glass design tokens & shared sliding components across all stylesheets
+    # Verify cohesive Liquid Glass design tokens & shared sliding components across stylesheets
     for token in [
         "--glass-blur-regular",
         "--glass-tint",
@@ -384,16 +393,17 @@ def test_dashboard_css_and_templates_follow_design_token_rules():
     ]:
         assert token in style_css
 
-    assert "var(--glass-tint)" in landing_css
-    assert "var(--glass-tint)" in profile_css
-    assert "var(--glass-tint)" in dashboard_css
+    assert "var(--glass-tint-elevated)" in landing_css
+    assert "var(--glass-tint-elevated)" in profile_css
+    assert "var(--glass-bg-subtle)" in dashboard_css
     assert "backdrop-filter:" in dashboard_css
     period_html = (ROOT_DIR / "templates" / "partials" / "period_toolbar.html").read_text(encoding="utf-8")
     for period_key in ("all", "today", "this-week", "this-month", "last-month", "this-year", "custom"):
         assert f'data-period="{period_key}"' in period_html
     assert 'data-liquid-slider="period"' in period_html
     base_html = (ROOT_DIR / "templates" / "base.html").read_text(encoding="utf-8")
+    profile_html = (ROOT_DIR / "templates" / "profile.html").read_text(encoding="utf-8")
     assert "liquid_controls.js" in base_html
-    assert 'data-liquid-slider="nav"' in base_html
-    assert 'data-liquid-slider="theme"' in base_html
+    assert 'id="liquidDock"' in base_html
+    assert 'data-liquid-slider="theme-inline"' in profile_html
     assert 'id="mobileFabAddExpense"' in (ROOT_DIR / "templates" / "partials" / "financial_modals.html").read_text(encoding="utf-8")
