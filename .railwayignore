@@ -1,0 +1,15 @@
+.venv/
+venv/
+.git/
+.pytest_cache/
+__pycache__/
+*.pyc
+*.pyo
+.DS_Store
+.env
+spendly.db
+spendly.db-shm
+spendly.db-wal
+expense_tracker.db
+uploads/
+tests/

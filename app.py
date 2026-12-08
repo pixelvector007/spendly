@@ -1,6 +1,7 @@
 """Spendly Flask application factory, security wiring, and route registration."""
 
 from flask import Flask, session
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 from config import Config
 from database.db import close_request_db, get_user_by_email, init_db, seed_db
@@ -26,6 +27,8 @@ def create_app() -> Flask:
     """Create, configure, harden, and wire the Spendly Flask application."""
     flask_app = Flask(__name__)
     flask_app.config.from_object(Config)
+    if flask_app.config.get("IS_PRODUCTION"):
+        flask_app.wsgi_app = ProxyFix(flask_app.wsgi_app, x_for=1, x_proto=1, x_host=1)
 
     configure_logging(flask_app)
     init_security(flask_app)
