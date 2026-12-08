@@ -209,11 +209,21 @@ def test_login_required_decorator_behavior_and_wraps(client):
         assert protected_sample() == "protected-ok"
 
 
-def test_remaining_placeholder_routes_remain_unprotected(client):
-    """Step 7+ placeholder routes remain unchanged and do not redirect to /login yet."""
-    resp = client.get("/expenses/add", follow_redirects=False)
-    assert resp.status_code == 200
-    assert "Add expense" in resp.get_data(as_text=True)
+def test_legacy_expense_action_routes_require_authentication(client):
+    """Legacy expense helper routes require authentication and never return unauthenticated placeholders."""
+    for path in ["/expenses/add", "/expenses/1/delete"]:
+        resp = client.get(path, follow_redirects=False)
+        assert resp.status_code == 302
+        assert resp.headers["Location"].endswith("/login")
+
+    client.post("/login", data={"email": "demo@spendly.com", "password": "demo123"})
+    add_resp = client.get("/expenses/add", follow_redirects=False)
+    assert add_resp.status_code == 302
+    assert add_resp.headers["Location"].endswith("/expenses")
+
+    del_resp = client.get("/expenses/1/delete", follow_redirects=False)
+    assert del_resp.status_code == 302
+    assert del_resp.headers["Location"].endswith("/expenses")
 
 
 def test_get_user_by_id_excludes_password_hash(client):

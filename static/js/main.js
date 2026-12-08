@@ -15,6 +15,34 @@
         return div.innerHTML;
     }
 
+    function getCsrfToken() {
+        const meta = document.querySelector('meta[name="csrf-token"]');
+        return meta ? (meta.getAttribute("content") || "").trim() : "";
+    }
+
+    if (typeof window.fetch === "function") {
+        const nativeFetch = window.fetch.bind(window);
+        window.fetch = function (resource, init) {
+            const opts = init ? Object.assign({}, init) : {};
+            const method = String(opts.method || (resource && resource.method) || "GET").toUpperCase();
+            if (method === "POST" || method === "PUT" || method === "PATCH" || method === "DELETE") {
+                const urlStr = typeof resource === "string" ? resource : (resource && resource.url) || "";
+                const isSameOrigin = !/^https?:\/\//i.test(urlStr) || urlStr.indexOf(window.location.origin) === 0;
+                if (isSameOrigin) {
+                    const token = getCsrfToken();
+                    if (token) {
+                        const headers = new Headers(opts.headers || (resource && resource.headers) || {});
+                        if (!headers.has("X-CSRFToken") && !headers.has("X-CSRF-Token")) {
+                            headers.set("X-CSRFToken", token);
+                        }
+                        opts.headers = headers;
+                    }
+                }
+            }
+            return nativeFetch(resource, opts);
+        };
+    }
+
     /* ------------------------------------------------------------------ */
     /* Navbar scroll elevation & subtle spotlight                         */
     /* ------------------------------------------------------------------ */
