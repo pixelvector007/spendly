@@ -1,33 +1,120 @@
-import calendar
+"""SQLite connection management, schema initialization, migrations, and parameterized queries."""
+
+from contextlib import contextmanager
+from datetime import date, datetime, timedelta
+import logging
 import os
 import sqlite3
-from datetime import date, datetime, timedelta
+from typing import Any, Dict, Iterator, List, Optional, Tuple
+
+from flask import g, has_app_context, has_request_context
 from werkzeug.security import generate_password_hash
+
+from database.migrations import run_migrations
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DB_PATH = os.path.join(BASE_DIR, "spendly.db")
 
+db_logger = logging.getLogger("spendly.db")
+
 
 # ------------------------------------------------------------------ #
-# Connection                                                          #
+# Connection & Transaction Lifecycle                                  #
 # ------------------------------------------------------------------ #
 
-def get_db():
-    """Return a SQLite connection with Row factory and foreign keys enabled."""
-    conn = sqlite3.connect(DB_PATH)
+
+def _configure_connection(conn: sqlite3.Connection) -> sqlite3.Connection:
+    """Apply consistent Row factory, foreign keys, and busy timeout pragmas."""
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
+    conn.execute("PRAGMA busy_timeout = 5000")
     return conn
+
+
+def get_db() -> sqlite3.Connection:
+    """Return a standalone SQLite connection with Row factory and foreign keys enabled."""
+    conn = sqlite3.connect(DB_PATH, timeout=15.0)
+    return _configure_connection(conn)
+
+
+@contextmanager
+def db_session() -> Iterator[sqlite3.Connection]:
+    """Yield a request-scoped DB connection inside Flask requests, or a standalone connection outside."""
+    if has_request_context():
+        cached_conn = getattr(g, "_spendly_db_conn", None)
+        cached_path = getattr(g, "_spendly_db_path", None)
+        if cached_conn is not None and cached_path == DB_PATH:
+            yield cached_conn
+            return
+
+        if cached_conn is not None:
+            try:
+                cached_conn.close()
+            except sqlite3.Error:
+                pass
+
+        conn = get_db()
+        g._spendly_db_conn = conn
+        g._spendly_db_path = DB_PATH
+        yield conn
+        return
+
+    conn = get_db()
+    try:
+        yield conn
+    finally:
+        conn.close()
+
+
+@contextmanager
+def db_transaction(immediate: bool = False) -> Iterator[sqlite3.Connection]:
+    """Execute database writes inside an atomic transaction with rollback on error."""
+    with db_session() as conn:
+        if not conn.in_transaction:
+            conn.execute("BEGIN IMMEDIATE" if immediate else "BEGIN")
+        try:
+            yield conn
+            conn.commit()
+        except Exception:
+            if conn.in_transaction:
+                conn.rollback()
+            raise
+
+
+def close_request_db(_exc: Optional[BaseException] = None) -> None:
+    """Close any cached request-scoped SQLite connection during app context teardown."""
+    if not has_app_context():
+        return
+    conn = getattr(g, "_spendly_db_conn", None)
+    if conn is not None:
+        g._spendly_db_conn = None
+        g._spendly_db_path = None
+        try:
+            if conn.in_transaction:
+                conn.rollback()
+        except sqlite3.Error:
+            pass
+        try:
+            conn.close()
+        except sqlite3.Error as err:
+            db_logger.warning("Error closing SQLite connection cleanly: %s", err)
 
 
 # ------------------------------------------------------------------ #
 # Schema & Seeding                                                    #
 # ------------------------------------------------------------------ #
 
-def init_db():
-    """Create database tables idempotently using CREATE TABLE IF NOT EXISTS."""
+
+def init_db() -> None:
+    """Create database tables and apply idempotent versioned migrations safely."""
     conn = get_db()
     try:
+        if DB_PATH != ":memory:":
+            try:
+                conn.execute("PRAGMA journal_mode = WAL")
+            except sqlite3.Error:
+                pass
+
         conn.executescript(
             """
             CREATE TABLE IF NOT EXISTS users (
@@ -86,39 +173,13 @@ def init_db():
             );
             """
         )
-        user_cols = {row["name"] for row in conn.execute("PRAGMA table_info(users)").fetchall()}
-        if "profile_picture" not in user_cols:
-            conn.execute("ALTER TABLE users ADD COLUMN profile_picture TEXT DEFAULT NULL")
-        if "theme_preference" not in user_cols:
-            conn.execute("ALTER TABLE users ADD COLUMN theme_preference TEXT NOT NULL DEFAULT 'system'")
-
-        exp_cols = {row["name"] for row in conn.execute("PRAGMA table_info(expenses)").fetchall()}
-        if "title" not in exp_cols:
-            conn.execute("ALTER TABLE expenses ADD COLUMN title TEXT DEFAULT NULL")
-        if "payment_method" not in exp_cols:
-            conn.execute("ALTER TABLE expenses ADD COLUMN payment_method TEXT DEFAULT NULL")
-        if "receipt_filename" not in exp_cols:
-            conn.execute("ALTER TABLE expenses ADD COLUMN receipt_filename TEXT DEFAULT NULL")
-        if "recurring_id" not in exp_cols:
-            conn.execute("ALTER TABLE expenses ADD COLUMN recurring_id INTEGER DEFAULT NULL")
-        if "recurring_occurrence_date" not in exp_cols:
-            conn.execute("ALTER TABLE expenses ADD COLUMN recurring_occurrence_date TEXT DEFAULT NULL")
-        if "updated_at" not in exp_cols:
-            conn.execute("ALTER TABLE expenses ADD COLUMN updated_at TEXT DEFAULT NULL")
-
-        conn.execute(
-            """
-            CREATE UNIQUE INDEX IF NOT EXISTS idx_expenses_recurring_occ
-            ON expenses (user_id, recurring_id, recurring_occurrence_date)
-            WHERE recurring_id IS NOT NULL AND recurring_occurrence_date IS NOT NULL
-            """
-        )
+        run_migrations(conn)
         conn.commit()
     finally:
         conn.close()
 
 
-def seed_db():
+def seed_db() -> None:
     """Insert demo user and 8 sample expenses if users table is empty."""
     conn = get_db()
     try:
@@ -155,6 +216,10 @@ def seed_db():
             sample_expenses,
         )
         conn.commit()
+    except Exception:
+        if conn.in_transaction:
+            conn.rollback()
+        raise
     finally:
         conn.close()
 
@@ -163,11 +228,11 @@ def seed_db():
 # User Queries                                                        #
 # ------------------------------------------------------------------ #
 
-def get_user_by_email(email):
+
+def get_user_by_email(email: str) -> Optional[sqlite3.Row]:
     """Return the user row matching a normalized email address, or None."""
     normalized_email = email.strip().lower()
-    conn = get_db()
-    try:
+    with db_session() as conn:
         return conn.execute(
             """
             SELECT id, name, email, password_hash, profile_picture, theme_preference, created_at
@@ -176,14 +241,11 @@ def get_user_by_email(email):
             """,
             (normalized_email,),
         ).fetchone()
-    finally:
-        conn.close()
 
 
-def get_user_by_id(user_id):
+def get_user_by_id(user_id: int) -> Optional[sqlite3.Row]:
     """Return non-secret user fields for a given user ID, or None."""
-    conn = get_db()
-    try:
+    with db_session() as conn:
         return conn.execute(
             """
             SELECT id, name, email, profile_picture, theme_preference, created_at
@@ -192,14 +254,11 @@ def get_user_by_id(user_id):
             """,
             (user_id,),
         ).fetchone()
-    finally:
-        conn.close()
 
 
-def get_user_auth_by_id(user_id):
+def get_user_auth_by_id(user_id: int) -> Optional[sqlite3.Row]:
     """Return user record including password_hash for password verification."""
-    conn = get_db()
-    try:
+    with db_session() as conn:
         return conn.execute(
             """
             SELECT id, name, email, password_hash, profile_picture, theme_preference, created_at
@@ -208,16 +267,13 @@ def get_user_auth_by_id(user_id):
             """,
             (user_id,),
         ).fetchone()
-    finally:
-        conn.close()
 
 
-def create_user(name, email, password_hash):
-    """Insert a new user record and return the created user ID."""
+def create_user(name: str, email: str, password_hash: str) -> int:
+    """Insert a new user record atomically and return the created user ID."""
     clean_name = name.strip()
     normalized_email = email.strip().lower()
-    conn = get_db()
-    try:
+    with db_transaction() as conn:
         cursor = conn.execute(
             """
             INSERT INTO users (name, email, password_hash)
@@ -225,18 +281,14 @@ def create_user(name, email, password_hash):
             """,
             (clean_name, normalized_email, password_hash),
         )
-        conn.commit()
-        return cursor.lastrowid
-    finally:
-        conn.close()
+        return int(cursor.lastrowid)
 
 
-def update_user_profile(user_id, name, email):
-    """Update a user's display name and normalized email address."""
+def update_user_profile(user_id: int, name: str, email: str) -> None:
+    """Update a user's display name and normalized email address atomically."""
     clean_name = name.strip()
     normalized_email = email.strip().lower()
-    conn = get_db()
-    try:
+    with db_transaction() as conn:
         conn.execute(
             """
             UPDATE users
@@ -245,15 +297,11 @@ def update_user_profile(user_id, name, email):
             """,
             (clean_name, normalized_email, user_id),
         )
-        conn.commit()
-    finally:
-        conn.close()
 
 
-def update_user_profile_picture(user_id, profile_picture):
+def update_user_profile_picture(user_id: int, profile_picture: Optional[str]) -> None:
     """Persist or clear the profile picture reference on a user record."""
-    conn = get_db()
-    try:
+    with db_transaction() as conn:
         conn.execute(
             """
             UPDATE users
@@ -262,15 +310,11 @@ def update_user_profile_picture(user_id, profile_picture):
             """,
             (profile_picture, user_id),
         )
-        conn.commit()
-    finally:
-        conn.close()
 
 
-def update_user_theme_preference(user_id, theme_preference):
+def update_user_theme_preference(user_id: int, theme_preference: str) -> None:
     """Persist the user's selected color theme preference (light, dark, or system)."""
-    conn = get_db()
-    try:
+    with db_transaction() as conn:
         conn.execute(
             """
             UPDATE users
@@ -279,15 +323,11 @@ def update_user_theme_preference(user_id, theme_preference):
             """,
             (theme_preference, user_id),
         )
-        conn.commit()
-    finally:
-        conn.close()
 
 
-def update_user_password(user_id, password_hash):
+def update_user_password(user_id: int, password_hash: str) -> bool:
     """Persist a new hashed password for a user."""
-    conn = get_db()
-    try:
+    with db_transaction() as conn:
         cursor = conn.execute(
             """
             UPDATE users
@@ -296,16 +336,12 @@ def update_user_password(user_id, password_hash):
             """,
             (password_hash, user_id),
         )
-        conn.commit()
         return cursor.rowcount > 0
-    finally:
-        conn.close()
 
 
-def get_user_receipt_filenames(user_id):
+def get_user_receipt_filenames(user_id: int) -> List[str]:
     """Return all uploaded receipt filenames owned by a user."""
-    conn = get_db()
-    try:
+    with db_session() as conn:
         rows = conn.execute(
             """
             SELECT receipt_filename
@@ -314,15 +350,12 @@ def get_user_receipt_filenames(user_id):
             """,
             (user_id,),
         ).fetchall()
-        return [row["receipt_filename"] for row in rows]
-    finally:
-        conn.close()
+        return [str(row["receipt_filename"]) for row in rows]
 
 
-def delete_user_by_id(user_id):
+def delete_user_by_id(user_id: int) -> bool:
     """Delete a user account and cascade associated financial records via foreign keys."""
-    conn = get_db()
-    try:
+    with db_transaction(immediate=True) as conn:
         cursor = conn.execute(
             """
             DELETE FROM users
@@ -330,14 +363,11 @@ def delete_user_by_id(user_id):
             """,
             (user_id,),
         )
-        conn.commit()
         return cursor.rowcount > 0
-    finally:
-        conn.close()
 
 
 # ------------------------------------------------------------------ #
-# Expense Queries (Profile)                                           #
+# Expense Queries                                                     #
 # ------------------------------------------------------------------ #
 
 DEFAULT_CATEGORY_TITLES = {
@@ -360,7 +390,11 @@ DEFAULT_CATEGORY_TITLES = {
 }
 
 
-def generate_default_expense_title(description=None, category=None, max_length=100):
+def generate_default_expense_title(
+    description: Optional[str] = None,
+    category: Optional[str] = None,
+    max_length: int = 100,
+) -> str:
     """Generate a concise, meaningful default title from an expense description or category."""
     clean_desc = " ".join(str(description or "").split()).strip()
     clean_cat = " ".join(str(category or "").split()).strip()
@@ -392,17 +426,16 @@ EXPENSE_SORT_CLAUSES = {
 
 
 def _build_expense_filters(
-    user_id,
-    category=None,
-    start_date=None,
-    end_date=None,
-    search=None,
-    exact_date=None,
-):
+    user_id: int,
+    category: Optional[str] = None,
+    start_date: Optional[str] = None,
+    end_date: Optional[str] = None,
+    search: Optional[str] = None,
+    exact_date: Optional[str] = None,
+) -> Tuple[str, List[Any]]:
     """Build a parameterized SQL WHERE clause and parameter list for expenses."""
-    # Safely exclude any legacy income rows that may exist in older databases.
     clauses = ["user_id = ?", "LOWER(TRIM(category)) != 'income'", "amount > 0"]
-    params = [user_id]
+    params: List[Any] = [user_id]
 
     clean_category = (category or "").strip().lower()
     if clean_category and clean_category != "all":
@@ -439,17 +472,19 @@ def _build_expense_filters(
 
 
 def get_recent_expenses_by_user(
-    user_id,
-    limit=5,
-    category=None,
-    sort="newest",
-    start_date=None,
-    end_date=None,
-    search=None,
-    exact_date=None,
-):
-    """Return recent expense rows for a user with optional category, date-range, search, exact date, and sort filters."""
+    user_id: int,
+    limit: int = 5,
+    offset: int = 0,
+    category: Optional[str] = None,
+    sort: str = "newest",
+    start_date: Optional[str] = None,
+    end_date: Optional[str] = None,
+    search: Optional[str] = None,
+    exact_date: Optional[str] = None,
+) -> List[sqlite3.Row]:
+    """Return filtered expense rows for a user ordered cleanly with LIMIT/OFFSET pagination."""
     safe_limit = max(1, min(int(limit), 100))
+    safe_offset = max(0, int(offset))
     order_by = EXPENSE_SORT_CLAUSES.get((sort or "newest").strip().lower(), EXPENSE_SORT_CLAUSES["newest"])
     where_sql, params = _build_expense_filters(
         user_id,
@@ -460,64 +495,92 @@ def get_recent_expenses_by_user(
         exact_date=exact_date,
     )
 
-    conn = get_db()
-    try:
+    with db_session() as conn:
         return conn.execute(
             f"""
             SELECT id, title, amount, category, date, description, payment_method, receipt_filename, created_at, updated_at
             FROM expenses
             WHERE {where_sql}
             ORDER BY {order_by}
-            LIMIT ?
+            LIMIT ? OFFSET ?
             """,
-            (*params, safe_limit),
+            (*params, safe_limit, safe_offset),
         ).fetchall()
-    finally:
-        conn.close()
 
 
-def get_user_expense_summary(user_id, start_date=None, end_date=None):
-    """Return total spent, expense count, and dominant expense category for a user."""
+def count_expenses_by_user(
+    user_id: int,
+    category: Optional[str] = None,
+    start_date: Optional[str] = None,
+    end_date: Optional[str] = None,
+    search: Optional[str] = None,
+    exact_date: Optional[str] = None,
+) -> int:
+    """Return total count of matching filtered expense rows for pagination metadata."""
+    where_sql, params = _build_expense_filters(
+        user_id,
+        category=category,
+        start_date=start_date,
+        end_date=end_date,
+        search=search,
+        exact_date=exact_date,
+    )
+    with db_session() as conn:
+        row = conn.execute(
+            f"SELECT COUNT(*) AS total_count FROM expenses WHERE {where_sql}",
+            params,
+        ).fetchone()
+        return int(row["total_count"]) if row else 0
+
+
+def get_user_expense_summary(
+    user_id: int,
+    start_date: Optional[str] = None,
+    end_date: Optional[str] = None,
+) -> Dict[str, Any]:
+    """Return total spent, expense count, and dominant expense category for a user in one query pass."""
     where_sql, params = _build_expense_filters(
         user_id,
         start_date=start_date,
         end_date=end_date,
     )
 
-    conn = get_db()
-    try:
-        totals_row = conn.execute(
+    with db_session() as conn:
+        rows = conn.execute(
             f"""
-            SELECT COUNT(*) AS expense_count, COALESCE(SUM(amount), 0.0) AS total_spent
-            FROM expenses
-            WHERE {where_sql}
-            """,
-            params,
-        ).fetchone()
-
-        top_row = conn.execute(
-            f"""
-            SELECT category, COALESCE(SUM(amount), 0.0) AS total
+            SELECT category, COUNT(*) AS cnt, COALESCE(SUM(amount), 0.0) AS total
             FROM expenses
             WHERE {where_sql}
             GROUP BY category
             ORDER BY total DESC, category ASC
-            LIMIT 1
             """,
             params,
-        ).fetchone()
+        ).fetchall()
 
+        if not rows:
+            return {
+                "expense_count": 0,
+                "total_spent": 0.0,
+                "top_category_name": None,
+                "top_category_amount": 0.0,
+            }
+
+        expense_count = sum(int(r["cnt"]) for r in rows)
+        total_spent = sum(float(r["total"]) for r in rows)
+        top_row = rows[0]
         return {
-            "expense_count": int(totals_row["expense_count"]) if totals_row else 0,
-            "total_spent": float(totals_row["total_spent"]) if totals_row else 0.0,
-            "top_category_name": top_row["category"] if top_row else None,
-            "top_category_amount": float(top_row["total"]) if top_row else 0.0,
+            "expense_count": expense_count,
+            "total_spent": total_spent,
+            "top_category_name": top_row["category"],
+            "top_category_amount": float(top_row["total"]),
         }
-    finally:
-        conn.close()
 
 
-def get_user_category_breakdown(user_id, start_date=None, end_date=None):
+def get_user_category_breakdown(
+    user_id: int,
+    start_date: Optional[str] = None,
+    end_date: Optional[str] = None,
+) -> List[sqlite3.Row]:
     """Return per-category expense counts and totals for a user ordered by total descending."""
     where_sql, params = _build_expense_filters(
         user_id,
@@ -525,8 +588,7 @@ def get_user_category_breakdown(user_id, start_date=None, end_date=None):
         end_date=end_date,
     )
 
-    conn = get_db()
-    try:
+    with db_session() as conn:
         return conn.execute(
             f"""
             SELECT category, COUNT(*) AS count, COALESCE(SUM(amount), 0.0) AS total
@@ -537,11 +599,14 @@ def get_user_category_breakdown(user_id, start_date=None, end_date=None):
             """,
             params,
         ).fetchall()
-    finally:
-        conn.close()
 
 
-def get_user_spending_timeline(user_id, start_date=None, end_date=None, limit=60):
+def get_user_spending_timeline(
+    user_id: int,
+    start_date: Optional[str] = None,
+    end_date: Optional[str] = None,
+    limit: int = 60,
+) -> List[sqlite3.Row]:
     """Return chronological daily spending aggregates for a user."""
     safe_limit = max(1, min(int(limit), 180))
     where_sql, params = _build_expense_filters(
@@ -550,8 +615,7 @@ def get_user_spending_timeline(user_id, start_date=None, end_date=None, limit=60
         end_date=end_date,
     )
 
-    conn = get_db()
-    try:
+    with db_session() as conn:
         rows = conn.execute(
             f"""
             SELECT date, COUNT(*) AS count, COALESCE(SUM(amount), 0.0) AS total
@@ -564,11 +628,14 @@ def get_user_spending_timeline(user_id, start_date=None, end_date=None, limit=60
             (*params, safe_limit),
         ).fetchall()
         return list(reversed(rows))
-    finally:
-        conn.close()
 
 
-def get_user_weekly_spending_timeline(user_id, weeks=8, start_date=None, end_date=None):
+def get_user_weekly_spending_timeline(
+    user_id: int,
+    weeks: int = 8,
+    start_date: Optional[str] = None,
+    end_date: Optional[str] = None,
+) -> List[sqlite3.Row]:
     """Return chronological Monday-anchored weekly spending aggregates for a user."""
     safe_weeks = max(1, min(int(weeks), 26))
     where_sql, params = _build_expense_filters(
@@ -577,8 +644,7 @@ def get_user_weekly_spending_timeline(user_id, weeks=8, start_date=None, end_dat
         end_date=end_date,
     )
 
-    conn = get_db()
-    try:
+    with db_session() as conn:
         rows = conn.execute(
             f"""
             SELECT
@@ -594,20 +660,23 @@ def get_user_weekly_spending_timeline(user_id, weeks=8, start_date=None, end_dat
             (*params, safe_weeks),
         ).fetchall()
         return list(reversed(rows))
-    finally:
-        conn.close()
 
 
-def get_user_monthly_spending_timeline(user_id, months=6, end_date=None):
+def get_user_monthly_spending_timeline(
+    user_id: int,
+    months: int = 6,
+    start_date: Optional[str] = None,
+    end_date: Optional[str] = None,
+) -> List[sqlite3.Row]:
     """Return chronological monthly expense aggregates for trend visualizations."""
     safe_months = max(1, min(int(months), 24))
     where_sql, params = _build_expense_filters(
         user_id,
+        start_date=start_date,
         end_date=end_date,
     )
 
-    conn = get_db()
-    try:
+    with db_session() as conn:
         rows = conn.execute(
             f"""
             SELECT
@@ -623,19 +692,20 @@ def get_user_monthly_spending_timeline(user_id, months=6, end_date=None):
             (*params, safe_months),
         ).fetchall()
         return list(reversed(rows))
-    finally:
-        conn.close()
 
 
-def get_user_largest_expense(user_id, start_date=None, end_date=None):
+def get_user_largest_expense(
+    user_id: int,
+    start_date: Optional[str] = None,
+    end_date: Optional[str] = None,
+) -> Optional[sqlite3.Row]:
     """Return the highest single expense row for a user within optional date bounds."""
     where_sql, params = _build_expense_filters(
         user_id,
         start_date=start_date,
         end_date=end_date,
     )
-    conn = get_db()
-    try:
+    with db_session() as conn:
         return conn.execute(
             f"""
             SELECT id, title, amount, category, date, description
@@ -646,14 +716,11 @@ def get_user_largest_expense(user_id, start_date=None, end_date=None):
             """,
             params,
         ).fetchone()
-    finally:
-        conn.close()
 
 
-def get_expense_by_id(expense_id, user_id):
+def get_expense_by_id(expense_id: int, user_id: int) -> Optional[sqlite3.Row]:
     """Return a single expense row owned by user_id, or None."""
-    conn = get_db()
-    try:
+    with db_session() as conn:
         return conn.execute(
             """
             SELECT id, user_id, title, amount, category, date, description, payment_method, receipt_filename, created_at, updated_at
@@ -662,19 +729,24 @@ def get_expense_by_id(expense_id, user_id):
             """,
             (expense_id, user_id),
         ).fetchone()
-    finally:
-        conn.close()
 
 
-def create_expense(user_id, amount, category, iso_date, description, title=None, payment_method=None):
-    """Insert a new expense record for user_id and return the created row."""
+def create_expense(
+    user_id: int,
+    amount: float,
+    category: str,
+    iso_date: str,
+    description: str,
+    title: Optional[str] = None,
+    payment_method: Optional[str] = None,
+) -> sqlite3.Row:
+    """Insert a new expense record atomically for user_id and return the created row."""
     clean_category = category.strip()
     clean_description = (description or "").strip()
     clean_title = (title or "").strip() or generate_default_expense_title(clean_description, clean_category)
     clean_payment = (payment_method or "").strip() or None
 
-    conn = get_db()
-    try:
+    with db_transaction() as conn:
         cursor = conn.execute(
             """
             INSERT INTO expenses (user_id, title, amount, category, date, description, payment_method)
@@ -682,7 +754,6 @@ def create_expense(user_id, amount, category, iso_date, description, title=None,
             """,
             (user_id, clean_title, float(amount), clean_category, iso_date, clean_description, clean_payment),
         )
-        conn.commit()
         expense_id = cursor.lastrowid
         return conn.execute(
             """
@@ -692,19 +763,25 @@ def create_expense(user_id, amount, category, iso_date, description, title=None,
             """,
             (expense_id, user_id),
         ).fetchone()
-    finally:
-        conn.close()
 
 
-def update_expense(expense_id, user_id, amount, category, iso_date, description, title=None, payment_method=None):
-    """Update an existing expense owned by user_id and return the updated row, or None."""
+def update_expense(
+    expense_id: int,
+    user_id: int,
+    amount: float,
+    category: str,
+    iso_date: str,
+    description: str,
+    title: Optional[str] = None,
+    payment_method: Optional[str] = None,
+) -> Optional[sqlite3.Row]:
+    """Update an existing expense atomically for user_id and return the updated row, or None."""
     clean_category = category.strip()
     clean_description = (description or "").strip()
     clean_title = (title or "").strip() or generate_default_expense_title(clean_description, clean_category)
     clean_payment = (payment_method or "").strip() or None
 
-    conn = get_db()
-    try:
+    with db_transaction() as conn:
         cursor = conn.execute(
             """
             UPDATE expenses
@@ -714,7 +791,6 @@ def update_expense(expense_id, user_id, amount, category, iso_date, description,
             """,
             (clean_title, float(amount), clean_category, iso_date, clean_description, clean_payment, expense_id, user_id),
         )
-        conn.commit()
         if cursor.rowcount == 0:
             return None
         return conn.execute(
@@ -725,14 +801,11 @@ def update_expense(expense_id, user_id, amount, category, iso_date, description,
             """,
             (expense_id, user_id),
         ).fetchone()
-    finally:
-        conn.close()
 
 
-def delete_expense(expense_id, user_id):
-    """Delete an expense owned by user_id and return True if deleted."""
-    conn = get_db()
-    try:
+def delete_expense(expense_id: int, user_id: int) -> bool:
+    """Delete an expense owned by user_id atomically and return True if deleted."""
+    with db_transaction() as conn:
         cursor = conn.execute(
             """
             DELETE FROM expenses
@@ -740,16 +813,16 @@ def delete_expense(expense_id, user_id):
             """,
             (expense_id, user_id),
         )
-        conn.commit()
         return cursor.rowcount > 0
-    finally:
-        conn.close()
 
 
-def update_expense_receipt(expense_id, user_id, receipt_filename):
+def update_expense_receipt(
+    expense_id: int,
+    user_id: int,
+    receipt_filename: Optional[str],
+) -> Optional[sqlite3.Row]:
     """Persist or clear receipt_filename on an expense owned by user_id and return the updated row."""
-    conn = get_db()
-    try:
+    with db_transaction() as conn:
         cursor = conn.execute(
             """
             UPDATE expenses
@@ -758,7 +831,6 @@ def update_expense_receipt(expense_id, user_id, receipt_filename):
             """,
             (receipt_filename, expense_id, user_id),
         )
-        conn.commit()
         if cursor.rowcount == 0:
             return None
         return conn.execute(
@@ -769,18 +841,16 @@ def update_expense_receipt(expense_id, user_id, receipt_filename):
             """,
             (expense_id, user_id),
         ).fetchone()
-    finally:
-        conn.close()
 
 
 # ------------------------------------------------------------------ #
 # Budget Queries                                                      #
 # ------------------------------------------------------------------ #
 
-def get_budgets_by_user_month(user_id, month_key):
+
+def get_budgets_by_user_month(user_id: int, month_key: str) -> List[sqlite3.Row]:
     """Return all budgets for user_id and YYYY-MM ordered with overall budget first."""
-    conn = get_db()
-    try:
+    with db_session() as conn:
         return conn.execute(
             """
             SELECT id, user_id, category, month, amount_limit, created_at, updated_at
@@ -790,14 +860,11 @@ def get_budgets_by_user_month(user_id, month_key):
             """,
             (user_id, month_key),
         ).fetchall()
-    finally:
-        conn.close()
 
 
-def get_budget_by_id(budget_id, user_id):
+def get_budget_by_id(budget_id: int, user_id: int) -> Optional[sqlite3.Row]:
     """Return a single budget row owned by user_id, or None."""
-    conn = get_db()
-    try:
+    with db_session() as conn:
         return conn.execute(
             """
             SELECT id, user_id, category, month, amount_limit, created_at, updated_at
@@ -806,18 +873,15 @@ def get_budget_by_id(budget_id, user_id):
             """,
             (budget_id, user_id),
         ).fetchone()
-    finally:
-        conn.close()
 
 
-def upsert_budget(user_id, category, month_key, amount_limit):
-    """Create or update a monthly budget row for user_id matching case-insensitively."""
+def upsert_budget(user_id: int, category: str, month_key: str, amount_limit: float) -> sqlite3.Row:
+    """Create or update a monthly budget row atomically, matching category case-insensitively."""
     clean_cat = category.strip()
-    conn = get_db()
-    try:
+    with db_transaction(immediate=True) as conn:
         existing = conn.execute(
             """
-            SELECT id, category
+            SELECT id
             FROM budgets
             WHERE user_id = ? AND month = ? AND LOWER(category) = LOWER(?)
             LIMIT 1
@@ -845,7 +909,6 @@ def upsert_budget(user_id, category, month_key, amount_limit):
             )
             budget_id = cursor.lastrowid
 
-        conn.commit()
         return conn.execute(
             """
             SELECT id, user_id, category, month, amount_limit, created_at, updated_at
@@ -854,15 +917,25 @@ def upsert_budget(user_id, category, month_key, amount_limit):
             """,
             (budget_id, user_id),
         ).fetchone()
-    finally:
-        conn.close()
 
 
-def update_budget_by_id(budget_id, user_id, category, month_key, amount_limit):
-    """Update an existing budget owned by user_id, replacing conflicting duplicate if needed."""
+def update_budget_by_id(
+    budget_id: int,
+    user_id: int,
+    category: str,
+    month_key: str,
+    amount_limit: float,
+) -> Optional[sqlite3.Row]:
+    """Update an existing budget atomically, replacing a conflicting duplicate if needed."""
     clean_cat = category.strip()
-    conn = get_db()
-    try:
+    with db_transaction(immediate=True) as conn:
+        target = conn.execute(
+            "SELECT id FROM budgets WHERE id = ? AND user_id = ?",
+            (budget_id, user_id),
+        ).fetchone()
+        if target is None:
+            return None
+
         conflict = conn.execute(
             """
             SELECT id
@@ -883,7 +956,6 @@ def update_budget_by_id(budget_id, user_id, category, month_key, amount_limit):
             """,
             (clean_cat, month_key, float(amount_limit), budget_id, user_id),
         )
-        conn.commit()
         if cursor.rowcount == 0:
             return None
         return conn.execute(
@@ -894,14 +966,11 @@ def update_budget_by_id(budget_id, user_id, category, month_key, amount_limit):
             """,
             (budget_id, user_id),
         ).fetchone()
-    finally:
-        conn.close()
 
 
-def delete_budget(budget_id, user_id):
+def delete_budget(budget_id: int, user_id: int) -> bool:
     """Delete a budget owned by user_id and return True if removed."""
-    conn = get_db()
-    try:
+    with db_transaction() as conn:
         cursor = conn.execute(
             """
             DELETE FROM budgets
@@ -909,10 +978,7 @@ def delete_budget(budget_id, user_id):
             """,
             (budget_id, user_id),
         )
-        conn.commit()
         return cursor.rowcount > 0
-    finally:
-        conn.close()
 
 
 # ------------------------------------------------------------------ #
@@ -920,8 +986,10 @@ def delete_budget(budget_id, user_id):
 # ------------------------------------------------------------------ #
 
 
-def advance_recurring_date(current_iso, frequency, anchor_day=None):
+def advance_recurring_date(current_iso: str, frequency: str, anchor_day: Optional[int] = None) -> str:
     """Return the next ISO YYYY-MM-DD occurrence strictly after current_iso for daily/weekly/monthly/yearly."""
+    import calendar
+
     cur_d = datetime.strptime(current_iso, "%Y-%m-%d").date()
     freq = (frequency or "monthly").strip().lower()
 
@@ -946,12 +1014,25 @@ def advance_recurring_date(current_iso, frequency, anchor_day=None):
     raise ValueError("Unsupported recurring frequency.")
 
 
-def process_due_recurring_expenses(user_id, as_of_date=None):
-    """Materialize all ungenerated due recurring occurrences up to as_of_date without duplication."""
+def process_due_recurring_expenses(user_id: int, as_of_date: Optional[date] = None) -> List[Dict[str, Any]]:
+    """Materialize ungenerated due recurring occurrences up to as_of_date atomically without duplication."""
     ref_iso = (as_of_date or date.today()).isoformat()
-    conn = get_db()
-    posted = []
-    try:
+    posted: List[Dict[str, Any]] = []
+
+    with db_session() as read_conn:
+        due_check = read_conn.execute(
+            """
+            SELECT 1
+            FROM recurring_expenses
+            WHERE user_id = ? AND is_paused = 0 AND next_run_date <= ?
+            LIMIT 1
+            """,
+            (user_id, ref_iso),
+        ).fetchone()
+    if due_check is None:
+        return posted
+
+    with db_transaction(immediate=True) as conn:
         due_rules = conn.execute(
             """
             SELECT id, user_id, amount, category, description, frequency, start_date, next_run_date, last_generated_date
@@ -966,6 +1047,9 @@ def process_due_recurring_expenses(user_id, as_of_date=None):
             return posted
 
         for rule in due_rules:
+            if str(rule["category"] or "").strip().lower() == "income":
+                continue
+
             try:
                 anchor_day = datetime.strptime(rule["start_date"], "%Y-%m-%d").day
             except ValueError:
@@ -1019,16 +1103,12 @@ def process_due_recurring_expenses(user_id, as_of_date=None):
                 (occ_iso, last_gen, int(rule["id"]), user_id),
             )
 
-        conn.commit()
         return posted
-    finally:
-        conn.close()
 
 
-def get_recurring_expenses_by_user(user_id):
+def get_recurring_expenses_by_user(user_id: int) -> List[sqlite3.Row]:
     """Return all recurring rules for user_id along with their generated transaction count."""
-    conn = get_db()
-    try:
+    with db_session() as conn:
         return conn.execute(
             """
             SELECT r.id, r.user_id, r.amount, r.category, r.description, r.frequency,
@@ -1043,14 +1123,11 @@ def get_recurring_expenses_by_user(user_id):
             """,
             (user_id,),
         ).fetchall()
-    finally:
-        conn.close()
 
 
-def get_recurring_expense_by_id(rule_id, user_id):
+def get_recurring_expense_by_id(rule_id: int, user_id: int) -> Optional[sqlite3.Row]:
     """Return a single recurring rule owned by user_id, or None."""
-    conn = get_db()
-    try:
+    with db_session() as conn:
         return conn.execute(
             """
             SELECT id, user_id, amount, category, description, frequency,
@@ -1061,15 +1138,12 @@ def get_recurring_expense_by_id(rule_id, user_id):
             """,
             (rule_id, user_id),
         ).fetchone()
-    finally:
-        conn.close()
 
 
-def get_recurring_expense_history(rule_id, user_id, limit=25):
+def get_recurring_expense_history(rule_id: int, user_id: int, limit: int = 25) -> List[sqlite3.Row]:
     """Return transactions generated by a specific recurring rule for user_id."""
     safe_limit = max(1, min(int(limit), 100))
-    conn = get_db()
-    try:
+    with db_session() as conn:
         return conn.execute(
             """
             SELECT id, title, amount, category, date, description, payment_method, receipt_filename, created_at, updated_at
@@ -1080,14 +1154,18 @@ def get_recurring_expense_history(rule_id, user_id, limit=25):
             """,
             (user_id, rule_id, safe_limit),
         ).fetchall()
-    finally:
-        conn.close()
 
 
-def create_recurring_expense(user_id, amount, category, description, frequency, start_date):
-    """Create a recurring expense schedule and return the inserted row."""
-    conn = get_db()
-    try:
+def create_recurring_expense(
+    user_id: int,
+    amount: float,
+    category: str,
+    description: str,
+    frequency: str,
+    start_date: str,
+) -> sqlite3.Row:
+    """Create a recurring expense schedule atomically and return the inserted row."""
+    with db_transaction() as conn:
         cursor = conn.execute(
             """
             INSERT INTO recurring_expenses (
@@ -1105,7 +1183,6 @@ def create_recurring_expense(user_id, amount, category, description, frequency, 
                 start_date,
             ),
         )
-        conn.commit()
         rule_id = cursor.lastrowid
         return conn.execute(
             """
@@ -1117,14 +1194,20 @@ def create_recurring_expense(user_id, amount, category, description, frequency, 
             """,
             (rule_id, user_id),
         ).fetchone()
-    finally:
-        conn.close()
 
 
-def update_recurring_expense(rule_id, user_id, amount, category, description, frequency, next_run_date, is_paused):
-    """Update a recurring expense schedule owned by user_id and return updated row."""
-    conn = get_db()
-    try:
+def update_recurring_expense(
+    rule_id: int,
+    user_id: int,
+    amount: float,
+    category: str,
+    description: str,
+    frequency: str,
+    next_run_date: str,
+    is_paused: bool,
+) -> Optional[sqlite3.Row]:
+    """Update a recurring expense schedule owned by user_id atomically and return updated row."""
+    with db_transaction() as conn:
         cursor = conn.execute(
             """
             UPDATE recurring_expenses
@@ -1143,7 +1226,6 @@ def update_recurring_expense(rule_id, user_id, amount, category, description, fr
                 user_id,
             ),
         )
-        conn.commit()
         if cursor.rowcount == 0:
             return None
         return conn.execute(
@@ -1156,14 +1238,11 @@ def update_recurring_expense(rule_id, user_id, amount, category, description, fr
             """,
             (rule_id, user_id),
         ).fetchone()
-    finally:
-        conn.close()
 
 
-def delete_recurring_expense(rule_id, user_id):
-    """Delete a recurring rule while preserving any already-generated transactions."""
-    conn = get_db()
-    try:
+def delete_recurring_expense(rule_id: int, user_id: int) -> bool:
+    """Delete a recurring rule atomically while preserving any already-generated transactions."""
+    with db_transaction(immediate=True) as conn:
         conn.execute(
             """
             UPDATE expenses
@@ -1179,7 +1258,4 @@ def delete_recurring_expense(rule_id, user_id):
             """,
             (rule_id, user_id),
         )
-        conn.commit()
         return cursor.rowcount > 0
-    finally:
-        conn.close()
