@@ -181,56 +181,56 @@ html[data-resolved-theme="dark"] {
     --theme-ambient-secondary: rgba(255, 255, 255, 0.024);
     --theme-ring: rgba(10, 132, 255, 0.34);
 
-    /* Calibrated Muted Category Palette (Icons, Dots & Charts) */
-    --cat-entertainment: #FF375F;
-    --cat-entertainment-bg: rgba(255, 55, 95, 0.13);
-    --cat-entertainment-border: rgba(255, 55, 95, 0.24);
-    --cat-entertainment-text: #FF6482;
+    /* Vibrant Apple Category Palette (Consistent across Cards, Dots, Icons & Charts) */
+    --cat-entertainment: #BF5AF2;
+    --cat-entertainment-bg: rgba(191, 90, 242, 0.14);
+    --cat-entertainment-border: rgba(191, 90, 242, 0.28);
+    --cat-entertainment-text: #DA8FFF;
 
     --cat-food: #FF9F0A;
-    --cat-food-bg: rgba(255, 159, 10, 0.13);
-    --cat-food-border: rgba(255, 159, 10, 0.24);
+    --cat-food-bg: rgba(255, 159, 10, 0.14);
+    --cat-food-border: rgba(255, 159, 10, 0.28);
     --cat-food-text: #FFB340;
 
-    --cat-shopping: #D4B475;
-    --cat-shopping-bg: rgba(212, 180, 117, 0.13);
-    --cat-shopping-border: rgba(212, 180, 117, 0.24);
-    --cat-shopping-text: #E2C78E;
+    --cat-shopping: #FF375F;
+    --cat-shopping-bg: rgba(255, 55, 95, 0.14);
+    --cat-shopping-border: rgba(255, 55, 95, 0.28);
+    --cat-shopping-text: #FF6482;
 
     --cat-transport: #0A84FF;
-    --cat-transport-bg: rgba(10, 132, 255, 0.13);
-    --cat-transport-border: rgba(10, 132, 255, 0.24);
+    --cat-transport-bg: rgba(10, 132, 255, 0.14);
+    --cat-transport-border: rgba(10, 132, 255, 0.28);
     --cat-transport-text: #409CFF;
 
-    --cat-health: #FF453A;
-    --cat-health-bg: rgba(255, 69, 58, 0.13);
-    --cat-health-border: rgba(255, 69, 58, 0.24);
-    --cat-health-text: #FF6961;
+    --cat-health: #30D158;
+    --cat-health-bg: rgba(48, 209, 88, 0.14);
+    --cat-health-border: rgba(48, 209, 88, 0.28);
+    --cat-health-text: #4CD96E;
 
-    --cat-education: #7D7AFF;
-    --cat-education-bg: rgba(125, 122, 255, 0.13);
-    --cat-education-border: rgba(125, 122, 255, 0.24);
-    --cat-education-text: #9A98FF;
+    --cat-education: #32D7E8;
+    --cat-education-bg: rgba(50, 215, 232, 0.14);
+    --cat-education-border: rgba(50, 215, 232, 0.28);
+    --cat-education-text: #70E4F0;
 
-    --cat-bills: #64D2FF;
-    --cat-bills-bg: rgba(100, 210, 255, 0.12);
-    --cat-bills-border: rgba(100, 210, 255, 0.24);
-    --cat-bills-text: #70D7FF;
+    --cat-bills: #FFD60A;
+    --cat-bills-bg: rgba(255, 214, 10, 0.14);
+    --cat-bills-border: rgba(255, 214, 10, 0.28);
+    --cat-bills-text: #FFE34D;
 
-    --cat-travel: #40C8E0;
-    --cat-travel-bg: rgba(64, 200, 224, 0.12);
-    --cat-travel-border: rgba(64, 200, 224, 0.24);
-    --cat-travel-text: #66D4E8;
+    --cat-travel: #5E5CE6;
+    --cat-travel-bg: rgba(94, 92, 230, 0.14);
+    --cat-travel-border: rgba(94, 92, 230, 0.28);
+    --cat-travel-text: #8E8CF8;
 
-    --cat-groceries: #30D158;
-    --cat-groceries-bg: rgba(48, 209, 88, 0.12);
-    --cat-groceries-border: rgba(48, 209, 88, 0.24);
-    --cat-groceries-text: #4CD96E;
+    --cat-groceries: #28C7B4;
+    --cat-groceries-bg: rgba(40, 199, 180, 0.14);
+    --cat-groceries-border: rgba(40, 199, 180, 0.28);
+    --cat-groceries-text: #5EEAD4;
 
-    --cat-personal-care: #C5A880;
-    --cat-personal-care-bg: rgba(197, 168, 128, 0.13);
-    --cat-personal-care-border: rgba(197, 168, 128, 0.24);
-    --cat-personal-care-text: #D6BE9C;
+    --cat-personal-care: #FF6B5E;
+    --cat-personal-care-bg: rgba(255, 107, 94, 0.14);
+    --cat-personal-care-border: rgba(255, 107, 94, 0.28);
+    --cat-personal-care-text: #FF948A;
 
     --cat-other: #8E8E93;
     --cat-other-bg: rgba(142, 142, 147, 0.14);
@@ -391,55 +391,55 @@ html[data-resolved-theme="light"] {
     --theme-ambient-secondary: rgba(142, 142, 147, 0.03);
     --theme-ring: rgba(0, 122, 255, 0.26);
 
-    --cat-entertainment: #D62877;
-    --cat-entertainment-bg: rgba(214, 40, 119, 0.09);
-    --cat-entertainment-border: rgba(214, 40, 119, 0.18);
-    --cat-entertainment-text: #A61C58;
+    --cat-entertainment: #9333EA;
+    --cat-entertainment-bg: rgba(147, 51, 234, 0.10);
+    --cat-entertainment-border: rgba(147, 51, 234, 0.20);
+    --cat-entertainment-text: #7322BA;
 
-    --cat-food: #C96408;
-    --cat-food-bg: rgba(201, 100, 8, 0.10);
-    --cat-food-border: rgba(201, 100, 8, 0.20);
-    --cat-food-text: #994B04;
+    --cat-food: #D96B00;
+    --cat-food-bg: rgba(217, 107, 0, 0.10);
+    --cat-food-border: rgba(217, 107, 0, 0.20);
+    --cat-food-text: #9A4A00;
 
-    --cat-shopping: #9C7218;
-    --cat-shopping-bg: rgba(156, 114, 24, 0.10);
-    --cat-shopping-border: rgba(156, 114, 24, 0.20);
-    --cat-shopping-text: #7A5810;
+    --cat-shopping: #D62877;
+    --cat-shopping-bg: rgba(214, 40, 119, 0.10);
+    --cat-shopping-border: rgba(214, 40, 119, 0.20);
+    --cat-shopping-text: #A61C58;
 
     --cat-transport: #007AFF;
-    --cat-transport-bg: rgba(0, 122, 255, 0.09);
+    --cat-transport-bg: rgba(0, 122, 255, 0.10);
     --cat-transport-border: rgba(0, 122, 255, 0.20);
     --cat-transport-text: #005BBF;
 
-    --cat-health: #D70015;
-    --cat-health-bg: rgba(215, 0, 21, 0.09);
-    --cat-health-border: rgba(215, 0, 21, 0.18);
-    --cat-health-text: #A80011;
+    --cat-health: #248A3D;
+    --cat-health-bg: rgba(36, 138, 61, 0.10);
+    --cat-health-border: rgba(36, 138, 61, 0.20);
+    --cat-health-text: #1B6B2E;
 
-    --cat-education: #5856D6;
-    --cat-education-bg: rgba(88, 86, 214, 0.09);
-    --cat-education-border: rgba(88, 86, 214, 0.20);
-    --cat-education-text: #4240B0;
+    --cat-education: #0891B2;
+    --cat-education-bg: rgba(8, 145, 178, 0.10);
+    --cat-education-border: rgba(8, 145, 178, 0.20);
+    --cat-education-text: #0E7490;
 
-    --cat-bills: #0082A3;
-    --cat-bills-bg: rgba(0, 130, 163, 0.09);
-    --cat-bills-border: rgba(0, 130, 163, 0.20);
-    --cat-bills-text: #006680;
+    --cat-bills: #CA8A04;
+    --cat-bills-bg: rgba(202, 138, 4, 0.10);
+    --cat-bills-border: rgba(202, 138, 4, 0.20);
+    --cat-bills-text: #926204;
 
-    --cat-travel: #0E8A8A;
-    --cat-travel-bg: rgba(14, 138, 138, 0.09);
-    --cat-travel-border: rgba(14, 138, 138, 0.20);
-    --cat-travel-text: #0B6B6B;
+    --cat-travel: #4F46E5;
+    --cat-travel-bg: rgba(79, 70, 229, 0.10);
+    --cat-travel-border: rgba(79, 70, 229, 0.20);
+    --cat-travel-text: #3730A3;
 
-    --cat-groceries: #248A3D;
-    --cat-groceries-bg: rgba(36, 138, 61, 0.09);
-    --cat-groceries-border: rgba(36, 138, 61, 0.20);
-    --cat-groceries-text: #1B6B2E;
+    --cat-groceries: #0E8A78;
+    --cat-groceries-bg: rgba(14, 138, 120, 0.10);
+    --cat-groceries-border: rgba(14, 138, 120, 0.20);
+    --cat-groceries-text: #0B6B5C;
 
-    --cat-personal-care: #8A6A46;
-    --cat-personal-care-bg: rgba(138, 106, 70, 0.09);
-    --cat-personal-care-border: rgba(138, 106, 70, 0.20);
-    --cat-personal-care-text: #6B5135;
+    --cat-personal-care: #DC4A3E;
+    --cat-personal-care-bg: rgba(220, 74, 62, 0.10);
+    --cat-personal-care-border: rgba(220, 74, 62, 0.20);
+    --cat-personal-care-text: #A83228;
 
     --cat-other: #6C6C70;
     --cat-other-bg: rgba(108, 108, 112, 0.09);

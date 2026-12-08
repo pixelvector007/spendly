@@ -42,15 +42,21 @@
                     <div class="spending-card-edge" aria-hidden="true"></div>
 
                     <div class="spending-visual-content">
-                        <div class="spending-visual-summary">
-                            <div class="spending-visual-top">
+                        <div class="spending-visual-top">
+                            <span class="spending-card-brand">
+                                <span class="spending-card-brand-mark" aria-hidden="true">◈</span>
+                                <span class="spending-card-brand-name">Spendly</span>
+                            </span>
+                            <div class="spending-visual-top-meta">
                                 <span class="spending-visual-kicker">
                                     <span class="spending-visual-kicker-dot" aria-hidden="true"></span>
                                     <span>Spending Atmosphere</span>
                                 </span>
                                 <span class="spending-card-period" id="spendingCardPeriod">{{ spending_card.period_label }}</span>
                             </div>
+                        </div>
 
+                        <div class="spending-visual-body">
                             <div class="spending-visual-metrics">
                                 <span class="spending-card-eyebrow">Total Spending</span>
                                 <p class="spending-card-total profile-tabular" id="spendingCardTotal" data-count-up data-count-delay="60">{{ spending_card.formatted_total_spent }}</p>
@@ -65,16 +71,16 @@
                                     </span>
                                 </div>
                             </div>
-                        </div>
 
-                        <div class="spending-visual-sculpture" aria-hidden="true">
-                            <div class="spending-orb-ring spending-orb-ring--outer"></div>
-                            <div class="spending-orb-ring spending-orb-ring--inner"></div>
-                            <div class="spending-orb-core">
-                                <span class="spending-orb-highlight"></span>
+                            <div class="spending-visual-sculpture" aria-hidden="true">
+                                <div class="spending-orb-ring spending-orb-ring--outer"></div>
+                                <div class="spending-orb-ring spending-orb-ring--inner"></div>
+                                <div class="spending-orb-core">
+                                    <span class="spending-orb-highlight"></span>
+                                </div>
+                                <div class="spending-orb-satellite spending-orb-satellite--one"></div>
+                                <div class="spending-orb-satellite spending-orb-satellite--two"></div>
                             </div>
-                            <div class="spending-orb-satellite spending-orb-satellite--one"></div>
-                            <div class="spending-orb-satellite spending-orb-satellite--two"></div>
                         </div>
                     </div>
                 </article>

@@ -117,11 +117,15 @@ def test_minimalist_wallet_homepage_omits_budgets_and_charts(isolated_client):
         'id="spendingCardSection"',
         'id="spendingCardStage"',
         'id="dynamicSpendingCard"',
+        "spending-card-brand",
+        "spending-card-brand-mark",
+        "Spendly",
         "spending-card-mesh",
         "spending-card-frost",
         "spending-card-sheen",
         "spending-card-edge",
         "Spending Atmosphere",
+        "spending-visual-body",
         "spending-visual-sculpture",
         'id="spendingCardLegend"',
         "spending_card.js",
@@ -301,7 +305,19 @@ def test_scoped_liquid_glass_apple_tokens_and_reduced_motion():
         assert dead_token not in dashboard_css
     assert not (ROOT_DIR / "static" / "js" / "wallet_card.js").exists()
     assert "max-width: 960px;" in profile_css
+    assert "max-width: 450px;" in profile_css
     assert "max-width: 780px;" not in dashboard_css
+    for css_tok in (
+        "--cat-food: #FF9F0A;",
+        "--cat-shopping: #FF375F;",
+        "--cat-transport: #0A84FF;",
+        "--cat-entertainment: #BF5AF2;",
+        "--cat-health: #30D158;",
+        "--cat-education: #32D7E8;",
+        "--cat-bills: #FFD60A;",
+        "--cat-other: #8E8E93;",
+    ):
+        assert css_tok in style_css
     assert ".spending-card-mesh" in profile_css
     assert ".spending-visual-sculpture" in profile_css
     for content in (style_css, dashboard_css, profile_css, landing_css):
