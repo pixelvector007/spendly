@@ -563,7 +563,14 @@
         /* -------------------------------------------------------------- */
 
         function getRows() {
-            return tbody ? Array.from(tbody.querySelectorAll("tr.tx-row")) : [];
+            return tbody ? Array.from(tbody.querySelectorAll(".tx-row")) : [];
+        }
+
+        function formatDateGroupLabel(isoDate, displayDate) {
+            if (!isoDate) return displayDate || "Earlier";
+            if (isoDate === todayIso()) return "Today";
+            if (isoDate === shiftIsoDate(-1)) return "Yesterday";
+            return displayDate || formatReadableIsoDate(isoDate);
         }
 
         function getFilterChips() {
@@ -644,6 +651,7 @@
         function applyFilterAndSort() {
             if (!tbody) return;
 
+            const isMinimalList = Boolean(txTableWrap && txTableWrap.getAttribute("data-minimal-list") === "true");
             const rows = getRows();
             const query = activeSearch.trim().toLowerCase();
             const sorted = rows.slice().sort(function (a, b) {
@@ -656,9 +664,10 @@
                 return Number(a.getAttribute("data-index")) - Number(b.getAttribute("data-index"));
             });
 
-            let visibleCount = 0;
+            const visibleRows = [];
+            const hiddenRows = [];
+
             sorted.forEach(function (row) {
-                tbody.appendChild(row);
                 const rowCat = row.getAttribute("data-category-key") || "";
                 const rowType = row.getAttribute("data-tx-type") || (rowCat === "income" ? "income" : "expense");
                 const rowTitle = (row.getAttribute("data-title") || "").toLowerCase();
@@ -683,11 +692,60 @@
                         void row.offsetWidth;
                         row.classList.add("tx-row-enter");
                     }
-                    visibleCount += 1;
+                    visibleRows.push(row);
                 } else {
                     row.classList.add("is-hidden-row");
+                    hiddenRows.push(row);
                 }
             });
+
+            tbody.innerHTML = "";
+            if (visibleRows.length > 0) {
+                if (isMinimalList || activeSort !== "newest") {
+                    const surface = document.createElement("div");
+                    surface.className = "tx-group-surface";
+                    visibleRows.forEach(function (row) { surface.appendChild(row); });
+                    tbody.appendChild(surface);
+                } else {
+                    let currentGroupDate = null;
+                    let currentSurface = null;
+                    visibleRows.forEach(function (row) {
+                        const isoDate = row.getAttribute("data-iso-date") || "";
+                        const displayDate = row.getAttribute("data-date") || "";
+                        if (isoDate !== currentGroupDate || !currentSurface) {
+                            currentGroupDate = isoDate;
+                            const group = document.createElement("div");
+                            group.className = "tx-date-group";
+                            group.setAttribute("data-group-date", isoDate);
+
+                            const sep = document.createElement("div");
+                            sep.className = "tx-date-separator";
+                            const sepLabel = document.createElement("span");
+                            sepLabel.className = "tx-date-separator-label";
+                            sepLabel.textContent = formatDateGroupLabel(isoDate, displayDate);
+                            sep.appendChild(sepLabel);
+
+                            currentSurface = document.createElement("div");
+                            currentSurface.className = "tx-group-surface";
+
+                            group.appendChild(sep);
+                            group.appendChild(currentSurface);
+                            tbody.appendChild(group);
+                        }
+                        currentSurface.appendChild(row);
+                    });
+                }
+            }
+
+            if (hiddenRows.length > 0) {
+                const hiddenPool = document.createElement("div");
+                hiddenPool.className = "tx-hidden-pool";
+                hiddenPool.hidden = true;
+                hiddenRows.forEach(function (row) { hiddenPool.appendChild(row); });
+                tbody.appendChild(hiddenPool);
+            }
+
+            const visibleCount = visibleRows.length;
 
             if (txTableWrap) {
                 txTableWrap.hidden = visibleCount === 0;
@@ -1062,7 +1120,7 @@
                     if (!body) return;
                     if (detailController) detailController.close();
 
-                    const row = tbody ? tbody.querySelector('tr.tx-row[data-id="' + tx.id + '"]') : null;
+                    const row = tbody ? tbody.querySelector('.tx-row[data-id="' + tx.id + '"]') : null;
                     const finalizeRefresh = function () {
                         deletingExpense = false;
                         loadPeriodOverview(activePeriod, activeStartDate, activeEndDate, {
@@ -2168,7 +2226,8 @@
                     tbody.innerHTML = "";
                 } else {
                     txTableWrap.hidden = false;
-                    tbody.innerHTML = displayTransactions.map(function (tx, index) {
+                    const chevronSvg = '<svg class="tx-row-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>';
+                    const buildRowHtml = function (tx, index) {
                         const key = escapeHtml(tx.category_key || "other");
                         const txType = (tx.transaction_type || (key === "income" ? "income" : "expense")) === "income"
                             ? "income"
@@ -2181,8 +2240,9 @@
                         const paymentMethod = tx.payment_method || "";
                         const hasReceipt = Boolean(tx.has_receipt && tx.receipt_url);
                         const amountPrefix = txType === "income" ? "+" : "";
+                        const iconSvg = CATEGORY_SVGS[tx.category_key] || CATEGORY_SVGS.other;
                         const rowAttrs =
-                            'class="tx-row' + (txType === "income" ? " tx-row--income" : "") + flashClass + '" tabindex="0" data-index="' + index + '"' +
+                            'class="tx-row tx-row--native' + (txType === "income" ? " tx-row--income" : "") + flashClass + '" role="listitem" tabindex="0" data-index="' + index + '"' +
                             ' data-id="' + escapeHtml(tx.id) + '"' +
                             ' data-title="' + escapeHtml(txTitle) + '"' +
                             ' data-iso-date="' + escapeHtml(tx.iso_date || "") + '"' +
@@ -2204,17 +2264,18 @@
 
                         if (isMinimalList) {
                             return (
-                                "<tr " + rowAttrs + ">" +
-                                    '<td class="dash-tx-cell-title"><span class="tx-title-main">' + escapeHtml(txTitle) + "</span></td>" +
-                                    '<td class="dash-tx-cell-cat"><span class="dash-tx-category-label">' + escapeHtml(tx.category) + "</span></td>" +
-                                    '<td class="dash-tx-cell-date profile-td-date">' + escapeHtml(tx.date) + "</td>" +
-                                    '<td class="dash-tx-cell-amount profile-td-amount is-right profile-tabular">' +
-                                        '<span class="tx-amount-cell">' +
-                                            '<span class="tx-amount-value tx-amount-value--' + txType + '">' + amountPrefix + escapeHtml(tx.formatted_amount) + "</span>" +
-                                            rowActionsHtml +
-                                        "</span>" +
-                                    "</td>" +
-                                "</tr>"
+                                "<div " + rowAttrs + ">" +
+                                    '<span class="tx-row-icon category-icon-' + key + '" aria-hidden="true">' + iconSvg + "</span>" +
+                                    '<div class="tx-row-main">' +
+                                        '<span class="tx-title-main">' + escapeHtml(txTitle) + "</span>" +
+                                        '<span class="tx-row-sub">' + escapeHtml(tx.category) + " · " + escapeHtml(tx.date) + "</span>" +
+                                    "</div>" +
+                                    '<div class="tx-row-end profile-tabular">' +
+                                        '<span class="tx-amount-value tx-amount-value--' + txType + '">' + amountPrefix + escapeHtml(tx.formatted_amount) + "</span>" +
+                                        rowActionsHtml +
+                                        chevronSvg +
+                                    "</div>" +
+                                "</div>"
                             );
                         }
 
@@ -2226,24 +2287,50 @@
                             ? '<span class="tx-receipt-tag" title="Receipt attached" aria-label="Receipt attached"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>Receipt</span>'
                             : "";
                         const subNoteHtml = hasDistinctNote
-                            ? '<span class="tx-sub-note">' + escapeHtml(txDesc) + "</span>"
+                            ? '<span class="tx-sub-note">· ' + escapeHtml(txDesc) + "</span>"
                             : "";
-                        const typeLabel = txType === "income" ? "Income" : "Expense";
                         return (
-                            "<tr " + rowAttrs + ">" +
-                                '<td class="profile-td-date">' + escapeHtml(tx.date) + "</td>" +
-                                '<td class="profile-td-desc"><span class="tx-desc-wrap"><span class="tx-cat-dot category-dot-' + key + '" aria-hidden="true"></span><span class="tx-title-stack"><span class="tx-title-line"><span class="tx-title-main">' + escapeHtml(txTitle) + "</span>" + paymentTag + receiptChip + "</span>" + subNoteHtml + "</span></span></td>" +
-                                '<td><span class="category-badge category-' + key + '">' + escapeHtml(tx.category) + "</span></td>" +
-                                '<td><span class="tx-type-badge tx-type-badge--' + txType + '">' + typeLabel + "</span></td>" +
-                                '<td class="profile-td-amount is-right profile-tabular">' +
-                                    '<span class="tx-amount-cell">' +
+                            "<div " + rowAttrs + ">" +
+                                '<span class="tx-row-icon category-icon-' + key + '" aria-hidden="true">' + iconSvg + "</span>" +
+                                '<div class="tx-row-main">' +
+                                    '<div class="tx-title-line"><span class="tx-title-main">' + escapeHtml(txTitle) + "</span>" + paymentTag + receiptChip + "</div>" +
+                                    '<div class="tx-row-meta-line"><span class="tx-row-category-text">' + escapeHtml(tx.category) + "</span>" + subNoteHtml + "</div>" +
+                                "</div>" +
+                                '<div class="tx-row-end profile-tabular">' +
+                                    '<div class="tx-amount-stack">' +
                                         '<span class="tx-amount-value tx-amount-value--' + txType + '">' + amountPrefix + escapeHtml(tx.formatted_amount) + "</span>" +
-                                        rowActionsHtml +
-                                    "</span>" +
-                                "</td>" +
-                            "</tr>"
+                                        '<span class="tx-row-date-sub">' + escapeHtml(tx.date) + "</span>" +
+                                    "</div>" +
+                                    rowActionsHtml +
+                                    chevronSvg +
+                                "</div>" +
+                            "</div>"
                         );
-                    }).join("");
+                    };
+
+                    if (isMinimalList || activeSort !== "newest") {
+                        tbody.innerHTML = '<div class="tx-group-surface">' + displayTransactions.map(buildRowHtml).join("") + "</div>";
+                    } else {
+                        const groupsHtml = [];
+                        let openDate = null;
+                        displayTransactions.forEach(function (tx, index) {
+                            const iso = tx.iso_date || "";
+                            if (iso !== openDate) {
+                                if (openDate !== null) groupsHtml.push("</div></div>");
+                                openDate = iso;
+                                groupsHtml.push(
+                                    '<div class="tx-date-group" data-group-date="' + escapeHtml(iso) + '">' +
+                                        '<div class="tx-date-separator">' +
+                                            '<span class="tx-date-separator-label">' + escapeHtml(formatDateGroupLabel(iso, tx.date)) + "</span>" +
+                                        "</div>" +
+                                        '<div class="tx-group-surface">'
+                                );
+                            }
+                            groupsHtml.push(buildRowHtml(tx, index));
+                        });
+                        if (openDate !== null) groupsHtml.push("</div></div>");
+                        tbody.innerHTML = groupsHtml.join("");
+                    }
                 }
             }
 
@@ -2654,6 +2741,9 @@
         }
 
         function initDockScrollSync() {
+            if (dashboardSection.id !== "profileDashboard") {
+                return;
+            }
             if (!window.SpendlyLiquidNav || typeof window.SpendlyLiquidNav.setVisualActiveId !== "function") {
                 return;
             }
@@ -2726,7 +2816,7 @@
             if (window.history && typeof window.history.replaceState === "function") {
                 window.history.replaceState(null, "", cleanUrl);
             }
-            const existingRow = tbody ? tbody.querySelector('tr.tx-row[data-id="' + editId + '"]') : null;
+            const existingRow = tbody ? tbody.querySelector('.tx-row[data-id="' + editId + '"]') : null;
             if (existingRow) {
                 openExpenseModal("edit", extractTxFromRow(existingRow));
                 return;

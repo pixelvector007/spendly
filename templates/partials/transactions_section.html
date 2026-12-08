@@ -1,4 +1,4 @@
-<section class="profile-card" id="recentTransactionsSection" data-reveal="perspective" aria-labelledby="recent-transactions-heading">
+<section class="profile-card tx-ledger-section" id="recentTransactionsSection" data-reveal="perspective" aria-labelledby="recent-transactions-heading">
     <div class="profile-card-header">
         <div class="profile-card-title-group">
             <h2 id="recent-transactions-heading" class="profile-card-title">{{ 'All Transactions' if tx_is_full_view else 'Recent Transactions' }}</h2>
@@ -85,81 +85,76 @@
         <div class="skeleton-row"><span class="skeleton-line skeleton-line--sm"></span><span class="skeleton-line skeleton-line--md"></span><span class="skeleton-pill"></span><span class="skeleton-line skeleton-line--md"></span></div>
     </div>
 
-    <div class="profile-table-wrap" id="txTableWrap" {% if not recent_expenses %}hidden{% endif %}>
-        <table class="profile-table" id="txTable">
-            <thead>
-                <tr>
-                    <th>Date</th>
-                    <th>Transaction</th>
-                    <th>Category</th>
-                    <th>Type</th>
-                    <th class="is-right">Amount</th>
-                </tr>
-            </thead>
-            <tbody id="txTableBody">
-                {% for expense in recent_expenses %}
-                <tr class="tx-row{% if expense.transaction_type == 'income' %} tx-row--income{% endif %}"
-                    tabindex="0"
-                    data-index="{{ loop.index0 }}"
-                    data-id="{{ expense.id }}"
-                    data-title="{{ expense.title }}"
-                    data-iso-date="{{ expense.iso_date }}"
-                    data-date="{{ expense.date }}"
-                    data-description="{{ expense.description }}"
-                    data-category="{{ expense.category }}"
-                    data-category-key="{{ expense.category_key }}"
-                    data-tx-type="{{ expense.transaction_type }}"
-                    data-raw-amount="{{ expense.amount }}"
-                    data-amount="{{ expense.formatted_amount }}"
-                    data-payment-method="{{ expense.payment_method or '' }}"
-                    data-has-receipt="{{ '1' if expense.has_receipt else '0' }}"
-                    data-receipt-url="{{ expense.receipt_url or '' }}">
-                    <td class="profile-td-date">{{ expense.date }}</td>
-                    <td class="profile-td-desc">
-                        <span class="tx-desc-wrap">
-                            <span class="tx-cat-dot category-dot-{{ expense.category_key }}" aria-hidden="true"></span>
-                            <span class="tx-title-stack">
-                                <span class="tx-title-line">
-                                    <span class="tx-title-main">{{ expense.title }}</span>
-                                    {% if expense.payment_method %}
-                                    <span class="tx-payment-tag">{{ expense.payment_method }}</span>
-                                    {% endif %}
-                                    {% if expense.has_receipt %}
-                                    <span class="tx-receipt-tag" title="Receipt attached" aria-label="Receipt attached">
-                                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
-                                        Receipt
-                                    </span>
-                                    {% endif %}
-                                </span>
-                                {% if expense.description and expense.description|lower != expense.title|lower %}
-                                <span class="tx-sub-note">{{ expense.description }}</span>
-                                {% endif %}
+    <div class="tx-list-wrap" id="txTableWrap" {% if not recent_expenses %}hidden{% endif %}>
+        <div class="tx-grouped-list" id="txTableBody" role="list">
+            {% set ns = namespace(current_date='') %}
+            {% for expense in recent_expenses %}
+                {% if expense.iso_date != ns.current_date %}
+                    {% if not loop.first %}</div></div>{% endif %}
+                    {% set ns.current_date = expense.iso_date %}
+                    <div class="tx-date-group" data-group-date="{{ expense.iso_date }}">
+                        <div class="tx-date-separator">
+                            <span class="tx-date-separator-label">{{ 'Today' if expense.iso_date == default_expense_date else expense.date }}</span>
+                        </div>
+                        <div class="tx-group-surface">
+                {% endif %}
+                <div class="tx-row tx-row--native{% if expense.transaction_type == 'income' %} tx-row--income{% endif %}"
+                     role="listitem"
+                     tabindex="0"
+                     data-index="{{ loop.index0 }}"
+                     data-id="{{ expense.id }}"
+                     data-title="{{ expense.title }}"
+                     data-iso-date="{{ expense.iso_date }}"
+                     data-date="{{ expense.date }}"
+                     data-description="{{ expense.description }}"
+                     data-category="{{ expense.category }}"
+                     data-category-key="{{ expense.category_key }}"
+                     data-tx-type="{{ expense.transaction_type }}"
+                     data-raw-amount="{{ expense.amount }}"
+                     data-amount="{{ expense.formatted_amount }}"
+                     data-payment-method="{{ expense.payment_method or '' }}"
+                     data-has-receipt="{{ '1' if expense.has_receipt else '0' }}"
+                     data-receipt-url="{{ expense.receipt_url or '' }}">
+                    <span class="tx-row-icon category-icon-{{ expense.category_key }}" aria-hidden="true">{{ category_icon(expense.category_key) }}</span>
+                    <div class="tx-row-main">
+                        <div class="tx-title-line">
+                            <span class="tx-title-main">{{ expense.title }}</span>
+                            {% if expense.payment_method %}
+                            <span class="tx-payment-tag">{{ expense.payment_method }}</span>
+                            {% endif %}
+                            {% if expense.has_receipt %}
+                            <span class="tx-receipt-tag" title="Receipt attached" aria-label="Receipt attached">
+                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+                                Receipt
                             </span>
-                        </span>
-                    </td>
-                    <td>
-                        <span class="category-badge category-{{ expense.category_key }}">{{ expense.category }}</span>
-                    </td>
-                    <td>
-                        <span class="tx-type-badge tx-type-badge--{{ expense.transaction_type }}">{{ 'Income' if expense.transaction_type == 'income' else 'Expense' }}</span>
-                    </td>
-                    <td class="profile-td-amount is-right profile-tabular">
-                        <span class="tx-amount-cell">
+                            {% endif %}
+                        </div>
+                        <div class="tx-row-meta-line">
+                            <span class="tx-row-category-text">{{ expense.category }}</span>
+                            {% if expense.description and expense.description|lower != expense.title|lower %}
+                            <span class="tx-sub-note">· {{ expense.description }}</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="tx-row-end profile-tabular">
+                        <div class="tx-amount-stack">
                             <span class="tx-amount-value tx-amount-value--{{ expense.transaction_type }}">{{ '+' if expense.transaction_type == 'income' else '' }}{{ expense.formatted_amount }}</span>
-                            <span class="tx-row-actions">
-                                <button type="button" class="tx-row-action-btn tx-row-edit-btn" data-row-action="edit" aria-label="Edit {{ expense.title }}" title="Edit transaction">
-                                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
-                                </button>
-                                <button type="button" class="tx-row-action-btn tx-row-action-btn--danger" data-row-action="delete" aria-label="Delete {{ expense.title }}" title="Delete transaction">
-                                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
-                                </button>
-                            </span>
+                            <span class="tx-row-date-sub">{{ expense.date }}</span>
+                        </div>
+                        <span class="tx-row-actions">
+                            <button type="button" class="tx-row-action-btn tx-row-edit-btn" data-row-action="edit" aria-label="Edit {{ expense.title }}" title="Edit transaction">
+                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                            </button>
+                            <button type="button" class="tx-row-action-btn tx-row-action-btn--danger" data-row-action="delete" aria-label="Delete {{ expense.title }}" title="Delete transaction">
+                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                            </button>
                         </span>
-                    </td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+                        <svg class="tx-row-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+                    </div>
+                </div>
+                {% if loop.last %}</div></div>{% endif %}
+            {% endfor %}
+        </div>
     </div>
 
     <div class="tx-footer-bar">

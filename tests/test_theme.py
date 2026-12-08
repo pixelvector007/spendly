@@ -169,7 +169,6 @@ def test_css_covers_all_category_themes_and_visual_classes():
         "other",
     ]
     for key in expected_keys:
-        assert f'body[data-dominant-category="{key}"]' in style_css
         assert f"--cat-{key}:" in style_css
         assert f".category-{key}" in profile_css
         assert f".category-fill-{key}" in profile_css

@@ -1569,7 +1569,7 @@ def inject_dominant_theme():
             "current_user_initials": "U",
             "current_user_name": "",
             "current_user_email": "",
-            "user_theme_preference": "system",
+            "user_theme_preference": "dark",
         }
     summary = get_user_expense_summary(user_id)
     user = get_user_by_id(user_id)
@@ -1621,7 +1621,8 @@ def register():
 
         password_hash = generate_password_hash(password)
         try:
-            create_user(name, email, password_hash)
+            new_user_id = create_user(name, email, password_hash)
+            update_user_theme_preference(new_user_id, "dark")
         except sqlite3.IntegrityError:
             return _render_register_error(DUPLICATE_EMAIL_ERROR, name, email)
 

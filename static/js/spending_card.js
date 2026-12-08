@@ -17,18 +17,18 @@
     };
 
     const DARK_PALETTE = {
-        entertainment: { primary: [217, 140, 140], tint: [228, 166, 166] },
-        food: { primary: [233, 185, 110], tint: [240, 198, 134] },
-        shopping: { primary: [167, 180, 194], tint: [196, 205, 214] },
-        transport: { primary: [91, 185, 155], tint: [120, 204, 169] },
-        travel: { primary: [43, 181, 131], tint: [74, 224, 168] },
-        health: { primary: [240, 128, 128], tint: [245, 160, 160] },
-        education: { primary: [182, 194, 206], tint: [210, 219, 227] },
-        bills: { primary: [138, 151, 165], tint: [167, 180, 194] },
-        groceries: { primary: [52, 211, 153], tint: [74, 224, 168] },
-        "personal-care": { primary: [201, 169, 134], tint: [219, 193, 164] },
-        other: { primary: [104, 115, 125], tint: [161, 170, 178] },
-        default: { primary: [167, 180, 194], tint: [196, 205, 214] }
+        entertainment: { primary: [255, 55, 95], tint: [255, 100, 130] },
+        food: { primary: [255, 159, 10], tint: [255, 179, 64] },
+        shopping: { primary: [212, 180, 117], tint: [226, 199, 142] },
+        transport: { primary: [10, 132, 255], tint: [64, 156, 255] },
+        travel: { primary: [64, 200, 224], tint: [102, 212, 232] },
+        health: { primary: [255, 69, 58], tint: [255, 105, 97] },
+        education: { primary: [125, 122, 255], tint: [154, 152, 255] },
+        bills: { primary: [100, 210, 255], tint: [112, 215, 255] },
+        groceries: { primary: [48, 209, 88], tint: [76, 217, 110] },
+        "personal-care": { primary: [197, 168, 128], tint: [214, 190, 156] },
+        other: { primary: [142, 142, 147], tint: [174, 174, 178] },
+        default: { primary: [142, 142, 147], tint: [174, 174, 178] }
     };
 
     const CATEGORY_KEY_MAP = {
@@ -307,21 +307,21 @@
                     ? (DARK_PALETTE[groups[1].key] || DARK_PALETTE.other).primary
                     : domPal.tint;
                 const darkStart = cardData.is_empty
-                    ? [23, 28, 32]
-                    : mixOverPearl(domPal.primary, 0.08 + topShare * 0.05, [23, 28, 32]);
+                    ? [28, 28, 30]
+                    : mixOverPearl(domPal.primary, 0.08 + topShare * 0.05, [28, 28, 30]);
                 const darkEnd = cardData.is_empty
-                    ? [17, 21, 25]
-                    : mixOverPearl(secRgb, 0.06, [17, 21, 25]);
+                    ? [22, 22, 24]
+                    : mixOverPearl(secRgb, 0.06, [22, 22, 24]);
 
                 stage.style.setProperty("--card-base-start", rgba(darkStart, 0.98));
                 stage.style.setProperty("--card-base-end", rgba(darkEnd, 0.96));
                 stage.style.setProperty(
                     "--card-glow-color",
-                    cardData.is_empty ? "rgba(104, 115, 125, 0.16)" : rgba(domPal.primary, clamp(0.14 + topShare * 0.14, 0.14, 0.28))
+                    cardData.is_empty ? "rgba(142, 142, 147, 0.14)" : rgba(domPal.primary, clamp(0.14 + topShare * 0.14, 0.14, 0.28))
                 );
                 stage.style.setProperty(
                     "--card-dominant-dot",
-                    cardData.is_empty ? "rgba(161, 170, 178, 0.85)" : rgba(domPal.primary, 0.96)
+                    cardData.is_empty ? "rgba(142, 142, 147, 0.85)" : rgba(domPal.primary, 0.96)
                 );
             } else {
                 stage.style.setProperty("--card-base-start", cardData.base_start || "rgba(248, 249, 252, 0.98)");

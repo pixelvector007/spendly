@@ -65,7 +65,7 @@ def test_dashboard_renders_demo_user_seeded_database_data(client):
 
     assert resp.status_code == 200
     assert "Demo User" in html
-    assert "demo@spendly.com" in html
+    assert 'id="topProfileShortcut"' in html
     assert "DU" in html
     assert "Total Balance" in html
     assert "Total Income" in html
@@ -75,13 +75,16 @@ def test_dashboard_renders_demo_user_seeded_database_data(client):
     assert "8 expenses" in html
     assert "Shopping" in html
     assert "Recent Transactions" in html
-    assert "Spending Overview" in html
     assert "Weekly groceries" in html
     assert "Courier and stationery" in html
     assert "Casual shirt and essentials" in html
     assert "Weekend movie tickets" in html
     assert "Pharmacy and vitamins" in html
     assert "css/dashboard.css" in html
+
+    # Profile page displays user's email and stays dedicated to personal info and settings
+    profile_check = client.get("/profile").get_data(as_text=True)
+    assert "demo@spendly.com" in profile_check
 
     analytics_html = client.get("/analytics").get_data(as_text=True)
     assert "Category Breakdown" in analytics_html
@@ -128,12 +131,14 @@ def test_dashboard_renders_empty_state_for_newly_registered_user(client):
 
     assert resp.status_code == 200
     assert "Nitish" in html
-    assert "nitish@spendly.com" in html
+    assert 'id="topProfileShortcut"' in html
     assert "NS" in html
     assert "₹0.00" in html
     assert "0 expenses" in html
     assert "No transactions yet" in html
-    assert "No spending activity yet" in html
+
+    profile_html = client.get("/profile").get_data(as_text=True)
+    assert "nitish@spendly.com" in profile_html
 
 
 def test_dashboard_and_apis_enforce_per_user_isolation(client):
@@ -310,7 +315,7 @@ def test_authenticated_user_root_redirects_to_dashboard_and_welcome_available(cl
     assert dash_resp.status_code == 200
     assert "Demo User" in html
     assert 'href="/profile"' in html
-    assert "Logout" in html
+    assert 'id="liquidDock"' in html
 
     welcome_resp = client.get("/welcome")
     assert welcome_resp.status_code == 200

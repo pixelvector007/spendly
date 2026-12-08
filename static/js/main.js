@@ -20,15 +20,15 @@
     /* ------------------------------------------------------------------ */
 
     function initNavbarScroll() {
-        const navbar = document.querySelector(".navbar");
-        if (!navbar) return;
+        const header = document.querySelector(".top-utility-header");
+        if (!header) return;
 
-        function syncNavbar() {
-            navbar.classList.toggle("is-scrolled", window.scrollY > 8);
+        function syncHeader() {
+            header.classList.toggle("is-scrolled", window.scrollY > 8);
         }
 
-        syncNavbar();
-        window.addEventListener("scroll", syncNavbar, { passive: true });
+        syncHeader();
+        window.addEventListener("scroll", syncHeader, { passive: true });
     }
 
     /* ------------------------------------------------------------------ */
@@ -982,8 +982,8 @@
     let themeSwitchTimer = 0;
 
     function normalizeThemePref(raw) {
-        const val = String(raw || "system").trim().toLowerCase();
-        return (val === "light" || val === "dark" || val === "system") ? val : "system";
+        const val = String(raw || "dark").trim().toLowerCase();
+        return (val === "light" || val === "dark" || val === "system") ? val : "dark";
     }
 
     function resolveThemeMode(pref) {
@@ -1008,6 +1008,9 @@
         const infoThemeEl = document.getElementById("infoThemeStatus");
         if (infoThemeEl) {
             infoThemeEl.textContent = formatThemeLabel(pref, resolved);
+        }
+        if (window.SpendlyLiquidControls && typeof window.SpendlyLiquidControls.syncAll === "function") {
+            window.SpendlyLiquidControls.syncAll(true);
         }
     }
 
@@ -1139,7 +1142,7 @@
                         group: "Navigation",
                         icon: "⌂",
                         title: "Home Dashboard",
-                        subtitle: "Balance, income, expenses, budgets & trends",
+                        subtitle: "Wallet balance, income, expenses & recent activity",
                         tag: "Page",
                         keywords: "home dashboard balance overview summary",
                         perform: function () {

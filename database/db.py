@@ -128,10 +128,10 @@ def seed_db():
 
         cursor = conn.execute(
             """
-            INSERT INTO users (name, email, password_hash)
-            VALUES (?, ?, ?)
+            INSERT INTO users (name, email, password_hash, theme_preference)
+            VALUES (?, ?, ?, ?)
             """,
-            ("Demo User", "demo@spendly.com", generate_password_hash("demo123")),
+            ("Demo User", "demo@spendly.com", generate_password_hash("demo123"), "dark"),
         )
         user_id = cursor.lastrowid
 

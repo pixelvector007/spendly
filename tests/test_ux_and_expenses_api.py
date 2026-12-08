@@ -173,13 +173,9 @@ def test_interactive_ux_markup_and_assets_present(client):
         'id="openAddExpenseBtn"',
         'id="periodActivePill"',
         'id="txSkeletonLoader"',
-        'id="categorySkeletonLoader"',
-        'id="monthlyTrendSvg"',
-        'id="chartTooltip"',
         'id="expenseFormModal"',
         'id="txDeleteConfirmBar"',
         'id="dashboardAnalyticsInitialData"',
-        "dashboard_charts.js",
         "expenses_manager.js",
     ]:
         assert marker in dash_html
@@ -192,8 +188,15 @@ def test_interactive_ux_markup_and_assets_present(client):
     ]:
         assert tx_marker in tx_html
 
-    assert 'id="categoryDonutSvg"' in analytics_html
-    assert 'id="spendingTrendSvg"' in analytics_html
+    for analytics_marker in [
+        'id="categorySkeletonLoader"',
+        'id="monthlyTrendSvg"',
+        'id="categoryDonutSvg"',
+        'id="spendingTrendSvg"',
+        'id="chartTooltip"',
+        "dashboard_charts.js",
+    ]:
+        assert analytics_marker in analytics_html
     assert 'id="editAvatarLiveCanvas"' in profile_html
 
     match = re.search(
@@ -345,8 +348,9 @@ def test_command_palette_insights_and_mobile_polish_present(client):
 
     style_css = (ROOT_DIR / "static" / "css" / "style.css").read_text(encoding="utf-8")
     profile_css = (ROOT_DIR / "static" / "css" / "profile.css").read_text(encoding="utf-8")
+    dashboard_css = (ROOT_DIR / "static" / "css" / "dashboard.css").read_text(encoding="utf-8")
     assert ".cmd-palette-dialog" in style_css
-    assert "border-radius: 22px 22px 0 0;" in style_css
+    assert "border-radius: 24px 24px 0 0;" in style_css
     assert "flex-wrap: nowrap;" in profile_css
-    assert '"desc amount"' in profile_css
+    assert ".tx-row--native" in dashboard_css
     assert ".trend-avg-line" in profile_css

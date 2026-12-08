@@ -67,8 +67,12 @@ def test_post_login_demo_user_sets_session_and_updates_navbar(client, login_emai
     dash_html = dash_resp.get_data(as_text=True)
     assert dash_resp.status_code == 200
     assert "Demo User" in dash_html
-    assert "Logout" in dash_html
+    assert 'id="topProfileShortcut"' in dash_html
+    assert 'href="/profile"' in dash_html
     assert "Get started" not in dash_html
+
+    profile_html = client.get("/profile").get_data(as_text=True)
+    assert "Logout" in profile_html
 
 
 def test_post_login_newly_registered_user(client):
