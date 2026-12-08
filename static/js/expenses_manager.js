@@ -204,7 +204,6 @@
         /* -------------------------------------------------------------- */
 
         const breakdownSection = document.getElementById("categoryBreakdownSection");
-        const overviewSection = document.getElementById("financialOverviewSection");
         const spendingCardStage = document.getElementById("spendingCardStage");
 
         const tbody = document.getElementById("txTableBody");
@@ -240,8 +239,6 @@
         const endInput = document.getElementById("periodEndInput");
         const applyCustomBtn = document.getElementById("applyCustomPeriodBtn");
 
-        const statTotalSpent = document.getElementById("statTotalSpent");
-        const statPeriodCaption = document.getElementById("statPeriodCaption");
         const statAvgExpense = document.getElementById("statAvgExpense");
         const statExpenseSummary = document.getElementById("statExpenseSummary");
         const statRemainingBudget = document.getElementById("statRemainingBudget");
@@ -463,9 +460,6 @@
         /* -------------------------------------------------------------- */
 
         function setLoadingSkeleton(isLoading) {
-            if (overviewSection) {
-                overviewSection.classList.toggle("is-loading", isLoading);
-            }
             if (spendingCardStage) {
                 spendingCardStage.classList.toggle("is-loading", isLoading);
             }
@@ -1921,25 +1915,6 @@
             const summary = data.summary || {};
             totalPeriodExpenseCount = Number(summary.expense_count || 0);
 
-            if (statTotalSpent) {
-                const nextSpentText = summary.formatted_total_spent || "₹0.00";
-                const walletMasked = Boolean(
-                    window.SpendlyWalletCard &&
-                    typeof window.SpendlyWalletCard.isMasked === "function" &&
-                    window.SpendlyWalletCard.isMasked()
-                );
-                statTotalSpent.setAttribute("data-raw-spending", nextSpentText);
-                if (!walletMasked) {
-                    if (window.SpendlyMotion && typeof window.SpendlyMotion.animateTextValue === "function") {
-                        window.SpendlyMotion.animateTextValue(statTotalSpent, nextSpentText);
-                    } else {
-                        statTotalSpent.textContent = nextSpentText;
-                    }
-                }
-            }
-            if (statPeriodCaption) {
-                statPeriodCaption.textContent = totalPeriodExpenseCount + (totalPeriodExpenseCount === 1 ? " expense · " : " expenses · ") + (data.period_label || "All time");
-            }
             if (statAvgExpense) {
                 const nextAvg = summary.formatted_avg_expense || "₹0.00";
                 if (window.SpendlyMotion && typeof window.SpendlyMotion.animateTextValue === "function") {
@@ -1962,9 +1937,6 @@
                 } else {
                     statExpenseCount.textContent = String(totalPeriodExpenseCount);
                 }
-            }
-            if (window.SpendlyWalletCard && typeof window.SpendlyWalletCard.update === "function") {
-                window.SpendlyWalletCard.update(data);
             }
             if (statRemainingBudget && data.budgets && data.budgets.overall) {
                 const ov = data.budgets.overall;

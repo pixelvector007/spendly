@@ -70,11 +70,12 @@ def test_authenticated_pages_render_spendly_dashboard_dock_destinations(client):
     assert 'href="/analytics"' in dash_html
     assert 'href="/profile"' in dash_html
     assert 'id="recentTransactionsSection"' in dash_html
-    assert 'id="financialOverviewSection"' in dash_html
+    assert 'id="spendingCardSection"' in dash_html
+    assert 'id="financialOverviewSection"' not in dash_html
 
     analytics_html = client.get("/analytics").get_data(as_text=True)
+    assert 'id="spendingCardSection"' not in analytics_html
     assert 'id="categoryBreakdownSection"' in analytics_html
-    assert 'id="spendingCardSection"' in analytics_html
     assert 'id="monthlyRecapSection"' in analytics_html
 
     profile_html = client.get("/profile").get_data(as_text=True)

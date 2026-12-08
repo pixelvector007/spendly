@@ -81,11 +81,11 @@ def _register_and_login(client, name, email, password="password123"):
     return user
 
 
-def test_analytics_renders_dynamic_spending_card_and_compact_legend(client):
-    """Demo user analytics page renders the Spendly Spending Atmosphere card, period badge, total, dominant indicator, and legend."""
+def test_dashboard_renders_dynamic_spending_card_and_compact_legend(client):
+    """Home page renders the moved Spendly Spending Atmosphere card without duplicating it on Analytics."""
     client.post("/login", data={"email": "demo@spendly.com", "password": "demo123"})
 
-    html = client.get("/analytics").get_data(as_text=True)
+    html = client.get("/dashboard").get_data(as_text=True)
     assert 'id="dynamicSpendingCard"' in html
     assert 'id="spendingCardStage"' in html
     assert 'data-dominant-category="shopping"' in html
@@ -94,6 +94,10 @@ def test_analytics_renders_dynamic_spending_card_and_compact_legend(client):
     assert "Shopping · 30.4%" in html
     assert 'id="spendingCardLegend"' in html
     assert "spending_card.js" in html
+
+    analytics_html = client.get("/analytics").get_data(as_text=True)
+    assert 'id="spendingCardSection"' not in analytics_html
+    assert 'id="dynamicSpendingCard"' not in analytics_html
 
     match = re.search(
         r'<script type="application/json" id="spendingCardInitialData">(.*?)</script>',
