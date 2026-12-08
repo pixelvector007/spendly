@@ -113,7 +113,7 @@ def test_dashboard_renders_dynamic_spending_card_and_compact_legend(client):
 
 
 def test_spending_card_proportional_composition_matches_example_distribution(client):
-    """55% Entertainment, 25% Food, 20% Travel gives pink dominance with orange and teal accents."""
+    """55% Entertainment, 25% Food, 20% Travel gives purple dominance with orange and indigo accents."""
     user = _register_and_login(client, "Riya Kapoor", "riya@spendly.com")
     today_iso = date.today().isoformat()
 
@@ -139,25 +139,25 @@ def test_spending_card_proportional_composition_matches_example_distribution(cli
     assert len(ent_slots) == 2
     assert len(food_slots) == 1
     assert len(travel_slots) == 1
-    assert "244, 63, 148" in ent_slots[0]["color"]
-    assert "251, 126, 36" in food_slots[0]["color"]
-    assert "20, 184, 152" in travel_slots[0]["color"]
+    assert "175, 82, 222" in ent_slots[0]["color"]
+    assert "255, 149, 0" in food_slots[0]["color"]
+    assert "94, 92, 230" in travel_slots[0]["color"]
     assert ent_slots[0]["alpha"] > food_slots[0]["alpha"] > travel_slots[0]["alpha"]
     assert ent_slots[0]["rx"] > food_slots[0]["rx"] > travel_slots[0]["rx"]
 
 
 def test_spending_card_supports_all_nine_category_colors_and_single_category_dominance(client):
-    """Every required category maps to its signature RGB hue and 100% single-category fills richly."""
+    """Every required category maps to its signature vibrant RGB hue and 100% single-category fills richly."""
     expected_rgb = {
-        "Entertainment": "244, 63, 148",
-        "Food & Dining": "251, 126, 36",
-        "Shopping": "245, 178, 26",
-        "Transportation": "56, 134, 246",
-        "Travel": "20, 184, 152",
-        "Health": "239, 68, 68",
-        "Education": "91, 82, 238",
-        "Bills & Utilities": "139, 92, 246",
-        "Other": "122, 130, 146",
+        "Entertainment": "175, 82, 222",
+        "Food & Dining": "255, 149, 0",
+        "Shopping": "255, 55, 118",
+        "Transportation": "10, 132, 255",
+        "Travel": "94, 92, 230",
+        "Health": "48, 209, 88",
+        "Education": "50, 210, 235",
+        "Bills & Utilities": "255, 214, 10",
+        "Other": "142, 142, 147",
     }
 
     today_iso = date.today().isoformat()
@@ -201,7 +201,7 @@ def test_spending_card_updates_on_add_edit_delete_and_excludes_income(client):
     assert after_edit["total_spent"] == 5000.0
     assert after_edit["dominant_category_key"] == "travel"
     assert after_edit["dominant_category_share"] == 76.0
-    assert "20, 184, 152" in after_edit["slots"][0]["color"]
+    assert "94, 92, 230" in after_edit["slots"][0]["color"]
 
     # Delete expenses and verify smooth return to neutral empty card
     _delete_expense(travel_id)
@@ -228,14 +228,14 @@ def test_spending_card_recalculates_across_time_periods(client):
     assert week_card["period_label"] == "This week"
     assert week_card["dominant_category_key"] == "education"
     assert week_card["total_spent"] == 2200.0
-    assert "91, 82, 238" in week_card["slots"][0]["color"]
+    assert "50, 210, 235" in week_card["slots"][0]["color"]
 
     last_month_card = client.get("/api/profile/overview?period=last-month").get_json()["spending_card"]
     assert last_month_card["period"] == "last-month"
     assert last_month_card["period_label"] == "Last month"
     assert last_month_card["dominant_category_key"] == "bills"
     assert last_month_card["dominant_category_share"] == 80.0
-    assert "139, 92, 246" in last_month_card["slots"][0]["color"]
+    assert "255, 214, 10" in last_month_card["slots"][0]["color"]
 
     empty_custom = client.get(
         "/api/profile/overview?period=custom&start_date=2020-01-01&end_date=2020-01-31"

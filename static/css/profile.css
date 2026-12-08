@@ -675,13 +675,15 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 1rem;
-    padding: 0.15rem 0 0.25rem;
+    gap: 0.85rem;
+    padding: 0.1rem 0 0.2rem;
 }
 
 .spending-card-stage {
     position: relative;
     width: 100%;
+    max-width: 450px;
+    margin: 0 auto;
     perspective: 1200px;
     isolation: isolate;
     animation: spendingCardEnter 680ms var(--ease-out) both;
@@ -689,15 +691,15 @@
 
 .spending-card-aura {
     position: absolute;
-    inset: 16px 24px -10px;
-    border-radius: 28px;
+    inset: 14px 18px -8px;
+    border-radius: 26px;
     z-index: -1;
     pointer-events: none;
     background:
         radial-gradient(ellipse 68% 72% at 24% 48%, var(--card-g1-color), transparent 72%),
         radial-gradient(ellipse 64% 68% at 76% 52%, var(--card-g2-color), transparent 74%);
-    filter: blur(26px);
-    opacity: 0.14;
+    filter: blur(24px);
+    opacity: 0.22;
     transition:
         opacity 420ms var(--ease-out),
         --card-g1-color 760ms var(--ease-out),
@@ -705,13 +707,13 @@
 }
 
 .spending-card-stage:hover .spending-card-aura {
-    opacity: 0.22;
+    opacity: 0.34;
 }
 
 .spending-card.spending-visual {
     position: relative;
     width: 100%;
-    min-height: 230px;
+    min-height: 204px;
     border-radius: var(--radius-xl);
     border: 1px solid var(--border);
     overflow: hidden;
@@ -884,35 +886,65 @@
 .spending-visual-content {
     position: relative;
     z-index: 2;
-    min-height: 230px;
-    padding: 2rem 2.25rem;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 2rem;
-}
-
-.spending-visual-summary {
+    min-height: 204px;
+    padding: 1.25rem 1.45rem;
     display: flex;
     flex-direction: column;
+    align-items: stretch;
     justify-content: space-between;
-    gap: 1.5rem;
-    min-width: 0;
-    flex: 1;
+    gap: 0.9rem;
 }
 
 .spending-visual-top {
     display: flex;
     align-items: center;
-    gap: 0.75rem;
+    justify-content: space-between;
+    gap: 0.6rem;
+    flex-wrap: wrap;
+    width: 100%;
+}
+
+.spending-card-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-width: 0;
+}
+
+.spending-card-brand-mark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 7px;
+    background: var(--paper-elevated);
+    border: 1px solid var(--border);
+    color: var(--theme-accent-text);
+    font-size: 0.72rem;
+    line-height: 1;
+}
+
+.spending-card-brand-name {
+    font-family: var(--font-display);
+    font-size: 0.86rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+}
+
+.spending-visual-top-meta {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
     flex-wrap: wrap;
 }
 
 .spending-visual-kicker {
     display: inline-flex;
     align-items: center;
-    gap: 0.45rem;
-    font-size: 0.76rem;
+    gap: 0.36rem;
+    font-size: 0.65rem;
     font-weight: 600;
     letter-spacing: 0.04em;
     text-transform: uppercase;
@@ -920,48 +952,58 @@
 }
 
 .spending-visual-kicker-dot {
-    width: 7px;
-    height: 7px;
+    width: 6px;
+    height: 6px;
     border-radius: 50%;
     background: var(--card-dominant-dot);
-    box-shadow: 0 0 0 3px var(--paper-elevated);
+    box-shadow: 0 0 0 2px var(--paper-elevated);
     transition: background-color 560ms var(--ease-out);
 }
 
 .spending-card-period {
     display: inline-flex;
     align-items: center;
-    padding: 0.22rem 0.62rem;
-    border-radius: 6px;
+    padding: 0.18rem 0.52rem;
+    border-radius: 999px;
     background: var(--paper-elevated);
     border: 1px solid var(--border);
     box-shadow: none;
-    font-size: 0.74rem;
+    font-size: 0.68rem;
     font-weight: 500;
     letter-spacing: -0.005em;
     color: var(--ink-soft);
     white-space: nowrap;
 }
 
+.spending-visual-body {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 0.9rem;
+    min-width: 0;
+    width: 100%;
+}
+
 .spending-visual-metrics {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: 0.45rem;
+    gap: 0.32rem;
+    min-width: 0;
 }
 
 .spending-card-eyebrow {
     display: block;
-    font-size: 0.72rem;
-    font-weight: 500;
-    letter-spacing: 0.06em;
+    font-size: 0.66rem;
+    font-weight: 600;
+    letter-spacing: 0.065em;
     text-transform: uppercase;
     color: var(--ink-muted);
 }
 
 .spending-card-total {
     font-family: var(--font-display);
-    font-size: clamp(2rem, 4vw, 2.7rem);
+    font-size: clamp(1.68rem, 3.2vw, 2.18rem);
     font-weight: 600;
     letter-spacing: -0.035em;
     line-height: 1.06;
@@ -972,21 +1014,21 @@
 .spending-card-dominant {
     display: inline-flex;
     align-items: center;
-    gap: 0.42rem;
-    padding: 0.26rem 0.68rem;
-    border-radius: 6px;
+    gap: 0.38rem;
+    padding: 0.2rem 0.56rem;
+    border-radius: 999px;
     background: var(--paper-elevated);
     border: 1px solid var(--border);
     box-shadow: none;
-    font-size: 0.78rem;
+    font-size: 0.72rem;
     font-weight: 500;
     color: var(--ink-soft);
     white-space: nowrap;
 }
 
 .spending-card-dominant-dot {
-    width: 7px;
-    height: 7px;
+    width: 6px;
+    height: 6px;
     border-radius: 50%;
     flex-shrink: 0;
     background: var(--card-dominant-dot);
@@ -994,11 +1036,11 @@
     transition: background-color 560ms var(--ease-out);
 }
 
-/* Restrained Organic Orb Sculpture */
+/* Compact Organic Orb Sculpture */
 .spending-visual-sculpture {
     position: relative;
-    width: 156px;
-    height: 156px;
+    width: 92px;
+    height: 92px;
     flex-shrink: 0;
     display: flex;
     align-items: center;
@@ -1025,14 +1067,14 @@
 }
 
 .spending-orb-ring--inner {
-    inset: 16px;
+    inset: 10px;
     background: radial-gradient(circle at 70% 70%, rgba(255, 255, 255, 0.045), transparent 72%);
 }
 
 .spending-orb-core {
     position: relative;
-    width: 94px;
-    height: 94px;
+    width: 56px;
+    height: 56px;
     border-radius: 50%;
     background:
         radial-gradient(circle at 28% 28%, var(--card-g1-color), transparent 74%),
@@ -1042,7 +1084,7 @@
     border: 1px solid rgba(255, 255, 255, 0.18);
     box-shadow:
         inset 0 1px 4px rgba(255, 255, 255, 0.18),
-        0 12px 26px rgba(0, 0, 0, 0.44);
+        0 10px 20px rgba(0, 0, 0, 0.42);
     transition:
         transform 480ms var(--ease-spring),
         box-shadow 560ms var(--ease-out);
@@ -1067,23 +1109,23 @@
     position: absolute;
     border-radius: 50%;
     border: 1px solid rgba(255, 255, 255, 0.18);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.36);
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.34);
     transition: transform 520ms var(--ease-spring);
 }
 
 .spending-orb-satellite--one {
-    width: 24px;
-    height: 24px;
-    top: 14px;
-    right: 18px;
+    width: 15px;
+    height: 15px;
+    top: 8px;
+    right: 10px;
     background: radial-gradient(circle at 35% 35%, rgba(255, 255, 255, 0.78), var(--card-g2-color));
 }
 
 .spending-orb-satellite--two {
-    width: 16px;
-    height: 16px;
-    bottom: 20px;
-    left: 18px;
+    width: 11px;
+    height: 11px;
+    bottom: 12px;
+    left: 10px;
     background: radial-gradient(circle at 35% 35%, rgba(255, 255, 255, 0.78), var(--card-g3-color));
 }
 
@@ -1101,8 +1143,8 @@
     flex-wrap: wrap;
     align-items: center;
     justify-content: center;
-    gap: 0.35rem;
-    max-width: 720px;
+    gap: 0.32rem;
+    max-width: 540px;
 }
 
 .spending-legend-pill {
@@ -3569,21 +3611,23 @@
 
 @media (max-width: 680px) {
     .spending-visual-content {
-        flex-direction: column;
-        align-items: stretch;
-        padding: 1.5rem 1.4rem;
-        gap: 1.25rem;
+        min-height: 192px;
+        padding: 1.15rem 1.25rem;
+        gap: 0.8rem;
     }
 
     .spending-visual-sculpture {
-        align-self: flex-end;
-        width: 132px;
-        height: 132px;
+        width: 82px;
+        height: 82px;
+    }
+
+    .spending-orb-ring--inner {
+        inset: 9px;
     }
 
     .spending-orb-core {
-        width: 82px;
-        height: 82px;
+        width: 50px;
+        height: 50px;
     }
 
     .profile-header-actions {
@@ -3683,18 +3727,23 @@
 }
 
 @media (max-width: 400px) {
-    .spending-card.spending-visual {
-        min-height: 210px;
+    .spending-card.spending-visual,
+    .spending-visual-content {
+        min-height: 182px;
+    }
+
+    .spending-visual-kicker span:last-child {
+        display: none;
     }
 
     .spending-visual-sculpture {
-        width: 112px;
-        height: 112px;
+        width: 72px;
+        height: 72px;
     }
 
     .spending-orb-core {
-        width: 70px;
-        height: 70px;
+        width: 44px;
+        height: 44px;
     }
 }
 
