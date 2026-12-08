@@ -300,6 +300,8 @@ def test_scoped_liquid_glass_apple_tokens_and_reduced_motion():
         assert dead_token not in style_css
         assert dead_token not in dashboard_css
     assert not (ROOT_DIR / "static" / "js" / "wallet_card.js").exists()
+    assert "max-width: 960px;" in profile_css
+    assert "max-width: 780px;" not in dashboard_css
     assert ".spending-card-mesh" in profile_css
     assert ".spending-visual-sculpture" in profile_css
     for content in (style_css, dashboard_css, profile_css, landing_css):
