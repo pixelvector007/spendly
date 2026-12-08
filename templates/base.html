@@ -123,31 +123,20 @@
                         </span>
                         <span class="liquid-dock-label">Home</span>
                     </a>
-                    <a href="{{ url_for('transactions') }}"
-                       class="liquid-dock-item{% if request.endpoint == 'transactions' %} is-active{% endif %}"
+                    <a href="{{ url_for('expenses') }}"
+                       class="liquid-dock-item{% if request.endpoint in ('expenses', 'transactions') %} is-active{% endif %}"
                        data-dock-index="1"
-                       data-dock-id="transactions"
-                       data-dock-path="{{ url_for('transactions') }}"
-                       {% if request.endpoint == 'transactions' %}aria-current="page"{% endif %}>
+                       data-dock-id="expenses"
+                       data-dock-path="{{ url_for('expenses') }}"
+                       {% if request.endpoint in ('expenses', 'transactions') %}aria-current="page"{% endif %}>
                         <span class="liquid-dock-icon" aria-hidden="true">
                             <svg viewBox="0 0 24 24"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M8 8h8"/><path d="M8 12h8"/><path d="M8 16h5"/></svg>
                         </span>
-                        <span class="liquid-dock-label">Transactions</span>
-                    </a>
-                    <a href="{{ url_for('budgets') }}"
-                       class="liquid-dock-item{% if request.endpoint == 'budgets' %} is-active{% endif %}"
-                       data-dock-index="2"
-                       data-dock-id="budgets"
-                       data-dock-path="{{ url_for('budgets') }}"
-                       {% if request.endpoint == 'budgets' %}aria-current="page"{% endif %}>
-                        <span class="liquid-dock-icon" aria-hidden="true">
-                            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 9 9"/><path d="M12 12 17.5 8"/></svg>
-                        </span>
-                        <span class="liquid-dock-label">Budgets</span>
+                        <span class="liquid-dock-label">Expenses</span>
                     </a>
                     <a href="{{ url_for('analytics') }}"
                        class="liquid-dock-item{% if request.endpoint == 'analytics' %} is-active{% endif %}"
-                       data-dock-index="3"
+                       data-dock-index="2"
                        data-dock-id="analytics"
                        data-dock-path="{{ url_for('analytics') }}"
                        {% if request.endpoint == 'analytics' %}aria-current="page"{% endif %}>
@@ -158,7 +147,7 @@
                     </a>
                     <a href="{{ url_for('profile') }}"
                        class="liquid-dock-item{% if request.endpoint == 'profile' %} is-active{% endif %}"
-                       data-dock-index="4"
+                       data-dock-index="3"
                        data-dock-id="profile"
                        data-dock-path="{{ url_for('profile') }}"
                        {% if request.endpoint == 'profile' %}aria-current="page"{% endif %}>
@@ -248,7 +237,7 @@
                 <span class="brand-icon" aria-hidden="true">◈</span>
                 <span class="footer-name">Spendly</span>
             </div>
-            <p class="footer-copy">Track every rupee. Own your finances.</p>
+            <p class="footer-copy">Track what you spend. Understand where your money goes.</p>
             <div class="footer-links">
                 <a href="/terms">Terms and Conditions</a>
                 <span class="footer-sep" aria-hidden="true">·</span>

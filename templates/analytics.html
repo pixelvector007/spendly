@@ -24,7 +24,6 @@
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
                     <span>Add Expense</span>
                 </button>
-                <button type="button" class="dash-action-btn dash-action-btn--income" id="openAddIncomeBtn">Add Income</button>
             </div>
         </header>
 
@@ -87,7 +86,7 @@
             <div class="spending-card-legend" id="spendingCardLegend" data-stagger-group aria-label="Spending distribution breakdown">
                 {% if spending_card.categories %}
                     {% for item in spending_card.categories %}
-                    <a href="{{ url_for('transactions', period=selected_period) }}"
+                    <a href="{{ url_for('expenses', period=selected_period) }}"
                        class="spending-legend-pill"
                        data-stagger-item
                        data-category-filter="{{ item.key }}">
@@ -176,7 +175,17 @@
                         </div>
                     </div>
 
-                    <div class="analytics-chart-panel analytics-chart-panel--full" data-stagger-item>
+                    <div class="analytics-chart-panel" data-stagger-item>
+                        <div class="analytics-panel-head">
+                            <span class="analytics-panel-title">Weekly Spending</span>
+                            <span class="analytics-panel-hint" id="weeklyTrendMeta">{{ weekly_timeline|length }} {{ 'week' if weekly_timeline|length == 1 else 'weeks' }}</span>
+                        </div>
+                        <div class="trend-chart-box">
+                            <svg id="weeklyTrendSvg" class="trend-chart-svg" viewBox="0 0 360 160" role="img" aria-label="Weekly spending trend chart"></svg>
+                        </div>
+                    </div>
+
+                    <div class="analytics-chart-panel" data-stagger-item>
                         <div class="analytics-panel-head">
                             <span class="analytics-panel-title">Monthly Spending Trends</span>
                             <span class="analytics-panel-hint" id="monthlyTrendMeta">{{ monthly_timeline|length }} {{ 'month' if monthly_timeline|length == 1 else 'months' }}</span>
@@ -353,7 +362,7 @@
                         </button>
                     </div>
                     <ul class="calendar-day-tx-list" id="calendarDayTxList" hidden></ul>
-                    <p class="calendar-day-empty" id="calendarDayEmpty" hidden>No transactions recorded on this date.</p>
+                    <p class="calendar-day-empty" id="calendarDayEmpty" hidden>No expenses recorded on this date.</p>
                 </div>
             </div>
         </section>

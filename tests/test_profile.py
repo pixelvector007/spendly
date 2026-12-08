@@ -67,14 +67,16 @@ def test_dashboard_renders_demo_user_seeded_database_data(client):
     assert "Demo User" in html
     assert 'id="topProfileShortcut"' in html
     assert "DU" in html
-    assert "Total Balance" in html
-    assert "Total Income" in html
-    assert "Total Expenses" in html
+    assert "Total Spending" in html
+    assert "Top Category" in html
+    assert "Average Expense" in html
+    assert "Total Balance" not in html
+    assert "Total Income" not in html
     assert "Remaining Monthly Budget" not in html
     assert "₹7,069.00" in html
     assert "8 expenses" in html
     assert "Shopping" in html
-    assert "Recent Transactions" in html
+    assert "Recent Expenses" in html
     assert "Weekly groceries" in html
     assert "Courier and stationery" in html
     assert "Casual shirt and essentials" in html
@@ -135,7 +137,7 @@ def test_dashboard_renders_empty_state_for_newly_registered_user(client):
     assert "NS" in html
     assert "₹0.00" in html
     assert "0 expenses" in html
-    assert "No transactions yet" in html
+    assert "No expenses yet" in html
 
     profile_html = client.get("/profile").get_data(as_text=True)
     assert "nitish@spendly.com" in profile_html
@@ -197,19 +199,15 @@ def test_profile_transactions_api_filters_sorts_and_limits(client):
 
 
 def test_profile_summary_api_returns_metrics_for_demo_and_empty_user(client):
-    """GET /api/profile/summary returns accurate aggregate stats and handles 0 expenses."""
+    """GET /api/profile/summary returns accurate expense-only aggregate stats and handles 0 expenses."""
     client.post("/login", data={"email": "demo@spendly.com", "password": "demo123"})
     demo_summary = client.get("/api/profile/summary").get_json()
     assert demo_summary == {
         "expense_count": 8,
         "total_spent": 7069.0,
         "formatted_total_spent": "₹7,069.00",
-        "income_count": 0,
-        "total_income": 0.0,
-        "formatted_total_income": "₹0.00",
-        "balance": -7069.0,
-        "formatted_balance": "-₹7,069.00",
-        "is_balance_positive": False,
+        "avg_expense": 883.62,
+        "formatted_avg_expense": "₹883.62",
         "top_category_name": "Shopping",
         "top_category_amount": 2150.0,
         "formatted_top_category_amount": "₹2,150.00",
@@ -226,12 +224,8 @@ def test_profile_summary_api_returns_metrics_for_demo_and_empty_user(client):
         "expense_count": 0,
         "total_spent": 0.0,
         "formatted_total_spent": "₹0.00",
-        "income_count": 0,
-        "total_income": 0.0,
-        "formatted_total_income": "₹0.00",
-        "balance": 0.0,
-        "formatted_balance": "₹0.00",
-        "is_balance_positive": True,
+        "avg_expense": 0.0,
+        "formatted_avg_expense": "₹0.00",
         "top_category_name": "No expenses yet",
         "top_category_amount": 0.0,
         "formatted_top_category_amount": "₹0.00",

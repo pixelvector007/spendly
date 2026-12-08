@@ -114,7 +114,9 @@ def test_redesigned_profile_and_analytics_layout_separation(isolated_app):
     assert "spending-visual-sculpture" in analytics_html
     assert "spending-card-chip" not in analytics_html
     assert "spending-card-waves" not in analytics_html
-    assert '<span class="liquid-dock-label">Budgets</span>' in analytics_html
+    for dock_label in ("Home", "Expenses", "Analytics", "Profile"):
+        assert f'<span class="liquid-dock-label">{dock_label}</span>' in analytics_html
+    assert '<span class="liquid-dock-label">Budgets</span>' not in analytics_html
 
 
 def test_edit_profile_updates_name_email_session_and_rejects_invalid_inputs(isolated_app):

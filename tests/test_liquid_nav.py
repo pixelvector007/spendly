@@ -55,18 +55,18 @@ def test_public_pages_render_liquid_glass_dock_with_active_route(client, path, e
 
 
 def test_authenticated_pages_render_spendly_dashboard_dock_destinations(client):
-    """Authenticated users see Home, Transactions, Budgets, Analytics, and Profile destinations."""
+    """Authenticated users see simplified Home, Expenses, Analytics, and Profile dock destinations."""
     client.post("/login", data={"email": "demo@spendly.com", "password": "demo123"})
 
     dash_html = client.get("/dashboard").get_data(as_text=True)
     assert 'data-dock-id="home"' in dash_html
-    assert 'data-dock-id="transactions"' in dash_html
-    assert 'data-dock-id="budgets"' in dash_html
+    assert 'data-dock-id="expenses"' in dash_html
     assert 'data-dock-id="analytics"' in dash_html
     assert 'data-dock-id="profile"' in dash_html
+    assert 'data-dock-id="transactions"' not in dash_html
+    assert 'data-dock-id="budgets"' not in dash_html
     assert 'href="/dashboard"' in dash_html
-    assert 'href="/transactions"' in dash_html
-    assert 'href="/budgets"' in dash_html
+    assert 'href="/expenses"' in dash_html
     assert 'href="/analytics"' in dash_html
     assert 'href="/profile"' in dash_html
     assert 'id="recentTransactionsSection"' in dash_html

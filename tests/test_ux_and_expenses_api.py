@@ -165,7 +165,7 @@ def test_interactive_ux_markup_and_assets_present(client):
 
     client.post("/login", data={"email": "demo@spendly.com", "password": "demo123"})
     dash_html = client.get("/dashboard").get_data(as_text=True)
-    tx_html = client.get("/transactions").get_data(as_text=True)
+    tx_html = client.get("/expenses").get_data(as_text=True)
     analytics_html = client.get("/analytics").get_data(as_text=True)
     profile_html = client.get("/profile").get_data(as_text=True)
 
@@ -179,17 +179,19 @@ def test_interactive_ux_markup_and_assets_present(client):
         "expenses_manager.js",
     ]:
         assert marker in dash_html
+    assert 'id="txModeSwitch"' not in dash_html
 
     for tx_marker in [
         'id="txSearchInput"',
         'id="txFilterBar"',
-        'id="txTypeFilterBar"',
         'id="txSortDropdown"',
     ]:
         assert tx_marker in tx_html
+    assert 'id="txTypeFilterBar"' not in tx_html
 
     for analytics_marker in [
         'id="categorySkeletonLoader"',
+        'id="weeklyTrendSvg"',
         'id="monthlyTrendSvg"',
         'id="categoryDonutSvg"',
         'id="spendingTrendSvg"',
@@ -208,6 +210,7 @@ def test_interactive_ux_markup_and_assets_present(client):
     analytics_payload = json.loads(match.group(1))
     assert len(analytics_payload["categories"]) == 7
     assert len(analytics_payload["timeline"]) >= 1
+    assert len(analytics_payload["weekly_timeline"]) >= 1
 
 
 def test_scroll_choreography_markup_css_and_reduced_motion(client):
@@ -326,7 +329,7 @@ def test_command_palette_insights_and_mobile_polish_present(client):
     client.post("/login", data={"email": "demo@spendly.com", "password": "demo123"})
     analytics_html = client.get("/analytics").get_data(as_text=True)
     dash_html = client.get("/dashboard").get_data(as_text=True)
-    tx_html = client.get("/transactions").get_data(as_text=True)
+    tx_html = client.get("/expenses").get_data(as_text=True)
     for marker in [
         'id="spendingInsightsGrid"',
         'id="txDayFilterPill"',

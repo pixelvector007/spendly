@@ -150,7 +150,7 @@
                 const labelParts = [cell.formatted_date];
                 if (cell.count > 0) {
                     labelParts.push(cell.formatted_total);
-                    labelParts.push(cell.count === 1 ? "1 transaction" : cell.count + " transactions");
+                    labelParts.push(cell.count === 1 ? "1 expense" : cell.count + " expenses");
                     if (cell.is_high_spend) labelParts.push("High spend day");
                 } else {
                     labelParts.push("No expenses");
@@ -204,7 +204,7 @@
                 headers: { Accept: "application/json" },
             })
                 .then(function (resp) {
-                    if (!resp.ok) throw new Error("Could not load transactions for date.");
+                    if (!resp.ok) throw new Error("Could not load expenses for date.");
                     return resp.json();
                 })
                 .then(function (body) {

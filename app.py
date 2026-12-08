@@ -34,11 +34,11 @@ from database.db import (
     get_user_by_id,
     get_user_category_breakdown,
     get_user_expense_summary,
-    get_user_income_summary,
     get_user_largest_expense,
     get_user_monthly_spending_timeline,
     get_user_receipt_filenames,
     get_user_spending_timeline,
+    get_user_weekly_spending_timeline,
     init_db,
     process_due_recurring_expenses,
     seed_db,
@@ -344,7 +344,6 @@ CATEGORY_KEY_MAP = {
     "personal care": "personal-care",
     "personal-care": "personal-care",
     "personal": "personal-care",
-    "income": "income",
     "other": "other",
 }
 
@@ -843,7 +842,7 @@ def _resolve_period_range(period, start_date_raw=None, end_date_raw=None, today=
 
 
 def _format_transaction_row(row):
-    """Serialize a database expense row for profile rendering and JSON APIs."""
+    """Serialize a database expense row for template rendering and JSON APIs."""
     amount = float(row["amount"])
     keys = row.keys()
     raw_desc = (row["description"] or "").strip() if "description" in keys else ""
@@ -853,7 +852,6 @@ def _format_transaction_row(row):
     receipt_filename = row["receipt_filename"] if "receipt_filename" in keys else None
     receipt_url = _receipt_url_for(row["id"], receipt_filename)
     updated_at = row["updated_at"] if "updated_at" in keys else None
-    is_income = (row["category"] or "").strip().lower() == "income"
     return {
         "id": row["id"],
         "title": effective_title,
@@ -862,7 +860,6 @@ def _format_transaction_row(row):
         "description": raw_desc,
         "category": row["category"],
         "category_key": _normalize_category_key(row["category"]),
-        "transaction_type": "income" if is_income else "expense",
         "amount": amount,
         "formatted_amount": _format_inr(amount),
         "payment_method": payment_method,
@@ -1112,13 +1109,39 @@ def _format_spending_timeline(rows):
     return points
 
 
+def _format_weekly_spending_timeline(rows):
+    """Build chronological Monday-anchored weekly spending aggregates for trend charts."""
+    points = []
+    for row in rows:
+        week_start = str(row["week_start"] or "")
+        expense_total = float(row["expense_total"])
+        start_obj = _parse_iso_date(week_start)
+        if start_obj is not None:
+            end_obj = start_obj + timedelta(days=6)
+            short_label = start_obj.strftime("%b %d")
+            range_label = f"{start_obj.strftime('%b %d')} – {end_obj.strftime('%b %d')}"
+        else:
+            short_label = week_start
+            range_label = week_start
+        points.append(
+            {
+                "week_start": week_start,
+                "label": short_label,
+                "range_label": range_label,
+                "expense_total": round(expense_total, 2),
+                "formatted_expense_total": _format_inr(expense_total),
+                "expense_count": int(row["expense_count"]),
+            }
+        )
+    return points
+
+
 def _format_monthly_spending_timeline(rows):
-    """Build chronological monthly spending & income aggregates for dashboard trend charts."""
+    """Build chronological monthly spending aggregates for dashboard trend charts."""
     points = []
     for row in rows:
         month_key = str(row["month"] or "")
         expense_total = float(row["expense_total"])
-        income_total = float(row["income_total"])
         try:
             label = datetime.strptime(f"{month_key}-01", "%Y-%m-%d").strftime("%b %Y")
             short_label = datetime.strptime(f"{month_key}-01", "%Y-%m-%d").strftime("%b")
@@ -1132,8 +1155,6 @@ def _format_monthly_spending_timeline(rows):
                 "full_label": label,
                 "expense_total": round(expense_total, 2),
                 "formatted_expense_total": _format_inr(expense_total),
-                "income_total": round(income_total, 2),
-                "formatted_income_total": _format_inr(income_total),
                 "expense_count": int(row["expense_count"]),
             }
         )
@@ -1470,15 +1491,14 @@ def _build_profile_data(
     search=None,
     exact_date=None,
     month_key=None,
-    tx_type=None,
 ):
-    """Build summary metrics, income/balance totals, dominant theme, spending card data, category breakdown, timeline, insights, budgets, recurring, and recent rows from SQLite."""
+    """Build expense summary metrics, dominant theme, spending card data, category breakdown, timelines, insights, budgets, recurring, and recent rows from SQLite."""
     recurring_overview = _build_recurring_overview(user_id, auto_process=True)
     budgets = _build_budget_overview(user_id, month_key=month_key)
     summary = get_user_expense_summary(user_id, start_date=start_date, end_date=end_date)
-    income_summary = get_user_income_summary(user_id, start_date=start_date, end_date=end_date)
     category_rows = get_user_category_breakdown(user_id, start_date=start_date, end_date=end_date)
     timeline_rows = get_user_spending_timeline(user_id, start_date=start_date, end_date=end_date)
+    weekly_rows = get_user_weekly_spending_timeline(user_id, weeks=8, start_date=start_date, end_date=end_date)
     monthly_rows = get_user_monthly_spending_timeline(user_id, months=6, end_date=end_date)
     largest_row = get_user_largest_expense(user_id, start_date=start_date, end_date=end_date)
     recent_rows = get_recent_expenses_by_user(
@@ -1490,12 +1510,12 @@ def _build_profile_data(
         end_date=end_date,
         search=search,
         exact_date=exact_date,
-        tx_type=tx_type,
     )
 
     categories, total_category_spent = _format_category_breakdown(category_rows)
     recent_expenses = [_format_transaction_row(row) for row in recent_rows]
     timeline = _format_spending_timeline(timeline_rows)
+    weekly_timeline = _format_weekly_spending_timeline(weekly_rows)
     monthly_timeline = _format_monthly_spending_timeline(monthly_rows)
     insights = _build_spending_insights(
         user_id,
@@ -1527,20 +1547,16 @@ def _build_profile_data(
         period_label=period_label,
     )
 
+    expense_count = int(summary["expense_count"])
     total_spent = float(summary["total_spent"])
-    total_income = float(income_summary["total_income"])
-    net_balance = total_income - total_spent
+    avg_expense = round(total_spent / expense_count, 2) if expense_count > 0 else 0.0
 
     return {
-        "expense_count": summary["expense_count"],
+        "expense_count": expense_count,
         "total_spent": total_spent,
         "formatted_total_spent": _format_inr(total_spent),
-        "income_count": income_summary["income_count"],
-        "total_income": total_income,
-        "formatted_total_income": _format_inr(total_income),
-        "balance": net_balance,
-        "formatted_balance": _format_inr(net_balance),
-        "is_balance_positive": net_balance >= 0,
+        "avg_expense": avg_expense,
+        "formatted_avg_expense": _format_inr(avg_expense),
         "top_category_name": dominant_name or "No expenses yet",
         "top_category_amount": float(summary["top_category_amount"]),
         "formatted_top_category_amount": _format_inr(float(summary["top_category_amount"])),
@@ -1549,6 +1565,7 @@ def _build_profile_data(
         "dominant_category_share": dominant_share,
         "categories": categories,
         "timeline": timeline,
+        "weekly_timeline": weekly_timeline,
         "monthly_timeline": monthly_timeline,
         "insights": insights,
         "budgets": budgets,
@@ -1671,15 +1688,12 @@ def _get_authenticated_user():
 
 
 def _render_financial_page(template_name, user, *, default_limit=5, active_page="dashboard"):
-    """Build real SQLite financial state for the authenticated user and render a workspace page."""
+    """Build real SQLite expense state for the authenticated user and render a workspace page."""
     period, start_date, end_date, period_label = _resolve_period_range(
         request.args.get("period", "all"),
         request.args.get("start_date"),
         request.args.get("end_date"),
     )
-    tx_type = (request.args.get("type", "all") or "all").strip().lower()
-    if tx_type not in {"all", "expense", "income"}:
-        tx_type = "all"
 
     profile_data = _build_profile_data(
         user["id"],
@@ -1688,7 +1702,6 @@ def _render_financial_page(template_name, user, *, default_limit=5, active_page=
         limit=default_limit,
         period=period,
         period_label=period_label,
-        tx_type=None if tx_type == "all" else tx_type,
     )
     return render_template(
         template_name,
@@ -1699,13 +1712,10 @@ def _render_financial_page(template_name, user, *, default_limit=5, active_page=
         member_since=_format_member_since(user["created_at"]),
         account_created_date=_format_account_created_date(user["created_at"]),
         expense_count=profile_data["expense_count"],
+        total_spent=profile_data["total_spent"],
         formatted_total_spent=profile_data["formatted_total_spent"],
-        income_count=profile_data["income_count"],
-        total_income=profile_data["total_income"],
-        formatted_total_income=profile_data["formatted_total_income"],
-        net_balance=profile_data["balance"],
-        formatted_net_balance=profile_data["formatted_balance"],
-        is_balance_positive=profile_data["is_balance_positive"],
+        avg_expense=profile_data["avg_expense"],
+        formatted_avg_expense=profile_data["formatted_avg_expense"],
         top_category_name=profile_data["top_category_name"],
         top_category_amount=profile_data["formatted_top_category_amount"],
         dominant_category_name=profile_data["dominant_category_name"],
@@ -1715,9 +1725,9 @@ def _render_financial_page(template_name, user, *, default_limit=5, active_page=
         selected_period_label=period_label,
         selected_start_date=start_date or "",
         selected_end_date=end_date or "",
-        selected_tx_type=tx_type,
         categories=profile_data["categories"],
         spending_timeline=profile_data["timeline"],
+        weekly_timeline=profile_data["weekly_timeline"],
         monthly_timeline=profile_data["monthly_timeline"],
         spending_insights=profile_data["insights"],
         budgets_overview=profile_data["budgets"],
@@ -1741,13 +1751,19 @@ def dashboard():
     return _render_financial_page("dashboard.html", user, default_limit=5, active_page="dashboard")
 
 
-@app.route("/transactions")
+@app.route("/expenses")
 @login_required
-def transactions():
+def expenses():
     user = _get_authenticated_user()
     if user is None:
         return redirect(url_for("login"))
-    return _render_financial_page("transactions.html", user, default_limit=50, active_page="transactions")
+    return _render_financial_page("expenses.html", user, default_limit=50, active_page="expenses")
+
+
+@app.route("/transactions")
+@login_required
+def transactions():
+    return redirect(url_for("expenses"))
 
 
 @app.route("/budgets")
@@ -2024,7 +2040,7 @@ def manage_profile_avatar():
 @app.route("/api/profile/transactions")
 @login_required
 def profile_transactions():
-    """Return recent transactions for the authenticated user as JSON."""
+    """Return recent expenses for the authenticated user as JSON."""
     user = _get_authenticated_user()
     if user is None:
         return redirect(url_for("login"))
@@ -2034,9 +2050,6 @@ def profile_transactions():
     category = request.args.get("category", default="", type=str).strip() or None
     sort = request.args.get("sort", default="newest", type=str).strip().lower()
     search = request.args.get("q", default="", type=str).strip() or None
-    tx_type = (request.args.get("type", default="all", type=str) or "all").strip().lower()
-    if tx_type not in {"all", "expense", "income"}:
-        tx_type = "all"
     exact_date_obj = _parse_iso_date(request.args.get("date"))
     exact_date = exact_date_obj.isoformat() if exact_date_obj else None
     _, start_date, end_date, _ = _resolve_period_range(
@@ -2054,7 +2067,6 @@ def profile_transactions():
         end_date=end_date,
         search=search,
         exact_date=exact_date,
-        tx_type=None if tx_type == "all" else tx_type,
     )
     transactions = []
     for row in rows:
@@ -2068,7 +2080,6 @@ def profile_transactions():
                 "description": serialized["description"],
                 "category": serialized["category"],
                 "category_key": serialized["category_key"],
-                "transaction_type": serialized["transaction_type"],
                 "amount": serialized["amount"],
                 "formatted_amount": serialized["formatted_amount"],
                 "payment_method": serialized["payment_method"],
@@ -2099,23 +2110,18 @@ def profile_summary():
         request.args.get("end_date"),
     )
     summary = get_user_expense_summary(user["id"], start_date=start_date, end_date=end_date)
-    income_summary = get_user_income_summary(user["id"], start_date=start_date, end_date=end_date)
+    expense_count = int(summary["expense_count"])
     total_spent = float(summary["total_spent"])
-    total_income = float(income_summary["total_income"])
-    balance = total_income - total_spent
+    avg_expense = round(total_spent / expense_count, 2) if expense_count > 0 else 0.0
     top_amount = float(summary["top_category_amount"])
 
     return jsonify(
         {
-            "expense_count": summary["expense_count"],
+            "expense_count": expense_count,
             "total_spent": total_spent,
             "formatted_total_spent": _format_inr(total_spent),
-            "income_count": income_summary["income_count"],
-            "total_income": total_income,
-            "formatted_total_income": _format_inr(total_income),
-            "balance": balance,
-            "formatted_balance": _format_inr(balance),
-            "is_balance_positive": balance >= 0,
+            "avg_expense": avg_expense,
+            "formatted_avg_expense": _format_inr(avg_expense),
             "top_category_name": summary["top_category_name"] or "No expenses yet",
             "top_category_amount": top_amount,
             "formatted_top_category_amount": _format_inr(top_amount),
@@ -2161,7 +2167,7 @@ def profile_categories():
 @app.route("/api/profile/overview")
 @login_required
 def profile_overview():
-    """Return period-filtered summary, category breakdown, transactions, and dominant theme."""
+    """Return period-filtered expense summary, category breakdown, timelines, expenses, and dominant theme."""
     user = _get_authenticated_user()
     if user is None:
         return redirect(url_for("login"))
@@ -2175,9 +2181,6 @@ def profile_overview():
     limit = max(1, min(limit if limit is not None else 5, 100))
     sort = request.args.get("sort", default="newest", type=str).strip().lower()
     search = request.args.get("q", default="", type=str).strip() or None
-    tx_type = (request.args.get("type", default="all", type=str) or "all").strip().lower()
-    if tx_type not in {"all", "expense", "income"}:
-        tx_type = "all"
     exact_date_obj = _parse_iso_date(request.args.get("date"))
     exact_date = exact_date_obj.isoformat() if exact_date_obj else None
     month_key = request.args.get("month", default="", type=str).strip() or None
@@ -2193,7 +2196,6 @@ def profile_overview():
         search=search,
         exact_date=exact_date,
         month_key=month_key,
-        tx_type=None if tx_type == "all" else tx_type,
     )
 
     overall_budget = (data["budgets"] or {}).get("overall") or {}
@@ -2212,12 +2214,8 @@ def profile_overview():
                 "expense_count": data["expense_count"],
                 "total_spent": data["total_spent"],
                 "formatted_total_spent": data["formatted_total_spent"],
-                "income_count": data["income_count"],
-                "total_income": data["total_income"],
-                "formatted_total_income": data["formatted_total_income"],
-                "balance": data["balance"],
-                "formatted_balance": data["formatted_balance"],
-                "is_balance_positive": data["is_balance_positive"],
+                "avg_expense": data["avg_expense"],
+                "formatted_avg_expense": data["formatted_avg_expense"],
                 "remaining_budget": float(overall_budget.get("remaining") or 0.0),
                 "formatted_remaining_budget": overall_budget.get("formatted_remaining") or "₹0.00",
                 "budget_status": overall_budget.get("status") or "unset",
@@ -2227,6 +2225,7 @@ def profile_overview():
             },
             "categories": data["categories"],
             "timeline": data["timeline"],
+            "weekly_timeline": data["weekly_timeline"],
             "monthly_timeline": data["monthly_timeline"],
             "insights": data["insights"],
             "budgets": data["budgets"],
@@ -2250,6 +2249,8 @@ def _validate_budget_payload(payload):
     if raw_cat.lower() in ("overall", "total", "all", "__total__"):
         category = OVERALL_BUDGET_KEY
     else:
+        if raw_cat.lower() == "income":
+            raise ValueError("Please select a valid expense category.")
         category = raw_cat
     if len(category) > MAX_EXPENSE_CATEGORY_LENGTH:
         raise ValueError(f"Category must be {MAX_EXPENSE_CATEGORY_LENGTH} characters or fewer.")
@@ -2394,6 +2395,8 @@ def _validate_recurring_payload(payload, *, existing=None):
     category = str(payload.get("category", existing["category"] if existing else "")).strip()
     if not category:
         raise ValueError("Please select a category.")
+    if category.lower() == "income":
+        raise ValueError("Please select a valid expense category.")
     if len(category) > MAX_EXPENSE_CATEGORY_LENGTH:
         raise ValueError(f"Category must be {MAX_EXPENSE_CATEGORY_LENGTH} characters or fewer.")
 
@@ -2594,6 +2597,8 @@ def _validate_expense_payload(payload, *, existing=None, partial=False):
     category = str(raw_category or "").strip()
     if not category:
         raise ValueError("Please select a category.")
+    if category.lower() == "income":
+        raise ValueError("Please select a valid expense category.")
     if len(category) > MAX_EXPENSE_CATEGORY_LENGTH:
         raise ValueError(f"Category must be {MAX_EXPENSE_CATEGORY_LENGTH} characters or fewer.")
 
@@ -2690,10 +2695,9 @@ def api_create_expense():
         title=title,
         payment_method=payment_method,
     )
-    is_income = category.strip().lower() == "income"
     return jsonify(
         {
-            "message": "Income added." if is_income else "Expense added.",
+            "message": "Expense added.",
             "expense": _format_transaction_row(row),
         }
     ), 201
@@ -2878,7 +2882,7 @@ def edit_expense(id):
         abort(404)
 
     if request.method == "GET":
-        return redirect(url_for("transactions", edit_expense=id))
+        return redirect(url_for("expenses", edit_expense=id))
 
     try:
         amount, category, iso_date, description, title, payment_method = _validate_expense_payload(request.form)
