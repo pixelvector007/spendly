@@ -1142,9 +1142,9 @@
                         group: "Navigation",
                         icon: "⌂",
                         title: "Home Dashboard",
-                        subtitle: "Wallet balance, income, expenses & recent activity",
+                        subtitle: "Total spending card, overview & recent expenses",
                         tag: "Page",
-                        keywords: "home dashboard balance overview summary",
+                        keywords: "home dashboard spending overview summary",
                         perform: function () {
                             if (window.location.pathname === "/dashboard") {
                                 window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? "auto" : "smooth" });
@@ -1154,34 +1154,18 @@
                         },
                     },
                     {
-                        id: "nav-transactions",
+                        id: "nav-expenses",
                         group: "Navigation",
                         icon: "☰",
-                        title: "All Transactions",
-                        subtitle: "Search, filter, and manage income & expenses",
+                        title: "All Expenses",
+                        subtitle: "Search, filter, and manage your recorded expenses",
                         tag: "Page",
-                        keywords: "transactions history list ledger income expense",
+                        keywords: "expenses history list ledger spend",
                         perform: function () {
-                            if (window.location.pathname === "/transactions") {
+                            if (window.location.pathname === "/expenses") {
                                 window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? "auto" : "smooth" });
                             } else {
-                                window.location.href = "/transactions";
-                            }
-                        },
-                    },
-                    {
-                        id: "nav-budgets",
-                        group: "Navigation",
-                        icon: "◎",
-                        title: "Monthly Budgets",
-                        subtitle: "Budget limits, warnings & recurring expenses",
-                        tag: "Page",
-                        keywords: "budget limits recurring schedule alert",
-                        perform: function () {
-                            if (window.location.pathname === "/budgets") {
-                                window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? "auto" : "smooth" });
-                            } else {
-                                window.location.href = "/budgets";
+                                window.location.href = "/expenses";
                             }
                         },
                     },
@@ -1363,13 +1347,10 @@
 
             if (id === "nav-dashboard" || id === "nav-home" || iconKey === "⌂") {
                 addShape("path", { d: "M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" });
-            } else if (id === "nav-transactions" || iconKey === "☰") {
+            } else if (id === "nav-expenses" || id === "nav-transactions" || iconKey === "☰") {
                 addShape("path", { d: "M4 6h16" });
                 addShape("path", { d: "M4 12h16" });
                 addShape("path", { d: "M4 18h10" });
-            } else if (id === "nav-budgets" || (iconKey === "◎" && id !== "theme-system")) {
-                addShape("circle", { cx: "12", cy: "12", r: "9" });
-                addShape("circle", { cx: "12", cy: "12", r: "4" });
             } else if (id === "nav-analytics" || iconKey === "◔") {
                 addShape("path", { d: "M21.21 15.89A10 10 0 1 1 8 2.83" });
                 addShape("path", { d: "M22 12A10 10 0 0 0 12 2v10z" });

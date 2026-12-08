@@ -1,8 +1,8 @@
 <div id="txDetailModal" class="spendly-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="txDetailModalTitle">
     <div class="spendly-modal-dialog">
         <div class="spendly-modal-header">
-            <h2 id="txDetailModalTitle" class="spendly-modal-title">Transaction Details</h2>
-            <button type="button" class="spendly-modal-close" data-modal-close aria-label="Close transaction details">&times;</button>
+            <h2 id="txDetailModalTitle" class="spendly-modal-title">Expense Details</h2>
+            <button type="button" class="spendly-modal-close" data-modal-close aria-label="Close expense details">&times;</button>
         </div>
         <div class="spendly-modal-body">
             <div class="tx-detail-hero">
@@ -49,11 +49,11 @@
                 </div>
                 <div class="tx-detail-receipt-preview" id="txDetailReceiptPreview" hidden>
                     <button type="button" class="tx-detail-receipt-thumb-btn" id="txDetailReceiptThumbBtn" aria-label="View full size receipt">
-                        <img id="txDetailReceiptImg" alt="Attached transaction receipt">
+                        <img id="txDetailReceiptImg" alt="Attached expense receipt">
                     </button>
                     <span class="tx-detail-receipt-hint">Click receipt to view full size</span>
                 </div>
-                <p class="tx-detail-receipt-empty" id="txDetailReceiptEmpty">No receipt attached to this transaction yet.</p>
+                <p class="tx-detail-receipt-empty" id="txDetailReceiptEmpty">No receipt attached to this expense yet.</p>
             </div>
 
             <div class="tx-detail-footer">
@@ -63,7 +63,7 @@
                 </div>
 
                 <div class="tx-delete-confirm-bar" id="txDeleteConfirmBar" hidden>
-                    <p class="tx-delete-confirm-text" id="txDeleteConfirmText">Delete this transaction?</p>
+                    <p class="tx-delete-confirm-text" id="txDeleteConfirmText">Delete this expense?</p>
                     <div class="tx-delete-confirm-buttons">
                         <button type="button" class="btn-ghost crop-action-btn" id="txDeleteCancelBtn">Keep</button>
                         <button type="button" class="tx-delete-confirm-btn" id="txDeleteProceedBtn">Confirm delete</button>
@@ -78,22 +78,10 @@
     <div class="spendly-modal-dialog spendly-modal-dialog--wide">
         <div class="spendly-modal-header">
             <h2 id="expenseFormModalTitle" class="spendly-modal-title">Add Expense</h2>
-            <button type="button" class="spendly-modal-close" data-modal-close aria-label="Close transaction modal">&times;</button>
+            <button type="button" class="spendly-modal-close" data-modal-close aria-label="Close expense modal">&times;</button>
         </div>
         <form id="expenseForm" class="spendly-modal-body" novalidate>
             <div class="auth-error" id="expenseFormError" role="alert" hidden></div>
-
-            <div class="tx-mode-switch liquid-slider"
-                 id="txModeSwitch"
-                 role="radiogroup"
-                 aria-label="Transaction type"
-                 data-liquid-slider="tx-mode"
-                 data-slider-active-class="is-selected"
-                 data-slider-axis="x">
-                <span class="liquid-slider-pill" aria-hidden="true"></span>
-                <button type="button" class="tx-mode-pill liquid-slider-option is-selected" role="radio" aria-checked="true" data-tx-mode="expense">Expense</button>
-                <button type="button" class="tx-mode-pill liquid-slider-option" role="radio" aria-checked="false" data-tx-mode="income">Income</button>
-            </div>
 
             <div class="form-group">
                 <div class="expense-label-row">
@@ -420,7 +408,7 @@
 <button type="button"
         class="fab-add-btn"
         id="mobileFabAddExpense"
-        aria-label="Add transaction">
+        aria-label="Add expense">
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
     <span>Add</span>
 </button>

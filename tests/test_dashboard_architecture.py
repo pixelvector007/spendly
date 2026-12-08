@@ -55,6 +55,7 @@ def isolated_client(tmp_path, monkeypatch):
     "path",
     [
         "/dashboard",
+        "/expenses",
         "/transactions",
         "/budgets",
         "/analytics",
@@ -78,8 +79,8 @@ def test_post_security_endpoints_require_authentication(isolated_client):
         assert resp.headers["Location"].endswith("/login")
 
 
-def test_dashboard_calculations_income_expenses_balance_budget_and_quick_actions(isolated_client):
-    """Dashboard calculates Balance, Income, Expenses, Remaining Budget, and renders Quick Actions & Trends."""
+def test_dashboard_calculations_expense_only_overview_and_quick_actions(isolated_client):
+    """Dashboard calculates Total Spending, Top Category, Average Expense, and Weekly/Monthly Trends without Income."""
     client, _, _ = isolated_client
     _register_and_login(client, "Rohan Kulkarni", "rohan.dash@spendly.com")
 
@@ -87,7 +88,7 @@ def test_dashboard_calculations_income_expenses_balance_budget_and_quick_actions
     today_iso = today.isoformat()
     month_key = today.strftime("%Y-%m")
 
-    # Add Income (₹25,000) and two Expenses (₹1,800 Food + ₹2,400 Shopping = ₹4,200)
+    # Income entries are rejected by the expense-only API
     inc_res = client.post(
         "/api/expenses",
         json={
@@ -99,9 +100,9 @@ def test_dashboard_calculations_income_expenses_balance_budget_and_quick_actions
             "description": "Internship stipend",
         },
     )
-    assert inc_res.status_code == 201
-    assert inc_res.get_json()["expense"]["transaction_type"] == "income"
+    assert inc_res.status_code == 400
 
+    # Two Expenses (₹1,800 Food + ₹2,400 Shopping = ₹4,200; Average = ₹2,100.00)
     e1 = client.post(
         "/api/expenses",
         json={
@@ -113,7 +114,7 @@ def test_dashboard_calculations_income_expenses_balance_budget_and_quick_actions
         },
     )
     assert e1.status_code == 201
-    assert e1.get_json()["expense"]["transaction_type"] == "expense"
+    assert "transaction_type" not in e1.get_json()["expense"]
 
     e2 = client.post(
         "/api/expenses",
@@ -126,7 +127,7 @@ def test_dashboard_calculations_income_expenses_balance_budget_and_quick_actions
     )
     assert e2.status_code == 201
 
-    # Set an overall monthly budget of ₹3,000 so spent (₹4,200) triggers exceeded warning
+    # Set an overall monthly budget of ₹3,000 so spent (₹4,200) triggers exceeded warning on /budgets
     b_res = client.post(
         "/api/budgets",
         json={"category": "__total__", "month": month_key, "amount_limit": 3000},
@@ -137,19 +138,17 @@ def test_dashboard_calculations_income_expenses_balance_budget_and_quick_actions
     assert dash_resp.status_code == 200
     html = dash_resp.get_data(as_text=True)
 
-    # Minimalist Apple Wallet homepage: balance + income/expenses + clean recent rows (no charts/budgets)
+    # Minimalist Apple Wallet expense-only homepage
     for token in [
-        "Total Balance",
-        "Total Income",
-        "Total Expenses",
-        "₹20,800.00",
-        "₹25,000.00",
+        "Total Spending",
+        "Spendly",
         "₹4,200.00",
+        "Top Category",
+        "Average Expense",
+        "₹2,100.00",
+        "Recent Expenses",
         'id="openAddExpenseBtn"',
-        'id="openAddIncomeBtn"',
-        'href="/transactions"',
-        'href="/budgets"',
-        "Monthly Stipend",
+        'href="/expenses"',
         "Team Lunch",
         "Running Sneakers",
         'id="viewAllTransactionsBtn"',
@@ -157,21 +156,30 @@ def test_dashboard_calculations_income_expenses_balance_budget_and_quick_actions
     ]:
         assert token in html
 
-    # Monthly budget cards, charts, search toolbar clutter must stay off the minimalist homepage
-    assert "Remaining Monthly Budget" not in html
-    assert 'id="budgetsSection"' not in html
-    assert 'id="budgetOverallBanner"' not in html
-    assert 'id="budgetExceededWarning"' not in html
-    assert 'id="categoryDonutSvg"' not in html
-    assert 'id="monthlyTrendSvg"' not in html
-    assert 'id="txSearchInput"' not in html
-    assert 'id="txFilterBar"' not in html
+    for excluded in [
+        "Total Balance",
+        "Total Income",
+        "Monthly Stipend",
+        'id="openAddIncomeBtn"',
+        'id="txTypeFilterBar"',
+        'id="txModeSwitch"',
+        "Remaining Monthly Budget",
+        'id="budgetsSection"',
+        'id="budgetOverallBanner"',
+        'id="budgetExceededWarning"',
+        'id="categoryDonutSvg"',
+        'id="monthlyTrendSvg"',
+        'id="txSearchInput"',
+        'id="txFilterBar"',
+    ]:
+        assert excluded not in html
 
-    # Verify Analytics owns monthlyTrendSvg
+    # Verify Analytics owns monthlyTrendSvg and weeklyTrendSvg
     analytics_html = client.get("/analytics").get_data(as_text=True)
     assert 'id="monthlyTrendSvg"' in analytics_html
+    assert 'id="weeklyTrendSvg"' in analytics_html
 
-    # Verify Budgets section remains accessible via /budgets with intact exceeded warning
+    # Verify Budgets route remains intact with exceeded warning
     budgets_resp = client.get("/budgets")
     assert budgets_resp.status_code == 200
     budgets_html = budgets_resp.get_data(as_text=True)
@@ -180,27 +188,26 @@ def test_dashboard_calculations_income_expenses_balance_budget_and_quick_actions
     assert warning_match is not None
     assert "hidden" not in warning_match.group(0)
 
-    # Verify /transactions type filtering works for Income vs Expenses
-    inc_filter = client.get("/api/profile/transactions?type=income").get_json()
-    assert inc_filter["count"] == 1
-    assert inc_filter["transactions"][0]["title"] == "Monthly Stipend"
-    assert inc_filter["transactions"][0]["transaction_type"] == "income"
+    # Verify legacy /transactions route redirects cleanly to /expenses
+    legacy_redirect = client.get("/transactions", follow_redirects=False)
+    assert legacy_redirect.status_code == 302
+    assert legacy_redirect.headers["Location"].endswith("/expenses")
 
-    exp_filter = client.get("/api/profile/transactions?type=expense").get_json()
-    assert exp_filter["count"] == 2
-    assert all(t["transaction_type"] == "expense" for t in exp_filter["transactions"])
-
-    # Verify overview payload includes balance & monthly trends
+    # Verify overview payload includes expense summary, weekly timeline, and monthly spending timeline without income
     overview = client.get("/api/profile/overview").get_json()
-    assert overview["summary"]["total_income"] == 25000.0
+    assert overview["summary"]["expense_count"] == 2
     assert overview["summary"]["total_spent"] == 4200.0
-    assert overview["summary"]["balance"] == 20800.0
+    assert overview["summary"]["avg_expense"] == 2100.0
+    assert "total_income" not in overview["summary"]
+    assert "balance" not in overview["summary"]
     assert overview["summary"]["budget_status"] == "exceeded"
     assert len(overview["monthly_timeline"]) >= 1
     assert overview["monthly_timeline"][-1]["expense_total"] == 4200.0
-    assert overview["monthly_timeline"][-1]["income_total"] == 25000.0
+    assert "income_total" not in overview["monthly_timeline"][-1]
+    assert len(overview["weekly_timeline"]) >= 1
+    assert sum(w["expense_total"] for w in overview["weekly_timeline"]) == 4200.0
 
-    # Verify /dashboard limits Recent Transactions to latest 5 rows even with >5 entries
+    # Verify /dashboard limits Recent Expenses to latest 5 rows while /expenses renders all 6 entries
     for extra_i in range(4):
         client.post(
             "/api/expenses",
@@ -213,8 +220,8 @@ def test_dashboard_calculations_income_expenses_balance_budget_and_quick_actions
         )
     capped_dash = client.get("/dashboard").get_data(as_text=True)
     assert len(re.findall(r'class="tx-row tx-row--native', capped_dash)) == 5
-    full_tx = client.get("/transactions").get_data(as_text=True)
-    assert len(re.findall(r'class="tx-row tx-row--native', full_tx)) == 7
+    full_tx = client.get("/expenses").get_data(as_text=True)
+    assert len(re.findall(r'class="tx-row tx-row--native', full_tx)) == 6
     assert "tx-date-group" in full_tx
 
 
@@ -225,14 +232,15 @@ def test_navigation_active_states_and_top_right_avatar_dropdown(isolated_client)
 
     for route, dock_id in [
         ("/dashboard", "home"),
-        ("/transactions", "transactions"),
-        ("/budgets", "budgets"),
+        ("/expenses", "expenses"),
         ("/analytics", "analytics"),
         ("/profile", "profile"),
     ]:
         html = client.get(route).get_data(as_text=True)
         assert f'href="{route}"' in html
         assert f'data-dock-id="{dock_id}"' in html
+        assert 'data-dock-id="budgets"' not in html
+        assert 'data-dock-id="transactions"' not in html
         assert 'class="top-utility-header"' in html
         assert 'id="topProfileShortcut"' in html
         assert 'id="navUserName"' in html
@@ -367,7 +375,7 @@ def test_dashboard_css_and_templates_follow_design_token_rules():
         css_text = (ROOT_DIR / "static" / "css" / css_name).read_text(encoding="utf-8")
         assert hex_pattern.findall(css_text) == []
 
-    for tpl_name in ("profile.html", "dashboard.html", "transactions.html", "budgets.html", "analytics.html"):
+    for tpl_name in ("profile.html", "dashboard.html", "expenses.html", "budgets.html", "analytics.html"):
         html_text = (ROOT_DIR / "templates" / tpl_name).read_text(encoding="utf-8")
         assert hex_pattern.findall(html_text) == []
         assert 'style="' not in html_text

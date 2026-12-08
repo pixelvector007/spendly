@@ -356,7 +356,6 @@ DEFAULT_CATEGORY_TITLES = {
     "travel": "Travel Expense",
     "personal care": "Personal Care Expense",
     "personal-care": "Personal Care Expense",
-    "income": "Income",
     "other": "General Expense",
 }
 
@@ -397,27 +396,18 @@ def _build_expense_filters(
     category=None,
     start_date=None,
     end_date=None,
-    exclude_income=False,
     search=None,
     exact_date=None,
-    tx_type=None,
 ):
     """Build a parameterized SQL WHERE clause and parameter list for expenses."""
-    clauses = ["user_id = ?"]
+    # Safely exclude any legacy income rows that may exist in older databases.
+    clauses = ["user_id = ?", "LOWER(TRIM(category)) != 'income'", "amount > 0"]
     params = [user_id]
 
     clean_category = (category or "").strip().lower()
     if clean_category and clean_category != "all":
         clauses.append("LOWER(category) = ?")
         params.append(clean_category)
-
-    clean_type = (tx_type or "").strip().lower()
-    if clean_type == "income":
-        clauses.append("LOWER(TRIM(category)) = 'income'")
-        clauses.append("amount > 0")
-    elif clean_type == "expense" or exclude_income:
-        clauses.append("LOWER(TRIM(category)) != 'income'")
-        clauses.append("amount > 0")
 
     if start_date:
         clauses.append("date >= ?")
@@ -457,9 +447,8 @@ def get_recent_expenses_by_user(
     end_date=None,
     search=None,
     exact_date=None,
-    tx_type=None,
 ):
-    """Return recent transaction rows for a user with optional category, type, date-range, search, exact date, and sort filters."""
+    """Return recent expense rows for a user with optional category, date-range, search, exact date, and sort filters."""
     safe_limit = max(1, min(int(limit), 100))
     order_by = EXPENSE_SORT_CLAUSES.get((sort or "newest").strip().lower(), EXPENSE_SORT_CLAUSES["newest"])
     where_sql, params = _build_expense_filters(
@@ -467,10 +456,8 @@ def get_recent_expenses_by_user(
         category=category,
         start_date=start_date,
         end_date=end_date,
-        exclude_income=False,
         search=search,
         exact_date=exact_date,
-        tx_type=tx_type,
     )
 
     conn = get_db()
@@ -490,12 +477,11 @@ def get_recent_expenses_by_user(
 
 
 def get_user_expense_summary(user_id, start_date=None, end_date=None):
-    """Return total spent, transaction count, and dominant expense category for a user."""
+    """Return total spent, expense count, and dominant expense category for a user."""
     where_sql, params = _build_expense_filters(
         user_id,
         start_date=start_date,
         end_date=end_date,
-        exclude_income=True,
     )
 
     conn = get_db()
@@ -531,40 +517,12 @@ def get_user_expense_summary(user_id, start_date=None, end_date=None):
         conn.close()
 
 
-def get_user_income_summary(user_id, start_date=None, end_date=None):
-    """Return income count and total income for a user within optional date bounds."""
-    where_sql, params = _build_expense_filters(
-        user_id,
-        start_date=start_date,
-        end_date=end_date,
-        tx_type="income",
-    )
-
-    conn = get_db()
-    try:
-        row = conn.execute(
-            f"""
-            SELECT COUNT(*) AS income_count, COALESCE(SUM(amount), 0.0) AS total_income
-            FROM expenses
-            WHERE {where_sql}
-            """,
-            params,
-        ).fetchone()
-        return {
-            "income_count": int(row["income_count"]) if row else 0,
-            "total_income": float(row["total_income"]) if row else 0.0,
-        }
-    finally:
-        conn.close()
-
-
 def get_user_category_breakdown(user_id, start_date=None, end_date=None):
     """Return per-category expense counts and totals for a user ordered by total descending."""
     where_sql, params = _build_expense_filters(
         user_id,
         start_date=start_date,
         end_date=end_date,
-        exclude_income=True,
     )
 
     conn = get_db()
@@ -584,13 +542,12 @@ def get_user_category_breakdown(user_id, start_date=None, end_date=None):
 
 
 def get_user_spending_timeline(user_id, start_date=None, end_date=None, limit=60):
-    """Return chronological daily spending aggregates for a user, excluding income."""
+    """Return chronological daily spending aggregates for a user."""
     safe_limit = max(1, min(int(limit), 180))
     where_sql, params = _build_expense_filters(
         user_id,
         start_date=start_date,
         end_date=end_date,
-        exclude_income=True,
     )
 
     conn = get_db()
@@ -611,13 +568,42 @@ def get_user_spending_timeline(user_id, start_date=None, end_date=None, limit=60
         conn.close()
 
 
+def get_user_weekly_spending_timeline(user_id, weeks=8, start_date=None, end_date=None):
+    """Return chronological Monday-anchored weekly spending aggregates for a user."""
+    safe_weeks = max(1, min(int(weeks), 26))
+    where_sql, params = _build_expense_filters(
+        user_id,
+        start_date=start_date,
+        end_date=end_date,
+    )
+
+    conn = get_db()
+    try:
+        rows = conn.execute(
+            f"""
+            SELECT
+                DATE(date, 'weekday 0', '-6 days') AS week_start,
+                COALESCE(SUM(amount), 0.0) AS expense_total,
+                COUNT(*) AS expense_count
+            FROM expenses
+            WHERE {where_sql}
+            GROUP BY DATE(date, 'weekday 0', '-6 days')
+            ORDER BY week_start DESC
+            LIMIT ?
+            """,
+            (*params, safe_weeks),
+        ).fetchall()
+        return list(reversed(rows))
+    finally:
+        conn.close()
+
+
 def get_user_monthly_spending_timeline(user_id, months=6, end_date=None):
-    """Return chronological monthly expense and income aggregates for trend visualizations."""
+    """Return chronological monthly expense aggregates for trend visualizations."""
     safe_months = max(1, min(int(months), 24))
     where_sql, params = _build_expense_filters(
         user_id,
         end_date=end_date,
-        exclude_income=False,
     )
 
     conn = get_db()
@@ -626,9 +612,8 @@ def get_user_monthly_spending_timeline(user_id, months=6, end_date=None):
             f"""
             SELECT
                 SUBSTR(date, 1, 7) AS month,
-                COALESCE(SUM(CASE WHEN LOWER(TRIM(category)) != 'income' AND amount > 0 THEN amount ELSE 0.0 END), 0.0) AS expense_total,
-                COALESCE(SUM(CASE WHEN LOWER(TRIM(category)) = 'income' AND amount > 0 THEN amount ELSE 0.0 END), 0.0) AS income_total,
-                COUNT(CASE WHEN LOWER(TRIM(category)) != 'income' AND amount > 0 THEN 1 END) AS expense_count
+                COALESCE(SUM(amount), 0.0) AS expense_total,
+                COUNT(*) AS expense_count
             FROM expenses
             WHERE {where_sql}
             GROUP BY SUBSTR(date, 1, 7)
@@ -643,12 +628,11 @@ def get_user_monthly_spending_timeline(user_id, months=6, end_date=None):
 
 
 def get_user_largest_expense(user_id, start_date=None, end_date=None):
-    """Return the highest single non-income expense row for a user within optional date bounds."""
+    """Return the highest single expense row for a user within optional date bounds."""
     where_sql, params = _build_expense_filters(
         user_id,
         start_date=start_date,
         end_date=end_date,
-        exclude_income=True,
     )
     conn = get_db()
     try:

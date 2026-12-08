@@ -15,21 +15,11 @@
          data-active-period="{{ selected_period }}"
          data-default-limit="5">
     <div class="profile-container dash-minimal-container">
+        {# 1. Minimal Welcome / Header Section #}
         <header class="dash-minimal-top" data-reveal>
             <div class="dash-minimal-heading">
                 <h1 class="dash-minimal-title">Welcome back, {{ user["name"].split()[0] if user["name"] else "there" }}</h1>
-                <p class="dash-minimal-subtitle">Your financial overview at a glance.</p>
-            </div>
-
-            <div class="dash-minimal-actions" aria-label="Quick actions">
-                <button type="button" class="btn-primary dash-action-btn dash-action-btn--expense" id="openAddExpenseBtn">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
-                    <span>Expense</span>
-                </button>
-                <button type="button" class="dash-action-btn dash-action-btn--income" id="openAddIncomeBtn">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>
-                    <span>Income</span>
-                </button>
+                <p class="dash-minimal-subtitle">Track what you spend. Understand where your money goes.</p>
             </div>
         </header>
 
@@ -37,58 +27,171 @@
 
         {% include "partials/period_toolbar.html" %}
 
+        {# 2. Apple Wallet Liquid Glass Total Spending Card #}
         <section class="profile-overview-section dash-wallet-hero"
                  id="financialOverviewSection"
                  data-reveal="scale"
                  aria-labelledby="financialOverviewHeading">
-            <h2 id="financialOverviewHeading" class="sr-only">Financial Summary</h2>
+            <h2 id="financialOverviewHeading" class="sr-only">Spendly Total Spending Card</h2>
 
-            <div class="dash-summary-layout">
-                <div class="dash-balance-block">
-                    <div class="dash-balance-label-row">
-                        <span class="dash-balance-label">Total Balance</span>
-                        <span class="dash-indicator-pill {{ 'is-positive' if is_balance_positive else 'is-negative' }}" id="statBalanceIndicator">
-                            {{ 'Net surplus' if is_balance_positive else 'Net deficit' }}
-                        </span>
+            <div class="wallet-card-stage" id="walletCardStage">
+                <div class="wallet-card-aura" aria-hidden="true"></div>
+
+                <article class="wallet-card"
+                         id="walletBalanceCard"
+                         data-balance-masked="false">
+                    <div class="wallet-card-backdrop" aria-hidden="true"></div>
+                    <div class="wallet-card-glass" aria-hidden="true"></div>
+                    <div class="wallet-card-reflection" aria-hidden="true"></div>
+                    <div class="wallet-card-sheen" aria-hidden="true"></div>
+                    <div class="wallet-card-edge" aria-hidden="true"></div>
+
+                    <div class="wallet-card-content">
+                        <div class="wallet-card-top">
+                            <div class="wallet-card-brand">
+                                <span class="wallet-card-brand-mark" aria-hidden="true">◈</span>
+                                <span class="wallet-card-brand-name">Spendly</span>
+                                <span class="wallet-card-brand-tag">Expenses</span>
+                            </div>
+
+                            <div class="wallet-card-top-right">
+                                <span class="wallet-card-chip" aria-hidden="true">
+                                    <svg viewBox="0 0 28 20" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">
+                                        <rect x="1" y="1" width="26" height="18" rx="4"/>
+                                        <path d="M9.5 1.5v17"/>
+                                        <path d="M18.5 1.5v17"/>
+                                        <path d="M1.5 10h8"/>
+                                        <path d="M18.5 10h8"/>
+                                    </svg>
+                                </span>
+                                <span class="wallet-card-contactless" aria-hidden="true">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+                                        <path d="M8.5 15.5a5 5 0 0 0 0-7"/>
+                                        <path d="M12 18a8.5 8.5 0 0 0 0-12"/>
+                                        <path d="M15.5 20.5a12 12 0 0 0 0-17"/>
+                                    </svg>
+                                </span>
+                                <button type="button"
+                                        class="wallet-card-eye-btn"
+                                        id="walletBalancePrivacyBtn"
+                                        aria-label="Hide total spending"
+                                        aria-pressed="false"
+                                        title="Hide or show total spending">
+                                    <svg class="wallet-eye-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <path d="M2 12s3.8-6.5 10-6.5S22 12 22 12s-3.8 6.5-10 6.5S2 12 2 12Z"/>
+                                        <circle cx="12" cy="12" r="3"/>
+                                    </svg>
+                                    <svg class="wallet-eye-closed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <path d="M3 3l18 18"/>
+                                        <path d="M10.6 5.7A10.6 10.6 0 0 1 12 5.5c6.2 0 10 6.5 10 6.5a17.6 17.6 0 0 1-3.3 4.1"/>
+                                        <path d="M6.6 6.6C4 8.3 2 12 2 12s3.8 6.5 10 6.5c1.5 0 2.9-.3 4.1-.9"/>
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="wallet-card-center">
+                            <div class="wallet-card-label-row">
+                                <span class="wallet-card-balance-label">Total Spending</span>
+                                <span class="wallet-card-period-pill" id="walletCardPeriodLabel">{{ selected_period_label }}</span>
+                            </div>
+
+                            <p class="wallet-card-balance-amount profile-tabular"
+                               id="statTotalSpent"
+                               data-count-up
+                               data-count-delay="40"
+                               data-raw-spending="{{ formatted_total_spent }}">{{ formatted_total_spent }}</p>
+
+                            <p class="wallet-card-balance-caption" id="statPeriodCaption">{{ expense_count }} {{ 'expense' if expense_count == 1 else 'expenses' }} · {{ selected_period_label }}</p>
+                        </div>
+
+                        <div class="wallet-card-footer">
+                            <div class="wallet-card-holder">
+                                <span class="wallet-card-meta-label">Account Holder</span>
+                                <span class="wallet-card-holder-name">{{ user["name"] }}</span>
+                            </div>
+
+                            <div class="wallet-card-footer-end">
+                                <span class="wallet-card-currency">Expense Ledger · INR</span>
+                                <button type="button"
+                                        class="wallet-card-details-btn"
+                                        id="walletCardDetailsToggle"
+                                        aria-expanded="false"
+                                        aria-controls="walletCardDrawer">
+                                    <span id="walletCardDetailsLabel">Details</span>
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <path d="m6 9 6 6 6-6"/>
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="wallet-card-drawer" id="walletCardDrawer" hidden>
+                            <div class="wallet-card-drawer-grid">
+                                <div class="wallet-card-drawer-item">
+                                    <span class="wallet-card-drawer-label">Top Category</span>
+                                    <span class="wallet-card-drawer-value" id="walletCardTopCat">{{ top_category_name }}</span>
+                                    <span class="wallet-card-drawer-sub profile-tabular" id="walletCardTopAmount">{{ top_category_amount }}</span>
+                                </div>
+                                <div class="wallet-card-drawer-item">
+                                    <span class="wallet-card-drawer-label">Avg / Expense</span>
+                                    <span class="wallet-card-drawer-value profile-tabular" id="walletCardAvgSpend">{{ formatted_avg_expense }}</span>
+                                    <span class="wallet-card-drawer-sub" id="walletCardEntryCount">{{ expense_count }} {{ 'expense' if expense_count == 1 else 'expenses' }}</span>
+                                </div>
+                                <div class="wallet-card-drawer-item">
+                                    <span class="wallet-card-drawer-label">Account</span>
+                                    <span class="wallet-card-drawer-value">Since {{ member_since }}</span>
+                                    <a href="{{ url_for('analytics') }}" class="wallet-card-drawer-link">Analytics &rarr;</a>
+                                </div>
+                            </div>
+                        </div>
                     </div>
-                    <p class="dash-balance-amount profile-tabular {{ 'is-positive-val' if is_balance_positive else 'is-negative-val' }}"
-                       id="statTotalBalance"
-                       data-count-up
-                       data-count-delay="40">{{ formatted_net_balance }}</p>
-                    <p class="dash-balance-caption" id="statBalanceCaption">Income minus expenses ({{ selected_period_label }})</p>
+                </article>
+            </div>
+        </section>
+
+        {# 3. Compact Spending Overview #}
+        <section class="dash-compact-flows" data-reveal aria-label="Spending overview">
+            <div class="dash-flow-strip">
+                <div class="dash-flow-cell">
+                    <span class="dash-flow-label">
+                        <span class="dash-flow-dot dash-flow-dot--accent" aria-hidden="true"></span>
+                        <span>Top Category</span>
+                    </span>
+                    <p class="dash-flow-value" id="statTopCategory">{{ top_category_name }}</p>
+                    <p class="dash-flow-caption" id="statTopShare">
+                        {%- if dominant_category_name -%}
+                            {{ dominant_category_share }}% of spending
+                        {%- else -%}
+                            Highest spend share
+                        {%- endif -%}
+                    </p>
                 </div>
 
-                <div class="dash-flow-pair">
-                    <div class="dash-flow-item">
-                        <span class="dash-flow-label">Total Income</span>
-                        <p class="dash-flow-value profile-tabular is-positive-val"
-                           id="statTotalIncome"
-                           data-count-up
-                           data-count-delay="80">{{ formatted_total_income }}</p>
-                        <p class="dash-flow-caption" id="statIncomeCaption">{{ income_count }} income {{ 'entry' if income_count == 1 else 'entries' }} · {{ selected_period_label }}</p>
-                    </div>
+                <div class="dash-flow-divider" aria-hidden="true"></div>
 
-                    <div class="dash-flow-divider" aria-hidden="true"></div>
-
-                    <div class="dash-flow-item">
-                        <span class="dash-flow-label">Total Expenses</span>
-                        <p class="dash-flow-value profile-tabular"
-                           id="statTotalSpent"
-                           data-count-up
-                           data-count-delay="120">{{ formatted_total_spent }}</p>
-                        <p class="dash-flow-caption" id="statPeriodCaption">{{ expense_count }} {{ 'expense' if expense_count == 1 else 'expenses' }} · {{ selected_period_label }}</p>
-                    </div>
+                <div class="dash-flow-cell">
+                    <span class="dash-flow-label">
+                        <span class="dash-flow-dot dash-flow-dot--expense" aria-hidden="true"></span>
+                        <span>Average Expense</span>
+                    </span>
+                    <p class="dash-flow-value profile-tabular"
+                       id="statAvgExpense"
+                       data-count-up
+                       data-count-delay="100">{{ formatted_avg_expense }}</p>
+                    <p class="dash-flow-caption" id="statExpenseSummary"><span id="statExpenseCount" class="profile-tabular">{{ expense_count }}</span> {{ 'expense' if expense_count == 1 else 'expenses' }} · {{ selected_period_label }}</p>
                 </div>
             </div>
         </section>
 
+        {# 4. Recent Expenses (Latest 5) #}
         <section class="dash-clean-section dash-recent-section"
                  id="recentTransactionsSection"
                  data-reveal="perspective"
                  aria-labelledby="recent-transactions-heading">
             <div class="dash-section-head">
-                <h2 id="recent-transactions-heading" class="dash-section-title">Recent Transactions</h2>
-                <a href="{{ url_for('transactions') }}" class="dash-quiet-link" id="viewAllTransactionsBtn">
+                <h2 id="recent-transactions-heading" class="dash-section-title">Recent Expenses</h2>
+                <a href="{{ url_for('expenses') }}" class="dash-quiet-link" id="viewAllTransactionsBtn">
                     <span>View All</span>
                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
                 </a>
@@ -104,7 +207,7 @@
                 <div class="tx-grouped-list tx-grouped-list--minimal" id="txTableBody" role="list">
                     <div class="tx-group-surface">
                         {% for expense in recent_expenses[:5] %}
-                        <div class="tx-row tx-row--native{% if expense.transaction_type == 'income' %} tx-row--income{% endif %}"
+                        <div class="tx-row tx-row--native"
                              role="listitem"
                              tabindex="0"
                              data-index="{{ loop.index0 }}"
@@ -115,7 +218,6 @@
                              data-description="{{ expense.description }}"
                              data-category="{{ expense.category }}"
                              data-category-key="{{ expense.category_key }}"
-                             data-tx-type="{{ expense.transaction_type }}"
                              data-raw-amount="{{ expense.amount }}"
                              data-amount="{{ expense.formatted_amount }}"
                              data-payment-method="{{ expense.payment_method or '' }}"
@@ -127,12 +229,12 @@
                                 <span class="tx-row-sub">{{ expense.category }} · {{ expense.date }}</span>
                             </div>
                             <div class="tx-row-end profile-tabular">
-                                <span class="tx-amount-value tx-amount-value--{{ expense.transaction_type }}">{{ '+' if expense.transaction_type == 'income' else '' }}{{ expense.formatted_amount }}</span>
+                                <span class="tx-amount-value">{{ expense.formatted_amount }}</span>
                                 <span class="tx-row-actions">
-                                    <button type="button" class="tx-row-action-btn tx-row-edit-btn" data-row-action="edit" aria-label="Edit {{ expense.title }}" title="Edit transaction">
+                                    <button type="button" class="tx-row-action-btn tx-row-edit-btn" data-row-action="edit" aria-label="Edit {{ expense.title }}" title="Edit expense">
                                         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
                                     </button>
-                                    <button type="button" class="tx-row-action-btn tx-row-action-btn--danger" data-row-action="delete" aria-label="Delete {{ expense.title }}" title="Delete transaction">
+                                    <button type="button" class="tx-row-action-btn tx-row-action-btn--danger" data-row-action="delete" aria-label="Delete {{ expense.title }}" title="Delete expense">
                                         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
                                     </button>
                                 </span>
@@ -145,12 +247,22 @@
             </div>
 
             <div class="empty-state-panel dash-empty-minimal" id="txEmptyState" {% if recent_expenses %}hidden{% endif %}>
-                <p class="empty-state-title" id="txEmptyStateTitle">No transactions yet</p>
-                <p class="empty-state-sub" id="txEmptyStateSub">Your latest five transactions will appear here.</p>
+                <p class="empty-state-title" id="txEmptyStateTitle">No expenses yet</p>
+                <p class="empty-state-sub" id="txEmptyStateSub">Your latest five expenses will appear here.</p>
                 <div class="empty-state-actions">
-                    <button type="button" class="btn-ghost empty-state-cta" id="txEmptyAddBtn">Add Transaction</button>
+                    <button type="button" class="btn-ghost empty-state-cta" id="txEmptyAddBtn">Add Expense</button>
                     <button type="button" class="btn-ghost empty-state-cta" id="txEmptyResetBtn" hidden>All Time</button>
                 </div>
+            </div>
+        </section>
+
+        {# 5. Quick Add Expense Action #}
+        <section class="dash-quick-bar" data-reveal aria-label="Quick actions">
+            <div class="dash-quick-bar-pill">
+                <button type="button" class="btn-primary dash-action-btn dash-action-btn--expense" id="openAddExpenseBtn">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+                    <span>Add Expense</span>
+                </button>
             </div>
         </section>
     </div>
@@ -162,5 +274,6 @@
 {% endblock %}
 
 {% block scripts %}
+<script src="{{ url_for('static', filename='js/wallet_card.js') }}"></script>
 {% include "partials/financial_scripts.html" %}
 {% endblock %}

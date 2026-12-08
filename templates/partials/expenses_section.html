@@ -1,7 +1,7 @@
 <section class="profile-card tx-ledger-section" id="recentTransactionsSection" data-reveal="perspective" aria-labelledby="recent-transactions-heading">
     <div class="profile-card-header">
         <div class="profile-card-title-group">
-            <h2 id="recent-transactions-heading" class="profile-card-title">{{ 'All Transactions' if tx_is_full_view else 'Recent Transactions' }}</h2>
+            <h2 id="recent-transactions-heading" class="profile-card-title">{{ 'All Expenses' if tx_is_full_view else 'Recent Expenses' }}</h2>
             <span class="profile-card-meta profile-tabular" id="txVisibleCount">{{ recent_expenses|length }} shown</span>
         </div>
 
@@ -11,8 +11,8 @@
                 <input type="search"
                        id="txSearchInput"
                        class="tx-search-input"
-                       placeholder="Search transactions..."
-                       aria-label="Search transactions"
+                       placeholder="Search expenses..."
+                       aria-label="Search expenses"
                        autocomplete="off">
                 <button type="button" class="tx-search-clear" id="txSearchClearBtn" aria-label="Clear search" hidden>&times;</button>
             </div>
@@ -22,7 +22,7 @@
                     <span id="txSortLabel">Sort: Newest</span>
                     <span class="sort-chevron" aria-hidden="true">&#9662;</span>
                 </button>
-                <div class="sort-menu glass-elevated" id="txSortMenu" role="listbox" aria-label="Sort transactions">
+                <div class="sort-menu glass-elevated" id="txSortMenu" role="listbox" aria-label="Sort expenses">
                     <button type="button" class="sort-option is-selected" role="option" aria-selected="true" data-sort="newest">Newest first</button>
                     <button type="button" class="sort-option" role="option" aria-selected="false" data-sort="amount-desc">Highest amount</button>
                     <button type="button" class="sort-option" role="option" aria-selected="false" data-sort="amount-asc">Lowest amount</button>
@@ -37,23 +37,10 @@
     </div>
 
     <div class="tx-filter-stack">
-        <div class="tx-type-filter-bar liquid-slider"
-             id="txTypeFilterBar"
-             role="group"
-             aria-label="Filter transactions by type"
-             data-liquid-slider="tx-type"
-             data-slider-active-class="is-active"
-             data-slider-axis="x">
-            <span class="liquid-slider-pill" aria-hidden="true"></span>
-            <button type="button" class="tx-type-chip liquid-slider-option{% if selected_tx_type == 'all' %} is-active{% endif %}" data-filter-type="all">All Types</button>
-            <button type="button" class="tx-type-chip liquid-slider-option{% if selected_tx_type == 'expense' %} is-active{% endif %}" data-filter-type="expense">Expenses</button>
-            <button type="button" class="tx-type-chip liquid-slider-option{% if selected_tx_type == 'income' %} is-active{% endif %}" data-filter-type="income">Income</button>
-        </div>
-
         <div class="tx-filter-bar liquid-slider"
              id="txFilterBar"
              role="group"
-             aria-label="Filter transactions by category"
+             aria-label="Filter expenses by category"
              data-liquid-slider="tx-category"
              data-slider-active-class="is-active"
              data-slider-axis="x"
@@ -98,7 +85,7 @@
                         </div>
                         <div class="tx-group-surface">
                 {% endif %}
-                <div class="tx-row tx-row--native{% if expense.transaction_type == 'income' %} tx-row--income{% endif %}"
+                <div class="tx-row tx-row--native"
                      role="listitem"
                      tabindex="0"
                      data-index="{{ loop.index0 }}"
@@ -109,7 +96,6 @@
                      data-description="{{ expense.description }}"
                      data-category="{{ expense.category }}"
                      data-category-key="{{ expense.category_key }}"
-                     data-tx-type="{{ expense.transaction_type }}"
                      data-raw-amount="{{ expense.amount }}"
                      data-amount="{{ expense.formatted_amount }}"
                      data-payment-method="{{ expense.payment_method or '' }}"
@@ -138,14 +124,14 @@
                     </div>
                     <div class="tx-row-end profile-tabular">
                         <div class="tx-amount-stack">
-                            <span class="tx-amount-value tx-amount-value--{{ expense.transaction_type }}">{{ '+' if expense.transaction_type == 'income' else '' }}{{ expense.formatted_amount }}</span>
+                            <span class="tx-amount-value">{{ expense.formatted_amount }}</span>
                             <span class="tx-row-date-sub">{{ expense.date }}</span>
                         </div>
                         <span class="tx-row-actions">
-                            <button type="button" class="tx-row-action-btn tx-row-edit-btn" data-row-action="edit" aria-label="Edit {{ expense.title }}" title="Edit transaction">
+                            <button type="button" class="tx-row-action-btn tx-row-edit-btn" data-row-action="edit" aria-label="Edit {{ expense.title }}" title="Edit expense">
                                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
                             </button>
-                            <button type="button" class="tx-row-action-btn tx-row-action-btn--danger" data-row-action="delete" aria-label="Delete {{ expense.title }}" title="Delete transaction">
+                            <button type="button" class="tx-row-action-btn tx-row-action-btn--danger" data-row-action="delete" aria-label="Delete {{ expense.title }}" title="Delete expense">
                                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
                             </button>
                         </span>
@@ -161,8 +147,8 @@
         {% if tx_is_full_view %}
         <button type="button" class="tx-limit-toggle-btn" id="txLimitToggleBtn" hidden>Show all</button>
         {% else %}
-        <a href="{{ url_for('transactions') }}" class="btn-ghost dash-view-all-btn" id="viewAllTransactionsBtn">
-            <span>View all transactions</span>
+        <a href="{{ url_for('expenses') }}" class="btn-ghost dash-view-all-btn" id="viewAllTransactionsBtn">
+            <span>View all expenses</span>
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
         </a>
         {% endif %}
@@ -177,8 +163,8 @@
                 <path d="M17 30h8"/>
             </svg>
         </div>
-        <p class="empty-state-title" id="txEmptyStateTitle">No transactions recorded yet.</p>
-        <p class="empty-state-sub" id="txEmptyStateSub">Log an expense or income entry to see live analytics and category insights.</p>
+        <p class="empty-state-title" id="txEmptyStateTitle">No expenses recorded yet.</p>
+        <p class="empty-state-sub" id="txEmptyStateSub">Log an expense to see live analytics and category insights.</p>
         <div class="empty-state-actions">
             <button type="button" class="btn-primary empty-state-cta" id="txEmptyAddBtn">Add your first expense</button>
             <button type="button" class="btn-ghost empty-state-cta" id="txEmptyResetBtn" hidden>Clear filters</button>

@@ -206,8 +206,15 @@ def test_monthly_budgets_crud_warnings_exceeded_and_user_isolation(isolated_env)
     assert food_item["status"] == "warn"
     assert budgets_data["warnings_count"] == 1
 
-    # Update Food limit down to 500 -> becomes exceeded; Income should be excluded from budget usage
-    assert client.post("/api/expenses", json={"amount": 20000, "category": "Income", "date": today_iso, "description": "Salary"}).status_code == 201
+    # Income API submissions are rejected and any legacy Income rows in DB are excluded from budget usage
+    assert client.post("/api/expenses", json={"amount": 20000, "category": "Income", "date": today_iso, "description": "Salary"}).status_code == 400
+    rohan_user = db_module.get_user_by_email("rohan.budget@spendly.com")
+    with db_module.get_db() as conn:
+        conn.execute(
+            "INSERT INTO expenses (user_id, title, amount, category, date, description) VALUES (?, ?, ?, ?, ?, ?)",
+            (rohan_user["id"], "Legacy Salary", 20000.0, "Income", today_iso, "Legacy income row"),
+        )
+        conn.commit()
     upd_food = client.put(f"/api/budgets/{food_id}", json={"amount_limit": 500})
     assert upd_food.status_code == 200
     assert upd_food.get_json()["budget"]["status"] == "exceeded"
@@ -427,8 +434,8 @@ def test_receipt_upload_replace_delete_expense_cleanup_and_isolation(isolated_en
     assert get_resp.headers.get("X-Content-Type-Options") == "nosniff"
     get_resp.close()
 
-    # Dashboard & Transactions HTML + transactions API reflect has_receipt
-    tx_html = client.get("/transactions").data.decode("utf-8")
+    # Dashboard & Expenses HTML + transactions API reflect has_receipt
+    tx_html = client.get("/expenses").data.decode("utf-8")
     assert 'data-has-receipt="1"' in tx_html
     assert 'id="receiptLightboxModal"' in tx_html
     tx_list = client.get("/api/profile/transactions?limit=10").get_json()["transactions"]

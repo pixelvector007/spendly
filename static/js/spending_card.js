@@ -128,7 +128,6 @@
 
         (Array.isArray(rawCategories) ? rawCategories : []).forEach(function (item) {
             const rawCat = String(item.category || "").trim();
-            if (rawCat.toLowerCase() === "income") return;
             const amount = Number(item.total || item.amount || 0);
             if (!(amount > 0)) return;
 
@@ -381,7 +380,7 @@
                     ' data-stagger-item' +
                     ' data-category-filter="' + key + '"' +
                     ' aria-pressed="' + (isActive ? "true" : "false") + '"' +
-                    ' title="Filter transactions by ' + name + '">' +
+                    ' title="Filter expenses by ' + name + '">' +
                         '<span class="spending-legend-dot category-dot-' + key + '" aria-hidden="true"></span>' +
                         '<span class="spending-legend-name">' + name + "</span>" +
                         '<span class="spending-legend-pct profile-tabular">' + pct + "%</span>" +

@@ -191,8 +191,8 @@ def test_custom_title_defaults_and_search(client):
     assert search_pm["count"] == 1
     assert search_pm["transactions"][0]["id"] == exp1["id"]
 
-    # 5. Transactions SSR HTML displays custom titles, payment tag, and edit buttons
-    html = test_client.get("/transactions").get_data(as_text=True)
+    # 5. Expenses SSR HTML displays custom titles, payment tag, and edit buttons
+    html = test_client.get("/expenses").get_data(as_text=True)
     assert "Dinner with Friends" in html
     assert "Thai place at Indiranagar" in html
     assert "UPI" in html

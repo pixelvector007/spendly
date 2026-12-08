@@ -1,5 +1,6 @@
 """Verification tests for the Spendly Apple-inspired Liquid Glass UI redesign."""
 
+from datetime import date, timedelta
 from pathlib import Path
 import re
 import sys
@@ -84,8 +85,7 @@ def test_unified_liquid_glass_dock_and_minimal_top_utility_header(isolated_clien
 
     for route, dock_id in (
         ("/dashboard", "home"),
-        ("/transactions", "transactions"),
-        ("/budgets", "budgets"),
+        ("/expenses", "expenses"),
         ("/analytics", "analytics"),
         ("/profile", "profile"),
     ):
@@ -95,23 +95,48 @@ def test_unified_liquid_glass_dock_and_minimal_top_utility_header(isolated_clien
         assert 'id="openCommandPaletteBtn"' in html
         assert 'id="liquidDock"' in html
         assert f'data-dock-id="{dock_id}"' in html
+        assert 'data-dock-id="budgets"' not in html
+        assert 'data-dock-id="transactions"' not in html
         assert 'id="navAccountDropdown"' not in html
         assert 'id="navMobileDrawer"' not in html
         assert 'class="navbar"' not in html
 
+    legacy_tx = isolated_client.get("/transactions", follow_redirects=False)
+    assert legacy_tx.status_code == 302
+    assert legacy_tx.headers["Location"].endswith("/expenses")
+
 
 def test_minimalist_wallet_homepage_omits_budgets_and_charts(isolated_client):
-    """Homepage prioritizes Total Balance, flows, quick actions, period bar, and up to 5 recent items."""
+    """Homepage prioritizes Total Spending Liquid Glass card, spending overview, Recent Expenses, and Add Expense."""
     isolated_client.post("/login", data={"email": "demo@spendly.com", "password": "demo123"})
     dash_html = isolated_client.get("/dashboard").get_data(as_text=True)
 
     for required in (
         "dash-wallet-hero",
-        "Total Balance",
-        "Total Income",
-        "Total Expenses",
+        'id="walletCardStage"',
+        'id="walletBalanceCard"',
+        "wallet-card-glass",
+        "wallet-card-reflection",
+        "wallet-card-sheen",
+        "wallet-card-edge",
+        "wallet-card-brand-name",
+        "Spendly",
+        "Expenses",
+        "Total Spending",
+        "Account Holder",
+        "Demo User",
+        "₹7,069.00",
+        "₹883.62",
+        'id="walletBalancePrivacyBtn"',
+        'id="walletCardDetailsToggle"',
+        'id="walletCardDrawer"',
+        "wallet_card.js",
+        "dash-compact-flows",
+        "Top Category",
+        "Average Expense",
+        "Recent Expenses",
+        "dash-quick-bar",
         'id="openAddExpenseBtn"',
-        'id="openAddIncomeBtn"',
         'id="periodSelector"',
         'id="recentTransactionsSection"',
         'data-minimal-list="true"',
@@ -119,7 +144,30 @@ def test_minimalist_wallet_homepage_omits_budgets_and_charts(isolated_client):
     ):
         assert required in dash_html
 
-    # Monthly budget cards, Analytics charts, and Transaction search clutter stay off homepage
+    for income_or_balance_token in (
+        "Total Balance",
+        "Total Income",
+        "Net surplus",
+        "Net deficit",
+        'id="openAddIncomeBtn"',
+        'id="txModeSwitch"',
+        'id="txTypeFilterBar"',
+    ):
+        assert income_or_balance_token not in dash_html
+
+    # Verify visual hierarchy order: Welcome -> Financial Card -> Flows -> Recent Expenses -> Quick Add
+    welcome_pos = dash_html.index("Welcome back,")
+    card_pos = dash_html.index('id="walletBalanceCard"')
+    flows_pos = dash_html.index("dash-compact-flows")
+    tx_pos = dash_html.index('id="recentTransactionsSection"')
+    quick_pos = dash_html.index("dash-quick-bar")
+    assert welcome_pos < card_pos < flows_pos < tx_pos < quick_pos
+
+    # No fake card numbers, CVV, or expiry strings
+    for fake_token in ("4111", "CVV", "EXP "):
+        assert fake_token not in dash_html
+
+    # Monthly budget cards, Analytics charts, and search clutter stay off homepage
     for excluded in (
         'id="budgetsSection"',
         'id="budgetOverallBanner"',
@@ -127,6 +175,7 @@ def test_minimalist_wallet_homepage_omits_budgets_and_charts(isolated_client):
         'id="spendingCardSection"',
         'id="categoryBreakdownSection"',
         'id="categoryDonutSvg"',
+        'id="weeklyTrendSvg"',
         'id="monthlyTrendSvg"',
         'id="spendingTrendSvg"',
         'id="monthlyRecapSection"',
@@ -138,13 +187,29 @@ def test_minimalist_wallet_homepage_omits_budgets_and_charts(isolated_client):
 
     assert len(re.findall(r'class="tx-row tx-row--native', dash_html)) <= 5
 
+    # Card reflects real computed data for another user too (no hardcoded total)
+    isolated_client.get("/logout")
+    isolated_client.post(
+        "/register",
+        data={"name": "Rhea Nair", "email": "rhea.wallet@spendly.com", "password": "password123"},
+    )
+    isolated_client.post(
+        "/login",
+        data={"email": "rhea.wallet@spendly.com", "password": "password123"},
+    )
+    rhea_dash = isolated_client.get("/dashboard").get_data(as_text=True)
+    assert "Rhea Nair" in rhea_dash
+    assert "₹0.00" in rhea_dash
+    assert "₹7,069.00" not in rhea_dash
+
 
 def test_transactions_native_grouped_list_replaces_tables(isolated_client):
-    """Transactions page renders native date-grouped rows without HTML tables, while Profile stays focused."""
+    """Expenses page renders native date-grouped rows without HTML tables or income filters, while Profile stays focused."""
     isolated_client.post("/login", data={"email": "demo@spendly.com", "password": "demo123"})
 
-    tx_html = isolated_client.get("/transactions").get_data(as_text=True)
+    tx_html = isolated_client.get("/expenses").get_data(as_text=True)
     for token in (
+        "All Expenses",
         'class="tx-grouped-list"',
         'class="tx-date-group"',
         'class="tx-date-separator"',
@@ -153,12 +218,19 @@ def test_transactions_native_grouped_list_replaces_tables(isolated_client):
         'class="tx-row-icon',
         'id="txSearchInput"',
         'id="txFilterBar"',
-        'id="txTypeFilterBar"',
         'id="txSortDropdown"',
     ):
         assert token in tx_html
+    assert 'id="txTypeFilterBar"' not in tx_html
+    assert 'id="txModeSwitch"' not in tx_html
+    assert "tx-row--income" not in tx_html
     assert "<table" not in tx_html
     assert "<tr" not in tx_html
+
+    analytics_html = isolated_client.get("/analytics").get_data(as_text=True)
+    for marker in ('id="weeklyTrendSvg"', 'id="monthlyTrendSvg"', 'id="spendingTrendSvg"', 'id="categoryDonutSvg"'):
+        assert marker in analytics_html
+    assert 'id="openAddIncomeBtn"' not in analytics_html
 
     # Profile remains dedicated Apple Settings workspace
     profile_html = isolated_client.get("/profile").get_data(as_text=True)
@@ -220,5 +292,96 @@ def test_scoped_liquid_glass_apple_tokens_and_reduced_motion():
 
     # Static content cards remain flat tonal rather than applying backdrop-filter everywhere
     assert "backdrop-filter" not in dashboard_css.split("@supports")[0]
+    for token in ("--wallet-card-bg", "--wallet-card-sheen", "--wallet-card-reflection"):
+        assert token in style_css
+        assert token in dashboard_css
+    wallet_js = (ROOT_DIR / "static" / "js" / "wallet_card.js").read_text(encoding="utf-8")
+    assert "SpendlyWalletCard" in wallet_js
+    assert "prefersReducedMotion" in wallet_js
     for content in (style_css, dashboard_css, profile_css, landing_css):
         assert "prefers-reduced-motion: reduce" in content
+
+
+def test_expense_only_weekly_analytics_and_legacy_income_safety(isolated_client):
+    """Rejects Income submissions across APIs, excludes legacy DB income rows safely, and builds Weekly Spending."""
+    isolated_client.post(
+        "/register",
+        data={"name": "Meera Joshi", "email": "meera.expense@spendly.com", "password": "password123"},
+    )
+    isolated_client.post(
+        "/login",
+        data={"email": "meera.expense@spendly.com", "password": "password123"},
+    )
+
+    today = date.today()
+    today_iso = today.isoformat()
+    last_week_iso = (today - timedelta(days=7)).isoformat()
+    month_key = today.strftime("%Y-%m")
+
+    # Reject Income across expense, budget, and recurring endpoints
+    assert (
+        isolated_client.post(
+            "/api/expenses",
+            json={"title": "Salary", "amount": 50000, "category": "Income", "date": today_iso},
+        ).status_code
+        == 400
+    )
+    assert (
+        isolated_client.post(
+            "/api/budgets",
+            json={"category": "Income", "month": month_key, "amount_limit": 5000},
+        ).status_code
+        == 400
+    )
+    assert (
+        isolated_client.post(
+            "/api/recurring",
+            json={"title": "Salary", "amount": 50000, "category": "Income", "frequency": "monthly"},
+        ).status_code
+        == 400
+    )
+
+    # Create two expenses across two distinct weeks
+    r1 = isolated_client.post(
+        "/api/expenses",
+        json={"title": "Metro Card", "amount": 600, "category": "Transportation", "date": last_week_iso},
+    )
+    assert r1.status_code == 201
+    assert r1.get_json()["message"] == "Expense added."
+
+    r2 = isolated_client.post(
+        "/api/expenses",
+        json={"title": "Grocery Run", "amount": 1400, "category": "Groceries", "date": today_iso},
+    )
+    assert r2.status_code == 201
+
+    # Simulate a legacy Income row present in SQLite from before the transition
+    meera = db.get_user_by_email("meera.expense@spendly.com")
+    with db.get_db() as conn:
+        conn.execute(
+            "INSERT INTO expenses (user_id, title, amount, category, date, description) VALUES (?, ?, ?, ?, ?, ?)",
+            (meera["id"], "Legacy Bonus", 80000.0, "Income", today_iso, "Legacy credit"),
+        )
+        conn.commit()
+
+    # Legacy income row must be excluded from summaries, lists, weekly & monthly timelines
+    summary = isolated_client.get("/api/profile/summary").get_json()
+    assert summary["expense_count"] == 2
+    assert summary["total_spent"] == 2000.0
+    assert summary["avg_expense"] == 1000.0
+
+    overview = isolated_client.get("/api/profile/overview").get_json()
+    assert len(overview["transactions"]) == 2
+    assert all(row["title"] != "Legacy Bonus" for row in overview["transactions"])
+    assert len(overview["weekly_timeline"]) >= 2
+    assert sum(w["expense_total"] for w in overview["weekly_timeline"]) == 2000.0
+    assert sum(m["expense_total"] for m in overview["monthly_timeline"]) == 2000.0
+
+    # Analytics page displays Weekly Spending chart & tagline without income toggles
+    analytics_html = isolated_client.get("/analytics").get_data(as_text=True)
+    assert 'id="weeklyTrendSvg"' in analytics_html
+    assert 'id="weeklyTrendMeta"' in analytics_html
+    assert "Weekly Spending" in analytics_html
+    assert "Monthly Spending Trends" in analytics_html
+    assert "Track what you spend. Understand where your money goes." in analytics_html
+    assert 'id="openAddIncomeBtn"' not in analytics_html
