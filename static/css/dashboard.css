@@ -389,14 +389,14 @@
 }
 
 .dash-action-btn--income {
-    border: 1px solid rgba(22, 163, 74, 0.28);
+    border: 1px solid var(--accent-border);
     background: var(--success-soft);
     color: var(--success-text);
 }
 
 .dash-action-btn--income:hover {
-    background: rgba(22, 163, 74, 0.16);
-    border-color: rgba(22, 163, 74, 0.44);
+    background: var(--theme-accent-soft-strong);
+    border-color: var(--success);
 }
 
 /* ------------------------------------------------------------------ */
@@ -459,8 +459,8 @@
 }
 
 .dash-indicator-pill.is-neutral {
-    background: rgba(128, 128, 138, 0.12);
-    color: var(--ink-muted);
+    background: rgba(167, 180, 194, 0.14);
+    color: var(--info-neutral);
 }
 
 .is-positive-val {
@@ -615,7 +615,7 @@
 .category-badge.category-income {
     background: var(--success-soft);
     color: var(--success-text);
-    border-color: rgba(22, 163, 74, 0.25);
+    border-color: var(--accent-border);
 }
 
 .category-icon-income {
@@ -675,6 +675,11 @@
     background: var(--success);
     border-color: var(--success);
     color: var(--on-accent);
+}
+
+.spendly-modal.is-income-mode .expense-submit-btn:hover {
+    background: var(--accent-hover);
+    border-color: var(--accent-hover);
 }
 
 .analytics-charts-grid--3 {

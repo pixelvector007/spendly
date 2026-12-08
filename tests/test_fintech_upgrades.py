@@ -2,6 +2,7 @@ import calendar
 from datetime import date, timedelta
 from io import BytesIO
 from pathlib import Path
+import re
 import struct
 import sys
 import zlib
@@ -134,9 +135,37 @@ def test_theme_preference_persistence_hydration_and_dark_styles(isolated_env):
     style_css = (ROOT_DIR / "static" / "css" / "style.css").read_text(encoding="utf-8")
     landing_css = (ROOT_DIR / "static" / "css" / "landing.css").read_text(encoding="utf-8")
     profile_css = (ROOT_DIR / "static" / "css" / "profile.css").read_text(encoding="utf-8")
+    dashboard_css = (ROOT_DIR / "static" / "css" / "dashboard.css").read_text(encoding="utf-8")
     assert 'html[data-resolved-theme="dark"]' in style_css
     assert 'html[data-resolved-theme="dark"]' in landing_css
     assert 'html[data-resolved-theme="dark"]' in profile_css
+
+    # Graphite + Emerald + Silver dark palette tokens live centrally in style.css
+    for dark_token in (
+        "#0B0D0F",
+        "#111519",
+        "#171C20",
+        "#1D2328",
+        "#F5F7F8",
+        "#A1AAB2",
+        "#68737D",
+        "#34D399",
+        "#4AE0A8",
+        "#F08080",
+        "#A7B4C2",
+        "#E9B96E",
+        "rgba(255, 255, 255, 0.055)",
+        "rgba(255, 255, 255, 0.09)",
+        "rgba(255, 255, 255, 0.11)",
+        "rgba(255, 255, 255, 0.16)",
+        "rgba(52, 211, 153, 0.10)",
+    ):
+        assert dark_token in style_css, f"Missing dark palette token: {dark_token}"
+
+    # Zero-hex token architecture preserved in modular stylesheets
+    hex_pattern = re.compile(r"#[0-9a-fA-F]{3,8}\b")
+    assert not hex_pattern.findall(profile_css)
+    assert not hex_pattern.findall(dashboard_css)
 
 
 def test_monthly_budgets_crud_warnings_exceeded_and_user_isolation(isolated_env):

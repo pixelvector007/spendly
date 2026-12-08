@@ -111,8 +111,8 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    background: var(--btn-dark-bg);
-    color: #ffffff;
+    background: var(--btn-primary-bg);
+    color: var(--btn-primary-text);
     padding: 0.74rem 1.45rem;
     border-radius: 10px;
     font-family: var(--font-body);
@@ -131,7 +131,7 @@
 }
 
 .hero-btn:hover {
-    background: #323236;
+    background: var(--btn-primary-hover);
     box-shadow: var(--shadow-sm);
 }
 
@@ -1058,24 +1058,25 @@
 /* ------------------------------------------------------------------ */
 
 html[data-resolved-theme="dark"] .hero-btn:hover {
-    background: #3a3a40;
+    background: var(--btn-primary-hover);
 }
 
 html[data-resolved-theme="dark"] .hero-btn-secondary {
-    background: var(--glass-tint-subtle);
-    color: var(--ink);
-    border-color: var(--glass-border-outer);
+    background: rgba(255, 255, 255, 0.055);
+    color: #F5F7F8;
+    border-color: rgba(255, 255, 255, 0.11);
 }
 
 html[data-resolved-theme="dark"] .hero-btn-secondary:hover {
-    background: var(--glass-tint);
-    border-color: var(--glass-border-strong);
-    color: var(--ink);
+    background: rgba(255, 255, 255, 0.09);
+    border-color: rgba(255, 255, 255, 0.16);
+    color: #F5F7F8;
 }
 
 html[data-resolved-theme="dark"] .mockup-period-btn.is-active {
-    background: rgba(255, 255, 255, 0.14);
-    color: var(--ink);
+    background: #1D2328;
+    color: #F5F7F8;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 0 0 1px rgba(52, 211, 153, 0.24);
 }
 
 html[data-resolved-theme="dark"] .story-showcase {
@@ -1083,11 +1084,16 @@ html[data-resolved-theme="dark"] .story-showcase {
 }
 
 html[data-resolved-theme="dark"] .story-dot-btn.is-active {
-    background: var(--ink);
+    background: #34D399;
+}
+
+html[data-resolved-theme="dark"] .story-atmo-orb {
+    background: radial-gradient(circle at 35% 35%, rgba(52, 211, 153, 0.42), rgba(167, 180, 194, 0.22) 75%);
+    border-color: rgba(255, 255, 255, 0.16);
 }
 
 html[data-resolved-theme="dark"] .video-modal {
-    background: rgba(0, 0, 0, 0.62);
+    background: rgba(11, 13, 15, 0.72);
 }
 
 /* ------------------------------------------------------------------ */

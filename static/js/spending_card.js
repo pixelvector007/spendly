@@ -16,6 +16,21 @@
         default: { primary: [203, 213, 225], tint: [226, 232, 240] }
     };
 
+    const DARK_PALETTE = {
+        entertainment: { primary: [217, 140, 140], tint: [228, 166, 166] },
+        food: { primary: [233, 185, 110], tint: [240, 198, 134] },
+        shopping: { primary: [167, 180, 194], tint: [196, 205, 214] },
+        transport: { primary: [91, 185, 155], tint: [120, 204, 169] },
+        travel: { primary: [43, 181, 131], tint: [74, 224, 168] },
+        health: { primary: [240, 128, 128], tint: [245, 160, 160] },
+        education: { primary: [182, 194, 206], tint: [210, 219, 227] },
+        bills: { primary: [138, 151, 165], tint: [167, 180, 194] },
+        groceries: { primary: [52, 211, 153], tint: [74, 224, 168] },
+        "personal-care": { primary: [201, 169, 134], tint: [219, 193, 164] },
+        other: { primary: [104, 115, 125], tint: [161, 170, 178] },
+        default: { primary: [167, 180, 194], tint: [196, 205, 214] }
+    };
+
     const CATEGORY_KEY_MAP = {
         food: "food",
         "food & dining": "food",
@@ -285,28 +300,28 @@
 
             if (dark) {
                 const domKey = cardData.dominant_category_key || "default";
-                const domPal = PALETTE[domKey] || PALETTE.other;
+                const domPal = DARK_PALETTE[domKey] || DARK_PALETTE.other;
                 const groups = Array.isArray(cardData.categories) ? cardData.categories : [];
                 const topShare = groups.length ? Number(groups[0].share || 0) : 0;
                 const secRgb = groups.length > 1
-                    ? (PALETTE[groups[1].key] || PALETTE.other).primary
+                    ? (DARK_PALETTE[groups[1].key] || DARK_PALETTE.other).primary
                     : domPal.tint;
                 const darkStart = cardData.is_empty
-                    ? [28, 28, 31]
-                    : mixOverPearl(domPal.primary, 0.09 + topShare * 0.05, [28, 28, 31]);
+                    ? [23, 28, 32]
+                    : mixOverPearl(domPal.primary, 0.08 + topShare * 0.05, [23, 28, 32]);
                 const darkEnd = cardData.is_empty
-                    ? [21, 21, 24]
-                    : mixOverPearl(secRgb, 0.07, [21, 21, 24]);
+                    ? [17, 21, 25]
+                    : mixOverPearl(secRgb, 0.06, [17, 21, 25]);
 
                 stage.style.setProperty("--card-base-start", rgba(darkStart, 0.98));
                 stage.style.setProperty("--card-base-end", rgba(darkEnd, 0.96));
                 stage.style.setProperty(
                     "--card-glow-color",
-                    cardData.is_empty ? "rgba(110, 110, 118, 0.16)" : rgba(domPal.primary, clamp(0.16 + topShare * 0.14, 0.16, 0.3))
+                    cardData.is_empty ? "rgba(104, 115, 125, 0.16)" : rgba(domPal.primary, clamp(0.14 + topShare * 0.14, 0.14, 0.28))
                 );
                 stage.style.setProperty(
                     "--card-dominant-dot",
-                    cardData.is_empty ? "rgba(152, 152, 159, 0.85)" : (cardData.dominant_dot || rgba(domPal.primary, 0.96))
+                    cardData.is_empty ? "rgba(161, 170, 178, 0.85)" : rgba(domPal.primary, 0.96)
                 );
             } else {
                 stage.style.setProperty("--card-base-start", cardData.base_start || "rgba(248, 249, 252, 0.98)");
@@ -317,7 +332,21 @@
 
             const slots = Array.isArray(cardData.slots) ? cardData.slots : [];
             for (let i = 0; i < 6; i += 1) {
-                const slot = slots[i] || makeSlot(i, [255, 255, 255], 0, 0, "default");
+                const rawSlot = slots[i] || makeSlot(i, [255, 255, 255], 0, 0, "default");
+                let slot = rawSlot;
+                if (dark && rawSlot.alpha > 0) {
+                    const slotPal = DARK_PALETTE[rawSlot.key] || DARK_PALETTE.other;
+                    const slotRgb = i === 1 || i === 3 ? slotPal.tint : slotPal.primary;
+                    const darkAlpha = clamp(rawSlot.alpha * 0.56, 0.08, 0.42);
+                    slot = {
+                        color: rgba(slotRgb, darkAlpha),
+                        mid: rgba(slotRgb, darkAlpha * 0.44),
+                        rx: rawSlot.rx,
+                        ry: rawSlot.ry,
+                        x: rawSlot.x,
+                        y: rawSlot.y
+                    };
+                }
                 const n = i + 1;
                 stage.style.setProperty("--card-g" + n + "-color", slot.color);
                 stage.style.setProperty("--card-g" + n + "-mid", slot.mid);
