@@ -270,6 +270,8 @@ def test_spending_card_device_motion_shake_and_liquid_glass_integration():
     assert 'id="spendingCardShake"' in dashboard_html
     assert "spendingMotionDebug" not in card_js
     assert "spending-motion-debug" not in profile_css
+    assert "testShakeAnimationBtn" not in card_js
+    assert "Test Shake Animation" not in card_js
 
     # Dedicated shake transform wrapper & center origin preserving Liquid Glass layers
     for css_token in (
@@ -279,9 +281,13 @@ def test_spending_card_device_motion_shake_and_liquid_glass_integration():
         "--card-shake-x",
         "--card-shake-y",
         "--card-shake-rot",
+        "--card-shake-scale",
         "--card-shake-tilt-x",
         "--card-shake-tilt-y",
         "--card-shake-energy",
+        "--card-shake-shadow-x",
+        "--card-shake-shadow-y",
+        ".spending-card-showcase[data-reveal=\"mask\"].is-visible",
         ".spending-card.spending-visual.is-shaking",
         ".spending-card-stage.is-shaking .spending-card-aura",
     ):

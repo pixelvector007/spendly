@@ -3852,14 +3852,14 @@ html.has-svg-backdrop-lens .liquid-droplet-refract {
 
     .spending-card.spending-visual.is-shaking .spending-card-edge::before {
         background:
-            radial-gradient(circle 128px at var(--card-light-x, 26%) var(--card-light-y, 20%), rgb(255 255 255 / calc(var(--card-shake-energy, 0) * 0.42)) 0%, transparent 74%),
+            radial-gradient(circle 176px at var(--card-light-x, 26%) var(--card-light-y, 20%), rgb(255 255 255 / calc(var(--card-shake-energy, 0) * 0.58)) 0%, transparent 74%),
             var(--glass-specular-rim);
-        opacity: calc(0.72 + var(--card-shake-energy, 0) * 0.28);
+        opacity: calc(0.74 + var(--card-shake-energy, 0) * 0.26);
         transition: none;
     }
 
     .spending-card.spending-visual.is-shaking .spending-card-edge::after {
-        opacity: calc(0.62 + var(--card-shake-energy, 0) * 0.30);
+        opacity: calc(0.68 + var(--card-shake-energy, 0) * 0.32);
     }
 }
 

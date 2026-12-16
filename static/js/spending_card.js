@@ -578,13 +578,13 @@
         const parsedStageThreshold = parseFloat(stage.getAttribute("data-shake-threshold") || "");
         const shakeTarget = shakeWrap || card;
         const shakeConfig = {
-            threshold: Number.isFinite(parsedStageThreshold) && parsedStageThreshold > 0 ? parsedStageThreshold : 7.8,
-            impulseThreshold: 14.5,
+            threshold: Number.isFinite(parsedStageThreshold) && parsedStageThreshold > 0 ? parsedStageThreshold : 3.6,
+            impulseThreshold: 6.4,
             requiredPeaks: 2,
-            windowMs: 520,
-            cooldownMs: 750,
-            gravityTimeConstSec: 0.28,
-            maxDurationMs: 1200
+            windowMs: 560,
+            cooldownMs: 240,
+            gravityTimeConstSec: 0.55,
+            maxDurationMs: 840
         };
 
         const ua = (typeof navigator !== "undefined" && navigator.userAgent) ? navigator.userAgent : "";
@@ -641,17 +641,22 @@
         const spring = {
             active: false,
             startedAt: 0,
-            lastTs: 0,
+            durationMs: 780,
+            amp: 1.0,
+            dirX: 1,
+            dirY: -1,
+            carryX: 0,
+            carryY: 0,
+            carryRot: 0,
+            carryScaleOffset: 0,
+            carryTiltX: 0,
+            carryTiltY: 0,
             x: 0,
             y: 0,
             rot: 0,
+            scale: 1,
             tiltX: 0,
-            tiltY: 0,
-            vx: 0,
-            vy: 0,
-            vRot: 0,
-            vTiltX: 0,
-            vTiltY: 0
+            tiltY: 0
         };
 
         function getNowMs() {
@@ -741,23 +746,29 @@
             spring.x = 0;
             spring.y = 0;
             spring.rot = 0;
+            spring.scale = 1;
             spring.tiltX = 0;
             spring.tiltY = 0;
-            spring.vx = 0;
-            spring.vy = 0;
-            spring.vRot = 0;
-            spring.vTiltX = 0;
-            spring.vTiltY = 0;
+            spring.carryX = 0;
+            spring.carryY = 0;
+            spring.carryRot = 0;
+            spring.carryScaleOffset = 0;
+            spring.carryTiltX = 0;
+            spring.carryTiltY = 0;
 
             shakeTarget.classList.remove("is-shaking");
             card.classList.remove("is-shaking");
             stage.classList.remove("is-shaking");
+            if (showcase) showcase.classList.remove("is-shaking");
             shakeTarget.style.removeProperty("--card-shake-x");
             shakeTarget.style.removeProperty("--card-shake-y");
             shakeTarget.style.removeProperty("--card-shake-rot");
+            shakeTarget.style.removeProperty("--card-shake-scale");
             shakeTarget.style.removeProperty("--card-shake-tilt-x");
             shakeTarget.style.removeProperty("--card-shake-tilt-y");
             card.style.removeProperty("--card-shake-energy");
+            card.style.removeProperty("--card-shake-shadow-x");
+            card.style.removeProperty("--card-shake-shadow-y");
             stage.style.removeProperty("--card-shake-energy");
 
             if (!card.classList.contains("is-tilting")) {
@@ -774,45 +785,47 @@
                 return;
             }
 
-            const elapsed = now - spring.startedAt;
-            const rawDt = spring.lastTs ? (now - spring.lastTs) / 1000 : 1 / 60;
-            spring.lastTs = now;
-            const frameDt = clamp(rawDt, 0.004, 0.032);
-            const subSteps = 2;
-            const dt = frameDt / subSteps;
+            const elapsed = Math.max(0, now - spring.startedAt);
+            const durationMs = spring.durationMs || 780;
+            const u = clamp(elapsed / durationMs, 0, 1);
 
-            /* Balanced underdamped physical card springs so mobile motion is crisp and organic */
-            const kX = 235;
-            const cX = 12.0;
-            const kY = 295;
-            const cY = 14.0;
-            const kRot = 250;
-            const cRot = 12.6;
-            const kTilt = 225;
-            const cTilt = 12.2;
-
-            for (let s = 0; s < subSteps; s += 1) {
-                const ax = -kX * spring.x - cX * spring.vx;
-                const ay = -kY * spring.y - cY * spring.vy;
-                const aRot = -kRot * spring.rot - cRot * spring.vRot;
-                const aTiltX = -kTilt * spring.tiltX - cTilt * spring.vTiltX;
-                const aTiltY = -kTilt * spring.tiltY - cTilt * spring.vTiltY;
-
-                spring.vx += ax * dt;
-                spring.vy += ay * dt;
-                spring.vRot += aRot * dt;
-                spring.vTiltX += aTiltX * dt;
-                spring.vTiltY += aTiltY * dt;
-
-                spring.x += spring.vx * dt;
-                spring.y += spring.vy * dt;
-                spring.rot += spring.vRot * dt;
-                spring.tiltX += spring.vTiltX * dt;
-                spring.tiltY += spring.vTiltY * dt;
+            if (u >= 1) {
+                resetShakeVisuals();
+                return;
             }
 
+            /* Fast attack snap into immediate jump + sharp tilt, followed by decaying counter-swings */
+            const attack = 1 - Math.exp(-u / 0.024);
+            const envelope = attack * Math.pow(Math.cos(u * Math.PI * 0.5), 1.28);
+            const oscMain = Math.sin(u * Math.PI * 4.5);
+            const oscTiltY = Math.sin(u * Math.PI * 4.5 + 0.16);
+            const oscTiltX = Math.sin(u * Math.PI * 3.8 + 0.35);
+
+            const amp = spring.amp;
+            const scaleBias = Math.min(amp, 1.06);
+            const scaleWave = oscMain >= 0
+                ? (0.041 * oscMain * envelope * scaleBias)
+                : (0.068 * oscMain * envelope * scaleBias);
+
+            /* Blend smoothly from any prior interruption displacement over the first 95ms */
+            const carryFade = elapsed < 95 ? (1 - elapsed / 95) * (1 - elapsed / 95) : 0;
+
+            const rawX = (spring.dirX * 44.5 * amp * oscMain * envelope) + (spring.carryX * carryFade);
+            const rawY = (-19.5 * amp * oscMain * envelope) + (spring.carryY * carryFade);
+            const rawRot = (spring.dirX * 24.8 * amp * oscMain * envelope) + (spring.carryRot * carryFade);
+            const rawScale = 1 + scaleWave + (spring.carryScaleOffset * carryFade);
+            const rawTiltY = (spring.dirX * 12.8 * amp * oscTiltY * envelope) + (spring.carryTiltY * carryFade);
+            const rawTiltX = (spring.dirY * 12.4 * amp * oscTiltX * envelope) + (spring.carryTiltX * carryFade);
+
+            spring.x = clamp(rawX, -45, 45);
+            spring.y = clamp(rawY, -20, 20);
+            spring.rot = clamp(rawRot, -25, 25);
+            spring.scale = clamp(rawScale, 0.94, 1.04);
+            spring.tiltY = clamp(rawTiltY, -12, 12);
+            spring.tiltX = clamp(rawTiltX, -12, 12);
+
             const energy = clamp(
-                Math.hypot(spring.x / 7.5, spring.rot / 2.4, spring.tiltY / 4.8),
+                Math.max(Math.abs(spring.rot) / 18, Math.abs(spring.x) / 34, Math.abs(spring.tiltY) / 10),
                 0,
                 1
             );
@@ -820,36 +833,23 @@
             shakeTarget.style.setProperty("--card-shake-x", spring.x.toFixed(2) + "px");
             shakeTarget.style.setProperty("--card-shake-y", spring.y.toFixed(2) + "px");
             shakeTarget.style.setProperty("--card-shake-rot", spring.rot.toFixed(2) + "deg");
+            shakeTarget.style.setProperty("--card-shake-scale", spring.scale.toFixed(4));
             shakeTarget.style.setProperty("--card-shake-tilt-x", spring.tiltX.toFixed(2) + "deg");
             shakeTarget.style.setProperty("--card-shake-tilt-y", spring.tiltY.toFixed(2) + "deg");
             card.style.setProperty("--card-shake-energy", energy.toFixed(3));
+            card.style.setProperty("--card-shake-shadow-x", clamp(-spring.x * 0.38, -18, 18).toFixed(1) + "px");
+            card.style.setProperty("--card-shake-shadow-y", clamp(24 - spring.y * 0.45 + energy * 16, 12, 48).toFixed(1) + "px");
             stage.style.setProperty("--card-shake-energy", energy.toFixed(3));
 
             if (!card.classList.contains("is-tilting")) {
-                const shiftX = clamp(-spring.tiltY * 1.25 - spring.x * 0.25, -12, 12);
-                const shiftY = clamp(spring.tiltX * 1.05 - spring.y * 0.25, -9, 9);
-                const lightX = clamp(26 + spring.tiltY * 5.2 + spring.x * 1.6, 8, 92);
-                const lightY = clamp(20 - spring.tiltX * 4.6 + spring.y * 1.6, 8, 88);
+                const shiftX = clamp(-spring.tiltY * 1.4 - spring.x * 0.35, -22, 22);
+                const shiftY = clamp(spring.tiltX * 1.2 - spring.y * 0.35, -16, 16);
+                const lightX = clamp(28 + spring.tiltY * 4.2 + spring.x * 1.1, 4, 96);
+                const lightY = clamp(22 - spring.tiltX * 4.0 + spring.y * 1.2, 4, 92);
                 card.style.setProperty("--card-shift-x", shiftX.toFixed(2) + "px");
                 card.style.setProperty("--card-shift-y", shiftY.toFixed(2) + "px");
                 card.style.setProperty("--card-light-x", lightX.toFixed(1) + "%");
                 card.style.setProperty("--card-light-y", lightY.toFixed(1) + "%");
-            }
-
-            const settled =
-                elapsed >= 200 &&
-                Math.abs(spring.x) < 0.045 &&
-                Math.abs(spring.vx) < 0.28 &&
-                Math.abs(spring.y) < 0.045 &&
-                Math.abs(spring.vy) < 0.28 &&
-                Math.abs(spring.rot) < 0.025 &&
-                Math.abs(spring.vRot) < 0.16 &&
-                Math.abs(spring.tiltY) < 0.05 &&
-                Math.abs(spring.vTiltY) < 0.25;
-
-            if (settled || elapsed >= shakeConfig.maxDurationMs) {
-                resetShakeVisuals();
-                return;
             }
 
             shakeRafId = window.requestAnimationFrame(stepShakeSpring);
@@ -863,30 +863,46 @@
             const opts = options || {};
             const now = getNowMs();
 
-            if (!opts.ignoreCooldown && (spring.active || now - lastShakeAt < shakeConfig.cooldownMs)) {
+            if (!opts.ignoreCooldown && now - lastShakeAt < shakeConfig.cooldownMs) {
                 return false;
             }
 
             lastShakeAt = now;
-            const rawIntensity = Number.isFinite(opts.intensity) ? opts.intensity : shakeConfig.threshold + 4;
-            const baseScale = opts.subtleAck ? 0.45 : clamp(0.74 + (rawIntensity - shakeConfig.threshold) / 14, 0.72, 1.32);
-            const dirX = opts.x && Math.abs(opts.x) > 0.35 ? (opts.x >= 0 ? 1 : -1) : 1;
+            const rawIntensity = Number.isFinite(opts.intensity) ? opts.intensity : shakeConfig.threshold + 10.5;
+
+            /* Direct intensity response: gentle (~0.62) -> moderate (~1.00) -> hard (1.14) */
+            const computedAmp = opts.subtleAck
+                ? 0.45
+                : clamp(0.58 + (rawIntensity - shakeConfig.threshold) * 0.048, 0.58, 1.14);
+
+            const dirX = opts.x && Math.abs(opts.x) > 0.35 ? (opts.x >= 0 ? 1 : -1) : (spring.dirX === 1 ? -1 : 1);
             const dirY = opts.y && Math.abs(opts.y) > 0.35 ? (opts.y >= 0 ? 1 : -1) : -1;
+
+            if (spring.active) {
+                spring.carryX = spring.x;
+                spring.carryY = spring.y;
+                spring.carryRot = spring.rot;
+                spring.carryScaleOffset = spring.scale - 1;
+                spring.carryTiltX = spring.tiltX;
+                spring.carryTiltY = spring.tiltY;
+                spring.amp = clamp(Math.max(spring.amp * 0.94, computedAmp), 0.58, 1.14);
+            } else {
+                spring.carryX = 0;
+                spring.carryY = 0;
+                spring.carryRot = 0;
+                spring.carryScaleOffset = 0;
+                spring.carryTiltX = 0;
+                spring.carryTiltY = 0;
+                spring.amp = computedAmp;
+            }
 
             spring.active = true;
             spring.startedAt = now;
-            spring.lastTs = now;
-            spring.x = 0;
-            spring.y = 0;
-            spring.rot = 0;
-            spring.tiltX = 0;
-            spring.tiltY = 0;
-            spring.vx = dirX * 142 * baseScale;
-            spring.vy = dirY * 62 * baseScale;
-            spring.vRot = dirX * 44 * baseScale;
-            spring.vTiltX = -dirY * 56 * baseScale;
-            spring.vTiltY = dirX * 82 * baseScale;
+            spring.durationMs = clamp(680 + spring.amp * 105, 680, shakeConfig.maxDurationMs);
+            spring.dirX = dirX;
+            spring.dirY = dirY;
 
+            if (showcase) showcase.classList.add("is-shaking");
             shakeTarget.classList.add("is-shaking");
             card.classList.add("is-shaking");
             stage.classList.add("is-shaking");
@@ -897,15 +913,6 @@
                 shakeRafId = window.requestAnimationFrame(stepShakeSpring);
             }
             return true;
-        }
-
-        function extractValidVector(vec) {
-            if (!vec) return null;
-            const fx = Number.isFinite(vec.x);
-            const fy = Number.isFinite(vec.y);
-            const fz = Number.isFinite(vec.z);
-            if ((fx ? 1 : 0) + (fy ? 1 : 0) + (fz ? 1 : 0) < 2) return null;
-            return { x: fx ? vec.x : 0, y: fy ? vec.y : 0, z: fz ? vec.z : 0 };
         }
 
         function onDeviceMotion(event) {
@@ -919,34 +926,33 @@
             let az = null;
 
             const pureAcc = extractValidVector(event.acceleration);
-            if (pureAcc) {
+            const gravAcc = extractValidVector(event.accelerationIncludingGravity);
+            const pureNonZero = pureAcc && (Math.abs(pureAcc.x) > 0.04 || Math.abs(pureAcc.y) > 0.04 || Math.abs(pureAcc.z) > 0.04);
+
+            if (pureNonZero || (pureAcc && !gravAcc)) {
                 diagnostics.sourceType = "acceleration";
                 ax = pureAcc.x;
                 ay = pureAcc.y;
                 az = pureAcc.z;
-            } else {
-                const gravAcc = extractValidVector(event.accelerationIncludingGravity);
-                if (gravAcc) {
-                    diagnostics.sourceType = "accelerationIncludingGravity";
-                    if (!gravity) {
-                        gravity = { x: gravAcc.x, y: gravAcc.y, z: gravAcc.z };
-                        lastGravityTs = now;
-                        prevAccel = { x: 0, y: 0, z: 0 };
-                        warmSamples = 1;
-                        diagnostics.eventCount += 1;
-                        return;
-                    }
-                    const dtSec = clamp((now - (lastGravityTs || now)) / 1000, 0.005, 0.25);
+            } else if (gravAcc) {
+                diagnostics.sourceType = "accelerationIncludingGravity";
+                if (!gravity) {
+                    gravity = { x: gravAcc.x, y: gravAcc.y, z: gravAcc.z };
                     lastGravityTs = now;
-                    /* Continuous time-constant low-pass filter handles 15Hz Android and 120Hz iPhone consistently */
-                    const alpha = Math.exp(-dtSec / shakeConfig.gravityTimeConstSec);
-                    gravity.x = alpha * gravity.x + (1 - alpha) * gravAcc.x;
-                    gravity.y = alpha * gravity.y + (1 - alpha) * gravAcc.y;
-                    gravity.z = alpha * gravity.z + (1 - alpha) * gravAcc.z;
-                    ax = gravAcc.x - gravity.x;
-                    ay = gravAcc.y - gravity.y;
-                    az = gravAcc.z - gravity.z;
+                    prevAccel = { x: 0, y: 0, z: 0 };
+                    warmSamples = 1;
+                    diagnostics.eventCount += 1;
+                    return;
                 }
+                const dtSec = clamp((now - (lastGravityTs || now)) / 1000, 0.005, 0.25);
+                lastGravityTs = now;
+                const alpha = Math.exp(-dtSec / shakeConfig.gravityTimeConstSec);
+                gravity.x = alpha * gravity.x + (1 - alpha) * gravAcc.x;
+                gravity.y = alpha * gravity.y + (1 - alpha) * gravAcc.y;
+                gravity.z = alpha * gravity.z + (1 - alpha) * gravAcc.z;
+                ax = gravAcc.x - gravity.x;
+                ay = gravAcc.y - gravity.y;
+                az = gravAcc.z - gravity.z;
             }
 
             if (ax === null || ay === null || az === null) return;
@@ -971,7 +977,7 @@
                 : 0;
             prevAccel = { x: ax, y: ay, z: az };
 
-            const effectiveMag = Math.max(linearMag, linearMag * 0.65 + jerkMag * 0.35);
+            const effectiveMag = Math.max(linearMag, linearMag * 0.6 + jerkMag * 0.4);
             diagnostics.accelX = ax;
             diagnostics.accelY = ay;
             diagnostics.accelZ = az;
@@ -991,9 +997,9 @@
             const lastPeak = peaks.length ? peaks[peaks.length - 1] : null;
             const reversedStroke = Boolean(
                 lastPeak &&
-                ((ax * lastPeak.x < -12) || (ay * lastPeak.y < -12) || (az * lastPeak.z < -12))
+                ((ax * lastPeak.x < -6) || (ay * lastPeak.y < -6) || (az * lastPeak.z < -6))
             );
-            if (!lastPeak || now - lastPeak.ts >= 55 || reversedStroke) {
+            if (!lastPeak || now - lastPeak.ts >= 45 || reversedStroke) {
                 peaks.push({ ts: now, x: ax, y: ay, z: az });
             }
 
@@ -1006,6 +1012,15 @@
                     intensity: effectiveMag
                 });
             }
+        }
+
+        function extractValidVector(vec) {
+            if (!vec) return null;
+            const fx = Number.isFinite(vec.x);
+            const fy = Number.isFinite(vec.y);
+            const fz = Number.isFinite(vec.z);
+            if ((fx ? 1 : 0) + (fy ? 1 : 0) + (fz ? 1 : 0) < 2) return null;
+            return { x: fx ? vec.x : 0, y: fy ? vec.y : 0, z: fz ? vec.z : 0 };
         }
 
         function bindMotionListener() {

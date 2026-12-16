@@ -674,6 +674,7 @@
 .spending-card-showcase {
     width: 100%;
     min-width: 0;
+    overflow: visible;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -681,14 +682,30 @@
     padding: 0.1rem 0 0.2rem;
 }
 
+.spending-card-showcase[data-reveal="mask"].is-visible,
+.spending-card-showcase.is-shaking {
+    clip-path: none !important;
+    overflow: visible !important;
+}
+
+.spending-card-showcase.is-shaking {
+    position: relative;
+    z-index: 12;
+}
+
 .spending-card-stage {
     position: relative;
     width: 100%;
     max-width: 450px;
     margin: 0 auto;
-    perspective: 1200px;
+    perspective: 960px;
+    overflow: visible;
     isolation: isolate;
     animation: spendingCardEnter 680ms var(--ease-out) both;
+}
+
+.spending-card-stage.is-shaking {
+    z-index: 12;
 }
 
 .spending-card-aura {
@@ -709,8 +726,10 @@
 }
 
 .spending-card-stage.is-shaking .spending-card-aura {
-    opacity: calc(0.22 + var(--card-shake-energy, 0) * 0.14);
-    transition: opacity 90ms linear;
+    opacity: calc(0.24 + var(--card-shake-energy, 0) * 0.42);
+    transform: scale(calc(1 + var(--card-shake-energy, 0) * 0.16));
+    filter: blur(28px);
+    transition: opacity 60ms linear, transform 60ms linear;
 }
 
 .spending-card-stage:hover .spending-card-aura {
@@ -719,9 +738,11 @@
 
 .spending-card-shake {
     width: 100%;
+    transform-style: preserve-3d;
     transform-origin: 50% 50%;
     transform:
         translate3d(var(--card-shake-x, 0px), var(--card-shake-y, 0px), 0)
+        scale(var(--card-shake-scale, 1))
         rotateZ(var(--card-shake-rot, 0deg))
         rotateX(var(--card-shake-tilt-x, 0deg))
         rotateY(var(--card-shake-tilt-y, 0deg));
@@ -754,9 +775,12 @@
 }
 
 .spending-card.spending-visual.is-shaking {
+    box-shadow:
+        var(--card-shake-shadow-x, 0px) var(--card-shake-shadow-y, 26px) 58px rgba(0, 0, 0, calc(0.28 + var(--card-shake-energy, 0) * 0.26)),
+        0 10px 28px var(--card-glow-color);
+    border-color: var(--glass-border-strong);
     transition:
-        box-shadow 220ms var(--ease-out),
-        border-color 220ms var(--ease-out);
+        border-color 140ms var(--ease-out);
 }
 
 /* Unobtrusive iOS / mobile motion activation chip */
@@ -806,7 +830,7 @@
 
 .spending-card-mesh {
     position: absolute;
-    inset: -8%;
+    inset: -12%;
     pointer-events: none;
     background-color: var(--paper-card);
     background-image:
@@ -981,7 +1005,7 @@
 }
 
 .spending-card.spending-visual.is-shaking .spending-card-sheen {
-    opacity: calc(0.35 + var(--card-shake-energy, 0) * 0.42);
+    opacity: calc(0.38 + var(--card-shake-energy, 0) * 0.56);
     transition: none;
 }
 
@@ -4814,6 +4838,12 @@ html[data-resolved-theme="light"] .calendar-cell--tier-4 {
 /* ------------------------------------------------------------------ */
 /* Light Theme Specular & Contrast Adjustments                         */
 /* ------------------------------------------------------------------ */
+
+html[data-resolved-theme="light"] .spending-card.spending-visual.is-shaking {
+    box-shadow:
+        var(--card-shake-shadow-x, 0px) var(--card-shake-shadow-y, 24px) 54px rgba(15, 23, 42, calc(0.14 + var(--card-shake-energy, 0) * 0.16)),
+        0 10px 24px var(--card-glow-color);
+}
 
 html[data-resolved-theme="light"] .spending-card-frost {
     background: linear-gradient(
