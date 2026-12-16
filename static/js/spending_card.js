@@ -276,6 +276,7 @@
 
     function initSpendingCard() {
         const stage = document.getElementById("spendingCardStage");
+        const gyroWrap = document.getElementById("spendingCardGyro");
         const shakeWrap = document.getElementById("spendingCardShake");
         const card = document.getElementById("dynamicSpendingCard");
         const showcase = document.getElementById("spendingCardSection");
@@ -571,11 +572,12 @@
         }
 
         /* ------------------------------------------------------------------ */
-        /* Device Motion Shake Detection, Permissions & Spring Physics        */
+        /* Dual Sensor Fusion: Gyroscope Tilt + Accelerometer Shake Physics   */
         /* ------------------------------------------------------------------ */
 
         const MOTION_PERM_STORAGE_KEY = "spendly_motion_permission";
         const parsedStageThreshold = parseFloat(stage.getAttribute("data-shake-threshold") || "");
+        const gyroTarget = gyroWrap || stage;
         const shakeTarget = shakeWrap || card;
         const shakeConfig = {
             threshold: Number.isFinite(parsedStageThreshold) && parsedStageThreshold > 0 ? parsedStageThreshold : 3.6,
@@ -585,6 +587,18 @@
             cooldownMs: 240,
             gravityTimeConstSec: 0.55,
             maxDurationMs: 840
+        };
+        const gyroConfig = {
+            enabled: true,
+            sensitivity: 1.0,
+            maxTiltXDeg: 11.5,
+            maxTiltYDeg: 13.5,
+            maxRotZDeg: 9.5,
+            maxShiftPx: 11,
+            smoothingRate: 13.5,
+            deadzoneDeg: 1.1,
+            rotRateBlend: 0.018,
+            staleMs: 0
         };
 
         const ua = (typeof navigator !== "undefined" && navigator.userAgent) ? navigator.userAgent : "";
@@ -597,16 +611,26 @@
             (typeof navigator !== "undefined" && navigator.maxTouchPoints > 0)
         );
         const hasDeviceMotionApi = typeof window !== "undefined" && "DeviceMotionEvent" in window;
-        const requiresExplicitPermission = Boolean(
+        const hasDeviceOrientationApi = typeof window !== "undefined" && "DeviceOrientationEvent" in window;
+        const requiresMotionPermission = Boolean(
             hasDeviceMotionApi &&
             window.DeviceMotionEvent &&
             typeof window.DeviceMotionEvent.requestPermission === "function"
         );
+        const requiresOrientationPermission = Boolean(
+            hasDeviceOrientationApi &&
+            window.DeviceOrientationEvent &&
+            typeof window.DeviceOrientationEvent.requestPermission === "function"
+        );
+        const requiresExplicitPermission = requiresMotionPermission || requiresOrientationPermission;
 
         let shakeRafId = null;
+        let gyroRafId = null;
         let lastShakeAt = 0;
         let motionBound = false;
+        let orientationBound = false;
         let hasMotionStream = false;
+        let hasOrientationStream = false;
         let destroyed = false;
         let permissionInFlight = false;
         let permissionDecidedThisPage = false;
@@ -621,15 +645,25 @@
 
         const diagnostics = {
             apiSupported: hasDeviceMotionApi,
+            orientationSupported: hasDeviceOrientationApi,
             isSecureContext: Boolean(window.isSecureContext),
             requiresPermissionApi: requiresExplicitPermission,
             permissionStatus: "initializing",
+            orientationPermissionStatus: hasDeviceOrientationApi ? "initializing" : "unsupported",
             listenerActive: false,
+            orientationListenerActive: false,
             eventCount: 0,
+            orientationEventCount: 0,
             sourceType: "none",
             accelX: 0,
             accelY: 0,
             accelZ: 0,
+            rotRateAlpha: 0,
+            rotRateBeta: 0,
+            rotRateGamma: 0,
+            alpha: 0,
+            beta: 0,
+            gamma: 0,
             magnitude: 0,
             peakMagnitude: 0,
             threshold: shakeConfig.threshold,
@@ -656,7 +690,31 @@
             rot: 0,
             scale: 1,
             tiltX: 0,
-            tiltY: 0
+            tiltY: 0,
+            energy: 0
+        };
+
+        const gyro = {
+            calibrated: false,
+            neutralAlpha: 0,
+            neutralBeta: 0,
+            neutralGamma: 0,
+            lastEventAt: 0,
+            lastFrameAt: 0,
+            rateAlpha: 0,
+            rateBeta: 0,
+            rateGamma: 0,
+            targetX: 0,
+            targetY: 0,
+            targetTiltX: 0,
+            targetTiltY: 0,
+            targetRot: 0,
+            x: 0,
+            y: 0,
+            tiltX: 0,
+            tiltY: 0,
+            rot: 0,
+            energy: 0
         };
 
         function getNowMs() {
@@ -737,6 +795,28 @@
             motionChipEl = null;
         }
 
+        function syncCombinedOpticalState() {
+            const shakeEnergy = spring.active ? spring.energy : 0;
+            const gyroEnergy = gyro.energy;
+            const combinedEnergy = clamp(Math.max(shakeEnergy, gyroEnergy * 0.48), 0, 1);
+
+            stage.style.setProperty("--card-combined-energy", combinedEnergy.toFixed(3));
+            stage.style.setProperty("--card-shake-energy", shakeEnergy.toFixed(3));
+            card.style.setProperty("--card-shake-energy", shakeEnergy.toFixed(3));
+            card.style.setProperty("--card-gyro-energy", gyroEnergy.toFixed(3));
+
+            if (!card.classList.contains("is-tilting")) {
+                const shiftX = clamp(-gyro.tiltY * 0.85 - spring.tiltY * 1.4 - spring.x * 0.35, -24, 24);
+                const shiftY = clamp(gyro.tiltX * 0.85 + spring.tiltX * 1.2 - spring.y * 0.35, -18, 18);
+                const lightX = clamp(28 + gyro.tiltY * 3.1 + spring.tiltY * 4.2 + spring.x * 1.1, 4, 96);
+                const lightY = clamp(22 - gyro.tiltX * 3.0 - spring.tiltX * 4.0 + spring.y * 1.2, 4, 92);
+                card.style.setProperty("--card-shift-x", shiftX.toFixed(2) + "px");
+                card.style.setProperty("--card-shift-y", shiftY.toFixed(2) + "px");
+                card.style.setProperty("--card-light-x", lightX.toFixed(1) + "%");
+                card.style.setProperty("--card-light-y", lightY.toFixed(1) + "%");
+            }
+        }
+
         function resetShakeVisuals() {
             if (shakeRafId) {
                 window.cancelAnimationFrame(shakeRafId);
@@ -749,6 +829,7 @@
             spring.scale = 1;
             spring.tiltX = 0;
             spring.tiltY = 0;
+            spring.energy = 0;
             spring.carryX = 0;
             spring.carryY = 0;
             spring.carryRot = 0;
@@ -766,17 +847,220 @@
             shakeTarget.style.removeProperty("--card-shake-scale");
             shakeTarget.style.removeProperty("--card-shake-tilt-x");
             shakeTarget.style.removeProperty("--card-shake-tilt-y");
-            card.style.removeProperty("--card-shake-energy");
             card.style.removeProperty("--card-shake-shadow-x");
             card.style.removeProperty("--card-shake-shadow-y");
-            stage.style.removeProperty("--card-shake-energy");
+            syncCombinedOpticalState();
+        }
 
-            if (!card.classList.contains("is-tilting")) {
-                card.style.setProperty("--card-shift-x", "0px");
-                card.style.setProperty("--card-shift-y", "0px");
-                card.style.setProperty("--card-light-x", "26%");
-                card.style.setProperty("--card-light-y", "20%");
+        function resetGyroVisuals() {
+            if (gyroRafId) {
+                window.cancelAnimationFrame(gyroRafId);
+                gyroRafId = null;
             }
+            gyro.lastFrameAt = 0;
+            gyro.targetX = 0;
+            gyro.targetY = 0;
+            gyro.targetTiltX = 0;
+            gyro.targetTiltY = 0;
+            gyro.targetRot = 0;
+            gyro.x = 0;
+            gyro.y = 0;
+            gyro.tiltX = 0;
+            gyro.tiltY = 0;
+            gyro.rot = 0;
+            gyro.energy = 0;
+
+            gyroTarget.classList.remove("has-gyro-active");
+            card.classList.remove("has-gyro-active");
+            stage.classList.remove("has-gyro-active");
+            gyroTarget.style.removeProperty("--card-gyro-x");
+            gyroTarget.style.removeProperty("--card-gyro-y");
+            gyroTarget.style.removeProperty("--card-gyro-tilt-x");
+            gyroTarget.style.removeProperty("--card-gyro-tilt-y");
+            gyroTarget.style.removeProperty("--card-gyro-rot");
+            card.style.removeProperty("--card-gyro-shadow-x");
+            card.style.removeProperty("--card-gyro-shadow-y");
+            syncCombinedOpticalState();
+        }
+
+        function wrapAngle180(deg) {
+            return ((((Number(deg) || 0) + 180) % 360) + 360) % 360 - 180;
+        }
+
+        function applyDeadzone(val, zone) {
+            const abs = Math.abs(val);
+            if (abs <= zone) return 0;
+            return (val > 0 ? 1 : -1) * (abs - zone);
+        }
+
+        function getScreenAngle() {
+            if (window.screen && window.screen.orientation && Number.isFinite(window.screen.orientation.angle)) {
+                return window.screen.orientation.angle;
+            }
+            return Number.isFinite(window.orientation) ? window.orientation : 0;
+        }
+
+        function calibrateGyro() {
+            gyro.calibrated = false;
+            gyro.targetX = 0;
+            gyro.targetY = 0;
+            gyro.targetTiltX = 0;
+            gyro.targetTiltY = 0;
+            gyro.targetRot = 0;
+            ensureGyroLoop();
+        }
+
+        function stepGyroFrame(now) {
+            if (destroyed || !card.isConnected || document.visibilityState === "hidden" || isReducedMotion() || !gyroConfig.enabled) {
+                resetGyroVisuals();
+                return;
+            }
+
+            if (gyroConfig.staleMs > 0 && gyro.lastEventAt && now - gyro.lastEventAt > gyroConfig.staleMs) {
+                gyro.targetX = 0;
+                gyro.targetY = 0;
+                gyro.targetTiltX = 0;
+                gyro.targetTiltY = 0;
+                gyro.targetRot = 0;
+            }
+
+            const dt = gyro.lastFrameAt ? clamp((now - gyro.lastFrameAt) / 1000, 0.004, 0.05) : 1 / 60;
+            gyro.lastFrameAt = now;
+            const k = 1 - Math.exp(-gyroConfig.smoothingRate * dt);
+
+            gyro.x += (gyro.targetX - gyro.x) * k;
+            gyro.y += (gyro.targetY - gyro.y) * k;
+            gyro.tiltX += (gyro.targetTiltX - gyro.tiltX) * k;
+            gyro.tiltY += (gyro.targetTiltY - gyro.tiltY) * k;
+            gyro.rot += (gyro.targetRot - gyro.rot) * k;
+
+            gyro.energy = clamp(
+                Math.max(
+                    Math.abs(gyro.tiltX) / gyroConfig.maxTiltXDeg,
+                    Math.abs(gyro.tiltY) / gyroConfig.maxTiltYDeg,
+                    Math.abs(gyro.rot) / gyroConfig.maxRotZDeg
+                ),
+                0,
+                1
+            );
+
+            const isMoving =
+                Math.abs(gyro.targetX - gyro.x) > 0.02 ||
+                Math.abs(gyro.targetY - gyro.y) > 0.02 ||
+                Math.abs(gyro.targetTiltX - gyro.tiltX) > 0.02 ||
+                Math.abs(gyro.targetTiltY - gyro.tiltY) > 0.02 ||
+                Math.abs(gyro.targetRot - gyro.rot) > 0.02;
+
+            const isNeutralRest =
+                gyro.energy < 0.01 &&
+                Math.abs(gyro.x) < 0.04 &&
+                Math.abs(gyro.y) < 0.04 &&
+                Math.abs(gyro.tiltX) < 0.04 &&
+                Math.abs(gyro.tiltY) < 0.04 &&
+                Math.abs(gyro.rot) < 0.04;
+
+            if (!isMoving && isNeutralRest) {
+                resetGyroVisuals();
+                return;
+            }
+
+            gyroTarget.classList.add("has-gyro-active");
+            card.classList.add("has-gyro-active");
+            stage.classList.add("has-gyro-active");
+
+            gyroTarget.style.setProperty("--card-gyro-x", gyro.x.toFixed(2) + "px");
+            gyroTarget.style.setProperty("--card-gyro-y", gyro.y.toFixed(2) + "px");
+            gyroTarget.style.setProperty("--card-gyro-tilt-x", gyro.tiltX.toFixed(2) + "deg");
+            gyroTarget.style.setProperty("--card-gyro-tilt-y", gyro.tiltY.toFixed(2) + "deg");
+            gyroTarget.style.setProperty("--card-gyro-rot", gyro.rot.toFixed(2) + "deg");
+            card.style.setProperty("--card-gyro-shadow-x", clamp(-gyro.tiltY * 1.15, -16, 16).toFixed(1) + "px");
+            card.style.setProperty("--card-gyro-shadow-y", clamp(14 - gyro.tiltX * 0.9, 6, 26).toFixed(1) + "px");
+
+            syncCombinedOpticalState();
+
+            if (isMoving) {
+                gyroRafId = window.requestAnimationFrame(stepGyroFrame);
+            } else {
+                gyroRafId = null;
+                gyro.lastFrameAt = 0;
+            }
+        }
+
+        function ensureGyroLoop() {
+            if (!gyroRafId && !destroyed && !isReducedMotion()) {
+                gyroRafId = window.requestAnimationFrame(stepGyroFrame);
+            }
+        }
+
+        function onDeviceOrientation(event) {
+            if (destroyed || !card.isConnected || isReducedMotion() || document.visibilityState === "hidden" || !gyroConfig.enabled) {
+                return;
+            }
+            if (!Number.isFinite(event.beta) || !Number.isFinite(event.gamma)) {
+                return;
+            }
+
+            const now = getNowMs();
+            const rawAlpha = Number.isFinite(event.alpha) ? event.alpha : 0;
+            const rawBeta = event.beta;
+            const rawGamma = event.gamma;
+
+            diagnostics.orientationEventCount += 1;
+            diagnostics.alpha = rawAlpha;
+            diagnostics.beta = rawBeta;
+            diagnostics.gamma = rawGamma;
+
+            if (!hasOrientationStream) {
+                hasOrientationStream = true;
+                diagnostics.orientationPermissionStatus = "granted";
+                removeMotionChip();
+                unbindTapPermissionListeners();
+            }
+
+            if (!gyro.calibrated) {
+                gyro.neutralAlpha = rawAlpha;
+                gyro.neutralBeta = rawBeta;
+                gyro.neutralGamma = rawGamma;
+                gyro.calibrated = true;
+            }
+
+            let dGamma = wrapAngle180(rawGamma - gyro.neutralGamma);
+            let dBeta = wrapAngle180(rawBeta - gyro.neutralBeta);
+            const dAlpha = Number.isFinite(event.alpha) ? wrapAngle180(rawAlpha - gyro.neutralAlpha) : 0;
+
+            /* Rotate local phone axes when held in landscape orientation */
+            const screenAngle = getScreenAngle();
+            if (screenAngle === 90) {
+                const tmp = dGamma;
+                dGamma = -dBeta;
+                dBeta = tmp;
+            } else if (screenAngle === -90 || screenAngle === 270) {
+                const tmp = dGamma;
+                dGamma = dBeta;
+                dBeta = -tmp;
+            }
+
+            /* Mitigate gimbal-lock amplification when phone is near vertical upright */
+            const pitchDampen = clamp(Math.cos((rawBeta * Math.PI) / 180), 0.45, 1.0);
+            const effGamma = applyDeadzone(dGamma * pitchDampen, gyroConfig.deadzoneDeg);
+            const effBeta = applyDeadzone(dBeta, gyroConfig.deadzoneDeg);
+            const effAlpha = Number.isFinite(event.alpha)
+                ? applyDeadzone(clamp(dAlpha * 0.32, -26, 26), gyroConfig.deadzoneDeg * 1.5)
+                : 0;
+
+            const sens = gyroConfig.sensitivity;
+            const leadY = clamp(gyro.rateGamma * gyroConfig.rotRateBlend, -3.5, 3.5);
+            const leadX = clamp(gyro.rateBeta * gyroConfig.rotRateBlend, -3.0, 3.0);
+
+            /* Tilt left -> card tilts/rotates left (-tiltY, -rotZ); tilt forward (dBeta < 0) -> top tilts forward (-tiltX) */
+            gyro.targetTiltY = clamp((effGamma / 32) * gyroConfig.maxTiltYDeg * sens + leadY, -gyroConfig.maxTiltYDeg, gyroConfig.maxTiltYDeg);
+            gyro.targetTiltX = clamp((effBeta / 32) * gyroConfig.maxTiltXDeg * sens + leadX, -gyroConfig.maxTiltXDeg, gyroConfig.maxTiltXDeg);
+            gyro.targetRot = clamp(((effGamma * 0.72 + effAlpha * 0.38) / 30) * gyroConfig.maxRotZDeg * sens, -gyroConfig.maxRotZDeg, gyroConfig.maxRotZDeg);
+            gyro.targetX = clamp((effGamma / 35) * gyroConfig.maxShiftPx * sens, -gyroConfig.maxShiftPx, gyroConfig.maxShiftPx);
+            gyro.targetY = clamp((effBeta / 35) * (gyroConfig.maxShiftPx * 0.72) * sens, -gyroConfig.maxShiftPx * 0.72, gyroConfig.maxShiftPx * 0.72);
+            gyro.lastEventAt = now;
+
+            ensureGyroLoop();
         }
 
         function stepShakeSpring(now) {
@@ -830,27 +1114,17 @@
                 1
             );
 
+            spring.energy = energy;
             shakeTarget.style.setProperty("--card-shake-x", spring.x.toFixed(2) + "px");
             shakeTarget.style.setProperty("--card-shake-y", spring.y.toFixed(2) + "px");
             shakeTarget.style.setProperty("--card-shake-rot", spring.rot.toFixed(2) + "deg");
             shakeTarget.style.setProperty("--card-shake-scale", spring.scale.toFixed(4));
             shakeTarget.style.setProperty("--card-shake-tilt-x", spring.tiltX.toFixed(2) + "deg");
             shakeTarget.style.setProperty("--card-shake-tilt-y", spring.tiltY.toFixed(2) + "deg");
-            card.style.setProperty("--card-shake-energy", energy.toFixed(3));
             card.style.setProperty("--card-shake-shadow-x", clamp(-spring.x * 0.38, -18, 18).toFixed(1) + "px");
             card.style.setProperty("--card-shake-shadow-y", clamp(24 - spring.y * 0.45 + energy * 16, 12, 48).toFixed(1) + "px");
-            stage.style.setProperty("--card-shake-energy", energy.toFixed(3));
 
-            if (!card.classList.contains("is-tilting")) {
-                const shiftX = clamp(-spring.tiltY * 1.4 - spring.x * 0.35, -22, 22);
-                const shiftY = clamp(spring.tiltX * 1.2 - spring.y * 0.35, -16, 16);
-                const lightX = clamp(28 + spring.tiltY * 4.2 + spring.x * 1.1, 4, 96);
-                const lightY = clamp(22 - spring.tiltX * 4.0 + spring.y * 1.2, 4, 92);
-                card.style.setProperty("--card-shift-x", shiftX.toFixed(2) + "px");
-                card.style.setProperty("--card-shift-y", shiftY.toFixed(2) + "px");
-                card.style.setProperty("--card-light-x", lightX.toFixed(1) + "%");
-                card.style.setProperty("--card-light-y", lightY.toFixed(1) + "%");
-            }
+            syncCombinedOpticalState();
 
             shakeRafId = window.requestAnimationFrame(stepShakeSpring);
         }
@@ -971,13 +1245,25 @@
                 return;
             }
 
+            const rotRate = extractValidVector(event.rotationRate);
+            if (rotRate) {
+                gyro.rateAlpha = rotRate.alpha !== undefined ? rotRate.alpha : (rotRate.z || 0);
+                gyro.rateBeta = rotRate.beta !== undefined ? rotRate.beta : (rotRate.x || 0);
+                gyro.rateGamma = rotRate.gamma !== undefined ? rotRate.gamma : (rotRate.y || 0);
+                diagnostics.rotRateAlpha = gyro.rateAlpha;
+                diagnostics.rotRateBeta = gyro.rateBeta;
+                diagnostics.rotRateGamma = gyro.rateGamma;
+            }
+
             const linearMag = Math.hypot(ax, ay, az);
             const jerkMag = prevAccel
                 ? Math.hypot(ax - prevAccel.x, ay - prevAccel.y, az - prevAccel.z)
                 : 0;
             prevAccel = { x: ax, y: ay, z: az };
 
-            const effectiveMag = Math.max(linearMag, linearMag * 0.6 + jerkMag * 0.4);
+            const rotRateMag = rotRate ? Math.hypot(diagnostics.rotRateAlpha, diagnostics.rotRateBeta, diagnostics.rotRateGamma) : 0;
+            const rotFactor = rotRateMag > 165 ? clamp((rotRateMag - 165) / 140, 0, 2.2) : 0;
+            const effectiveMag = Math.max(linearMag, linearMag * 0.62 + jerkMag * 0.34 + rotFactor);
             diagnostics.accelX = ax;
             diagnostics.accelY = ay;
             diagnostics.accelZ = az;
@@ -1016,6 +1302,21 @@
 
         function extractValidVector(vec) {
             if (!vec) return null;
+            const hasAlpha = Number.isFinite(vec.alpha) || Number.isFinite(vec.beta) || Number.isFinite(vec.gamma);
+            if (hasAlpha) {
+                const fa = Number.isFinite(vec.alpha);
+                const fb = Number.isFinite(vec.beta);
+                const fg = Number.isFinite(vec.gamma);
+                if ((fa ? 1 : 0) + (fb ? 1 : 0) + (fg ? 1 : 0) < 2) return null;
+                return {
+                    alpha: fa ? vec.alpha : 0,
+                    beta: fb ? vec.beta : 0,
+                    gamma: fg ? vec.gamma : 0,
+                    x: fb ? vec.beta : 0,
+                    y: fg ? vec.gamma : 0,
+                    z: fa ? vec.alpha : 0
+                };
+            }
             const fx = Number.isFinite(vec.x);
             const fy = Number.isFinite(vec.y);
             const fz = Number.isFinite(vec.z);
@@ -1024,42 +1325,70 @@
         }
 
         function bindMotionListener() {
-            if (motionBound || destroyed || isReducedMotion() || !hasDeviceMotionApi) {
+            if (destroyed || isReducedMotion()) {
                 return false;
             }
-            window.addEventListener("devicemotion", onDeviceMotion, { passive: true });
-            motionBound = true;
-            diagnostics.listenerActive = true;
-            return true;
+            if (!motionBound && hasDeviceMotionApi) {
+                window.addEventListener("devicemotion", onDeviceMotion, { passive: true });
+                motionBound = true;
+                diagnostics.listenerActive = true;
+            }
+            if (!orientationBound && hasDeviceOrientationApi) {
+                window.addEventListener("deviceorientation", onDeviceOrientation, { passive: true });
+                orientationBound = true;
+                diagnostics.orientationListenerActive = true;
+            }
+            return motionBound || orientationBound;
         }
 
         function unbindMotionListener() {
-            if (!motionBound) return;
-            window.removeEventListener("devicemotion", onDeviceMotion);
-            motionBound = false;
-            diagnostics.listenerActive = false;
+            if (motionBound) {
+                window.removeEventListener("devicemotion", onDeviceMotion);
+                motionBound = false;
+                diagnostics.listenerActive = false;
+            }
+            if (orientationBound) {
+                window.removeEventListener("deviceorientation", onDeviceOrientation);
+                orientationBound = false;
+                diagnostics.orientationListenerActive = false;
+            }
         }
 
         function unbindTapPermissionListeners() {
             card.removeEventListener("click", onUserActivationClick);
         }
 
-        function handlePermissionGranted(withAckShaker) {
+        function handlePermissionGranted(withAckShaker, motionOk, orientationOk) {
+            const allowMotion = motionOk !== false;
+            const allowOrientation = orientationOk !== false;
             permissionDecidedThisPage = true;
-            diagnostics.permissionStatus = "granted";
+            diagnostics.permissionStatus = allowMotion ? "granted" : "denied";
+            diagnostics.orientationPermissionStatus = allowOrientation ? "granted" : "denied";
             diagnostics.lastError = "";
-            writeStoredMotionPermission("granted");
-            unbindTapPermissionListeners();
-            removeMotionChip();
-            bindMotionListener();
-            if (withAckShaker) {
-                triggerShake({ intensity: shakeConfig.threshold + 2, subtleAck: true });
+            if (allowMotion || allowOrientation) {
+                writeStoredMotionPermission("granted");
+                unbindTapPermissionListeners();
+                removeMotionChip();
+                if (allowMotion && !motionBound && hasDeviceMotionApi) {
+                    window.addEventListener("devicemotion", onDeviceMotion, { passive: true });
+                    motionBound = true;
+                    diagnostics.listenerActive = true;
+                }
+                if (allowOrientation && !orientationBound && hasDeviceOrientationApi) {
+                    window.addEventListener("deviceorientation", onDeviceOrientation, { passive: true });
+                    orientationBound = true;
+                    diagnostics.orientationListenerActive = true;
+                }
+                if (withAckShaker && allowMotion) {
+                    triggerShake({ intensity: shakeConfig.threshold + 2, subtleAck: true });
+                }
             }
         }
 
         function handlePermissionDenied(errMsg) {
             permissionDecidedThisPage = true;
             diagnostics.permissionStatus = errMsg ? "error" : "denied";
+            diagnostics.orientationPermissionStatus = errMsg ? "error" : "denied";
             diagnostics.lastError = errMsg || "";
             writeStoredMotionPermission("denied");
             unbindTapPermissionListeners();
@@ -1072,19 +1401,21 @@
             }
         }
 
-        /* MUST be invoked synchronously inside a click call stack for iOS Safari WebKit gesture validation */
+        /* MUST invoke BOTH motion and orientation requestPermission() synchronously inside click stack */
         function requestMotionPermissionSync(withAckShaker) {
-            if (destroyed || !hasDeviceMotionApi) {
+            if (destroyed || (!hasDeviceMotionApi && !hasDeviceOrientationApi)) {
                 diagnostics.permissionStatus = "unsupported";
+                diagnostics.orientationPermissionStatus = "unsupported";
                 return Promise.resolve("unsupported");
             }
             if (!window.isSecureContext) {
                 diagnostics.permissionStatus = "insecure-context";
+                diagnostics.orientationPermissionStatus = "insecure-context";
                 diagnostics.lastError = "Requires HTTPS or localhost";
                 return Promise.resolve("insecure-context");
             }
             if (!requiresExplicitPermission) {
-                handlePermissionGranted(false);
+                handlePermissionGranted(false, hasDeviceMotionApi, hasDeviceOrientationApi);
                 return Promise.resolve("granted");
             }
             if (readStoredMotionPermission() === "denied" || (permissionDecidedThisPage && diagnostics.permissionStatus === "denied")) {
@@ -1095,9 +1426,15 @@
             }
 
             permissionInFlight = true;
-            let reqPromise;
+            let motionPromise = Promise.resolve(hasDeviceMotionApi ? "granted" : "unsupported");
+            let orientationPromise = Promise.resolve(hasDeviceOrientationApi ? "granted" : "unsupported");
             try {
-                reqPromise = window.DeviceMotionEvent.requestPermission();
+                if (requiresMotionPermission) {
+                    motionPromise = Promise.resolve(window.DeviceMotionEvent.requestPermission());
+                }
+                if (requiresOrientationPermission) {
+                    orientationPromise = Promise.resolve(window.DeviceOrientationEvent.requestPermission());
+                }
             } catch (syncErr) {
                 permissionInFlight = false;
                 const msg = syncErr && syncErr.message ? syncErr.message : String(syncErr || "Blocked");
@@ -1105,11 +1442,16 @@
                 return Promise.resolve("error");
             }
 
-            return Promise.resolve(reqPromise)
-                .then(function (result) {
+            return Promise.all([
+                motionPromise.catch(function () { return "denied"; }),
+                orientationPromise.catch(function () { return "denied"; })
+            ])
+                .then(function (results) {
                     permissionInFlight = false;
-                    if (result === "granted") {
-                        handlePermissionGranted(Boolean(withAckShaker));
+                    const motionGranted = results[0] === "granted";
+                    const orientationGranted = results[1] === "granted";
+                    if (motionGranted || orientationGranted) {
+                        handlePermissionGranted(Boolean(withAckShaker), motionGranted, orientationGranted);
                         return "granted";
                     }
                     handlePermissionDenied("");
@@ -1130,6 +1472,7 @@
         function onVisibilityChange() {
             if (document.visibilityState === "hidden") {
                 resetShakeVisuals();
+                resetGyroVisuals();
             }
         }
 
@@ -1137,6 +1480,7 @@
             if (destroyed) return;
             destroyed = true;
             resetShakeVisuals();
+            resetGyroVisuals();
             unbindTapPermissionListeners();
             removeMotionChip();
             unbindMotionListener();
@@ -1150,40 +1494,47 @@
 
         if (reducedMotion) {
             diagnostics.permissionStatus = "reduced-motion";
-        } else if (!hasDeviceMotionApi) {
+            diagnostics.orientationPermissionStatus = "reduced-motion";
+        } else if (!hasDeviceMotionApi && !hasDeviceOrientationApi) {
             diagnostics.permissionStatus = window.isSecureContext ? "unsupported" : "insecure-context";
-            diagnostics.lastError = window.isSecureContext ? "" : "HTTPS required for DeviceMotionEvent";
+            diagnostics.orientationPermissionStatus = diagnostics.permissionStatus;
+            diagnostics.lastError = window.isSecureContext ? "" : "HTTPS required for motion and orientation APIs";
         } else {
             const cachedPerm = readStoredMotionPermission();
 
             if (!requiresExplicitPermission) {
-                diagnostics.permissionStatus = "granted";
+                diagnostics.permissionStatus = hasDeviceMotionApi ? "granted" : "unsupported";
+                diagnostics.orientationPermissionStatus = hasDeviceOrientationApi ? "granted" : "unsupported";
                 bindMotionListener();
             } else if (cachedPerm === "denied") {
                 diagnostics.permissionStatus = "denied";
+                diagnostics.orientationPermissionStatus = "denied";
             } else if (!isAppleTouchDevice && navigator.permissions && typeof navigator.permissions.query === "function") {
                 /* On Android/Chromium where requestPermission exists cleanly, silently check if already granted */
                 diagnostics.permissionStatus = "checking";
                 navigator.permissions.query({ name: "accelerometer" }).then(function (permObj) {
                     if (destroyed) return;
                     if (permObj && permObj.state === "granted") {
-                        handlePermissionGranted(false);
+                        handlePermissionGranted(false, hasDeviceMotionApi, hasDeviceOrientationApi);
                     } else if (permObj && permObj.state === "denied") {
                         handlePermissionDenied("");
                     } else {
                         diagnostics.permissionStatus = "prompt-required";
+                        diagnostics.orientationPermissionStatus = "prompt-required";
                         ensureMotionChip();
                         card.addEventListener("click", onUserActivationClick, { passive: true });
                     }
                 }).catch(function () {
                     if (destroyed) return;
                     diagnostics.permissionStatus = "prompt-required";
+                    diagnostics.orientationPermissionStatus = "prompt-required";
                     ensureMotionChip();
                     card.addEventListener("click", onUserActivationClick, { passive: true });
                 });
             } else {
                 /* On iOS Safari: DO NOT auto-request or attach listener until user gesture grants permission */
                 diagnostics.permissionStatus = "prompt-required";
+                diagnostics.orientationPermissionStatus = "prompt-required";
                 ensureMotionChip();
                 card.addEventListener("click", onUserActivationClick, { passive: true });
             }
@@ -1229,6 +1580,36 @@
             getShakeConfig: function () {
                 return Object.assign({}, shakeConfig);
             },
+            configureGyro: function (opts) {
+                if (!opts || typeof opts !== "object") return Object.assign({}, gyroConfig);
+                if (typeof opts.enabled === "boolean") {
+                    gyroConfig.enabled = opts.enabled;
+                    if (!opts.enabled) resetGyroVisuals();
+                }
+                if (Number.isFinite(opts.sensitivity) && opts.sensitivity > 0) {
+                    gyroConfig.sensitivity = opts.sensitivity;
+                }
+                if (Number.isFinite(opts.maxTiltXDeg) && opts.maxTiltXDeg > 0) {
+                    gyroConfig.maxTiltXDeg = opts.maxTiltXDeg;
+                }
+                if (Number.isFinite(opts.maxTiltYDeg) && opts.maxTiltYDeg > 0) {
+                    gyroConfig.maxTiltYDeg = opts.maxTiltYDeg;
+                }
+                if (Number.isFinite(opts.maxRotZDeg) && opts.maxRotZDeg > 0) {
+                    gyroConfig.maxRotZDeg = opts.maxRotZDeg;
+                }
+                if (Number.isFinite(opts.smoothingRate) && opts.smoothingRate > 0) {
+                    gyroConfig.smoothingRate = opts.smoothingRate;
+                }
+                if (Number.isFinite(opts.deadzoneDeg) && opts.deadzoneDeg >= 0) {
+                    gyroConfig.deadzoneDeg = opts.deadzoneDeg;
+                }
+                return Object.assign({}, gyroConfig);
+            },
+            getGyroConfig: function () {
+                return Object.assign({}, gyroConfig);
+            },
+            calibrateGyro: calibrateGyro,
             getMotionDiagnostics: function () {
                 return Object.assign({ summary: getDiagnosisSummary() }, diagnostics);
             },

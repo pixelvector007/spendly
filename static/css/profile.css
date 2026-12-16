@@ -725,15 +725,28 @@
         --card-g2-color 760ms var(--ease-out);
 }
 
-.spending-card-stage.is-shaking .spending-card-aura {
-    opacity: calc(0.24 + var(--card-shake-energy, 0) * 0.42);
-    transform: scale(calc(1 + var(--card-shake-energy, 0) * 0.16));
+.spending-card-stage.is-shaking .spending-card-aura,
+.spending-card-stage.has-gyro-active .spending-card-aura {
+    opacity: calc(0.24 + var(--card-combined-energy, var(--card-shake-energy, 0)) * 0.42);
+    transform: scale(calc(1 + var(--card-combined-energy, var(--card-shake-energy, 0)) * 0.16));
     filter: blur(28px);
     transition: opacity 60ms linear, transform 60ms linear;
 }
 
 .spending-card-stage:hover .spending-card-aura {
     opacity: 0.34;
+}
+
+.spending-card-gyro {
+    width: 100%;
+    transform-style: preserve-3d;
+    transform-origin: 50% 50%;
+    transform:
+        translate3d(var(--card-gyro-x, 0px), var(--card-gyro-y, 0px), 0)
+        rotateX(var(--card-gyro-tilt-x, 0deg))
+        rotateY(var(--card-gyro-tilt-y, 0deg))
+        rotateZ(var(--card-gyro-rot, 0deg));
+    will-change: transform;
 }
 
 .spending-card-shake {
@@ -772,6 +785,15 @@
     transition:
         transform 90ms linear,
         box-shadow 260ms var(--ease-out);
+}
+
+.spending-card.spending-visual.has-gyro-active:not(.is-shaking) {
+    box-shadow:
+        var(--card-gyro-shadow-x, 0px) var(--card-gyro-shadow-y, 14px) 34px rgba(0, 0, 0, calc(0.18 + var(--card-gyro-energy, 0) * 0.14)),
+        0 6px 18px var(--card-glow-color);
+    transition:
+        box-shadow 120ms linear,
+        border-color 260ms var(--ease-out);
 }
 
 .spending-card.spending-visual.is-shaking {
@@ -1004,8 +1026,9 @@
     opacity: 0.65;
 }
 
-.spending-card.spending-visual.is-shaking .spending-card-sheen {
-    opacity: calc(0.38 + var(--card-shake-energy, 0) * 0.56);
+.spending-card.spending-visual.is-shaking .spending-card-sheen,
+.spending-card.spending-visual.has-gyro-active .spending-card-sheen {
+    opacity: calc(0.36 + max(var(--card-shake-energy, 0), calc(var(--card-gyro-energy, 0) * 0.65)) * 0.54);
     transition: none;
 }
 
@@ -4839,7 +4862,16 @@ html[data-resolved-theme="light"] .calendar-cell--tier-4 {
 /* Light Theme Specular & Contrast Adjustments                         */
 /* ------------------------------------------------------------------ */
 
-html[data-resolved-theme="light"] .spending-card.spending-visual.is-shaking {
+html[data-resolved-theme="light"] .spending-card.spending-visual.has-gyro-active:not(.is-shaking) {
+    box-shadow:
+        var(--card-gyro-shadow-x, 0px) var(--card-gyro-shadow-y, 14px) 34px rgba(0, 0, 0, calc(0.18 + var(--card-gyro-energy, 0) * 0.14)),
+        0 6px 18px var(--card-glow-color);
+    transition:
+        box-shadow 120ms linear,
+        border-color 260ms var(--ease-out);
+}
+
+.spending-card.spending-visual.is-shaking {
     box-shadow:
         var(--card-shake-shadow-x, 0px) var(--card-shake-shadow-y, 24px) 54px rgba(15, 23, 42, calc(0.14 + var(--card-shake-energy, 0) * 0.16)),
         0 10px 24px var(--card-glow-color);
@@ -5018,6 +5050,7 @@ html[data-resolved-theme="light"] .donut-slice.is-highlighted {
     }
 
     .spending-card,
+    .spending-card-gyro,
     .spending-card-shake,
     .spending-card-mesh,
     .spending-visual-sculpture {

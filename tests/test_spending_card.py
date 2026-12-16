@@ -267,17 +267,27 @@ def test_spending_card_device_motion_shake_and_liquid_glass_integration():
     card_js = (ROOT_DIR / "static" / "js" / "spending_card.js").read_text(encoding="utf-8")
     dashboard_html = (ROOT_DIR / "templates" / "dashboard.html").read_text(encoding="utf-8")
 
+    assert 'id="spendingCardGyro"' in dashboard_html
     assert 'id="spendingCardShake"' in dashboard_html
     assert "spendingMotionDebug" not in card_js
     assert "spending-motion-debug" not in profile_css
     assert "testShakeAnimationBtn" not in card_js
     assert "Test Shake Animation" not in card_js
+    assert "spendingSensorDiagPanel" not in card_js
+    assert "spending-motion-diag" not in profile_css
 
     # Dedicated shake transform wrapper & center origin preserving Liquid Glass layers
     for css_token in (
+        ".spending-card-gyro",
         ".spending-card-shake",
         ".spending-motion-chip",
         "transform-origin: 50% 50%;",
+        "--card-gyro-x",
+        "--card-gyro-y",
+        "--card-gyro-tilt-x",
+        "--card-gyro-tilt-y",
+        "--card-gyro-rot",
+        "--card-gyro-energy",
         "--card-shake-x",
         "--card-shake-y",
         "--card-shake-rot",
@@ -288,6 +298,7 @@ def test_spending_card_device_motion_shake_and_liquid_glass_integration():
         "--card-shake-shadow-x",
         "--card-shake-shadow-y",
         ".spending-card-showcase[data-reveal=\"mask\"].is-visible",
+        ".spending-card.spending-visual.has-gyro-active",
         ".spending-card.spending-visual.is-shaking",
         ".spending-card-stage.is-shaking .spending-card-aura",
     ):
@@ -296,9 +307,12 @@ def test_spending_card_device_motion_shake_and_liquid_glass_integration():
     assert ".spending-card.spending-visual.is-shaking .spending-card-edge::before" in style_css
     assert ".spending-card.spending-visual.is-shaking .spending-card-edge::after" in style_css
 
-    # DeviceMotion API integration, time-constant gravity filter, synchronous iOS permission, diagnostics, & cleanup
+    # DeviceMotion + DeviceOrientation dual-sensor APIs, filtering, calibration & cleanup
     for js_symbol in (
         "DeviceMotionEvent",
+        "DeviceOrientationEvent",
+        "deviceorientation",
+        "rotationRate",
         "requestPermission",
         "devicemotion",
         "accelerationIncludingGravity",
@@ -307,6 +321,9 @@ def test_spending_card_device_motion_shake_and_liquid_glass_integration():
         "cooldownMs",
         "threshold",
         "configureShake",
+        "configureGyro",
+        "getGyroConfig",
+        "calibrateGyro",
         "triggerShake",
         "requestMotionPermission",
         "getMotionDiagnostics",
