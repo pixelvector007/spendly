@@ -52,6 +52,33 @@
 
     <div class="ambient-backdrop" aria-hidden="true"></div>
 
+    <svg class="liquid-optics-svg" width="0" height="0" aria-hidden="true" focusable="false">
+        <defs>
+            <filter id="spendlyLiquidLens" x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB">
+                <feImage id="spendlyLiquidLensMap" href="" x="0" y="0" width="100%" height="100%" preserveAspectRatio="none" result="lensMap" />
+                <feDisplacementMap in="SourceGraphic" in2="lensMap" scale="10" xChannelSelector="R" yChannelSelector="G" result="dispR" />
+                <feColorMatrix in="dispR" type="matrix" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" result="chanR" />
+                <feDisplacementMap in="SourceGraphic" in2="lensMap" scale="12.2" xChannelSelector="R" yChannelSelector="G" result="dispG" />
+                <feColorMatrix in="dispG" type="matrix" values="0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0" result="chanG" />
+                <feDisplacementMap in="SourceGraphic" in2="lensMap" scale="14.5" xChannelSelector="R" yChannelSelector="G" result="dispB" />
+                <feColorMatrix in="dispB" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0" result="chanB" />
+                <feBlend in="chanR" in2="chanG" mode="screen" result="chanRG" />
+                <feBlend in="chanRG" in2="chanB" mode="screen" result="refracted" />
+            </filter>
+            <filter id="spendlyDropletLens" x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB">
+                <feImage id="spendlyDropletLensMap" href="" x="0" y="0" width="100%" height="100%" preserveAspectRatio="none" result="dropletMap" />
+                <feDisplacementMap in="SourceGraphic" in2="dropletMap" scale="7" xChannelSelector="R" yChannelSelector="G" result="dropR" />
+                <feColorMatrix in="dropR" type="matrix" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" result="dropChanR" />
+                <feDisplacementMap in="SourceGraphic" in2="dropletMap" scale="8.6" xChannelSelector="R" yChannelSelector="G" result="dropG" />
+                <feColorMatrix in="dropG" type="matrix" values="0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0" result="dropChanG" />
+                <feDisplacementMap in="SourceGraphic" in2="dropletMap" scale="10.2" xChannelSelector="R" yChannelSelector="G" result="dropB" />
+                <feColorMatrix in="dropB" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0" result="dropChanB" />
+                <feBlend in="dropChanR" in2="dropChanG" mode="screen" result="dropRG" />
+                <feBlend in="dropRG" in2="dropChanB" mode="screen" result="dropRefracted" />
+            </filter>
+        </defs>
+    </svg>
+
     <header class="top-utility-header" aria-label="Workspace utility bar">
         <div class="top-utility-inner">
             <a href="{{ url_for('dashboard') if 'user_id' in session else url_for('landing') }}" class="top-brand">
@@ -288,6 +315,7 @@
     <script src="{{ url_for('static', filename='js/liquid_controls.js') }}"></script>
     <script src="{{ url_for('static', filename='js/main.js') }}"></script>
     <script src="{{ url_for('static', filename='js/liquid_nav.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/liquid_optics.js') }}"></script>
     {% block scripts %}{% endblock %}
 </body>
 </html>

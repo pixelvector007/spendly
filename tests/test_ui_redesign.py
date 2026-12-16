@@ -325,13 +325,18 @@ def test_scoped_liquid_glass_apple_tokens_and_reduced_motion():
 
 
 def test_liquid_glass_rainbow_iridescence_and_edge_refraction():
-    """Liquid Glass surfaces apply edge-masked rainbow iridescence in dark & light modes with GPU motion & reduced-motion safety."""
+    """Liquid Glass surfaces apply authentic optical speculars, ambient color spill, localized corner dispersion, SVG edge lensing, and reduced-motion safety."""
     style_css = (ROOT_DIR / "static" / "css" / "style.css").read_text(encoding="utf-8")
     dashboard_css = (ROOT_DIR / "static" / "css" / "dashboard.css").read_text(encoding="utf-8")
     profile_css = (ROOT_DIR / "static" / "css" / "profile.css").read_text(encoding="utf-8")
     landing_css = (ROOT_DIR / "static" / "css" / "landing.css").read_text(encoding="utf-8")
+    base_html = (ROOT_DIR / "templates" / "base.html").read_text(encoding="utf-8")
+    optics_js = (ROOT_DIR / "static" / "js" / "liquid_optics.js").read_text(encoding="utf-8")
 
-    # Dark and light theme blocks must both define the full iridescent refraction token set
+    # Reject uniform conic rainbow gradient borders in favor of optical refraction & localized spectral bevels
+    assert "conic-gradient(" not in style_css, "Optical Liquid Glass must not use generic conic-gradient rainbow rings"
+
+    # Dark and light theme blocks must both define the optical specular, spill, and dispersion tokens
     dark_marker = ':root,\nhtml[data-resolved-theme="dark"] {'
     light_marker = 'html[data-resolved-theme="light"] {'
     dark_start = style_css.index(dark_marker)
@@ -340,22 +345,29 @@ def test_liquid_glass_rainbow_iridescence_and_edge_refraction():
     dark_block = style_css[dark_start:light_start]
     light_block = style_css[light_start:theme_switch_start]
 
-    irid_tokens = (
-        "--glass-irid-rim-a:",
-        "--glass-irid-rim-b:",
+    optical_tokens = (
+        "--env-spill-a-color:",
+        "--env-spill-b-color:",
+        "--env-spill-c-color:",
+        "--env-spill-d-color:",
+        "--glass-cursor-peak:",
+        "--glass-cursor-edge-peak:",
+        "--glass-cursor-pool:",
+        "--glass-cursor-fringe:",
+        "--glass-dock-glaze:",
+        "--glass-specular-rim:",
+        "--glass-spectral-bevel:",
         "--glass-irid-nav-caustic:",
-        "--glass-irid-dock-sweep:",
         "--glass-droplet-disp-cool:",
         "--glass-droplet-disp-warm:",
         "--glass-droplet-disp-gold:",
         "--glass-slider-refract-shadow:",
     )
     for block_name, block_text in (("dark", dark_block), ("light", light_block)):
-        for tok in irid_tokens:
+        for tok in optical_tokens:
             assert tok in block_text, f"Missing {tok} in {block_name} theme block"
-        assert "conic-gradient(" in block_text, f"Expected seamless conic dispersion in {block_name} theme block"
 
-    # Masked edge refraction must cover all existing Liquid Glass surfaces
+    # Masked specular rim & localized curved-corner spectral bevels must cover Liquid Glass surfaces
     assert "@supports ((mask-composite: exclude) or (-webkit-mask-composite: xor))" in style_css
     assert "mask-composite: exclude;" in style_css
     assert "-webkit-mask-composite: xor;" in style_css
@@ -386,16 +398,29 @@ def test_liquid_glass_rainbow_iridescence_and_edge_refraction():
         ".spending-card-edge::before",
         ".spending-orb-core::before",
     ):
-        assert glass_selector in style_css, f"Missing edge refraction rule for {glass_selector}"
+        assert glass_selector in style_css, f"Missing optical edge rule for {glass_selector}"
 
-    # GPU-friendly lighting animations and reduced-motion fallbacks
-    assert "@keyframes glassIridescentDrift" in style_css
-    assert "@keyframes glassDockLightGlide" in style_css
+    # Ambient spill, cursor light pool, item hover glow, and SVG displacement filters
+    assert "@keyframes glassAmbientBreathe" in style_css
+    assert "@keyframes glassSpectralBreath" in style_css
+    assert ".liquid-dock-glass::before" in style_css
     assert ".liquid-dock-glass::after" in style_css
+    assert ".liquid-dock-item::before" in style_css
+    assert "html.has-svg-backdrop-lens .liquid-dock-glass" in style_css
     assert ".liquid-droplet-specular" in style_css
     assert "--droplet-sheen-x" in style_css
 
+    assert '<svg class="liquid-optics-svg"' in base_html
+    assert 'id="spendlyLiquidLens"' in base_html
+    assert 'id="spendlyDropletLens"' in base_html
+    assert "<feDisplacementMap" in base_html
+    assert "js/liquid_optics.js" in base_html
+
+    for js_symbol in ("initSvgEdgeLensing", "initAmbientSpillSystem", "initCursorIllumination", "prefersReducedMotion"):
+        assert js_symbol in optics_js, f"Missing {js_symbol} in liquid_optics.js"
+
     reduced_block = style_css[style_css.index("@media (prefers-reduced-motion: reduce)") :]
+    assert ".liquid-dock-glass::before" in reduced_block
     assert ".liquid-dock-glass::after" in reduced_block
     assert "animation: none !important;" in reduced_block
 

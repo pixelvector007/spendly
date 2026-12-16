@@ -135,7 +135,9 @@
     padding: 0.38rem;
     border-radius: 999px;
     background-color: var(--glass-bg-subtle);
-    background-image: var(--glass-irid-nav-caustic);
+    background-image:
+        radial-gradient(circle 104px at var(--glass-cursor-x, 50%) var(--glass-cursor-y, 20%), rgb(255 255 255 / calc(var(--glass-cursor-alpha, 0) * var(--glass-cursor-peak, 0.09))) 0%, transparent 74%),
+        var(--glass-irid-nav-caustic);
     border: 1px solid var(--glass-border-outer);
     box-shadow: var(--glass-highlight-soft), var(--shadow-xs);
 }

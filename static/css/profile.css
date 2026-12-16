@@ -708,6 +708,11 @@
         --card-g2-color 760ms var(--ease-out);
 }
 
+.spending-card-stage.is-shaking .spending-card-aura {
+    opacity: calc(0.22 + var(--card-shake-energy, 0) * 0.14);
+    transition: opacity 90ms linear;
+}
+
 .spending-card-stage:hover .spending-card-aura {
     opacity: 0.34;
 }
@@ -719,9 +724,13 @@
     border-radius: var(--radius-xl);
     border: 1px solid var(--border);
     overflow: hidden;
+    transform-origin: 50% 50%;
     transform-style: preserve-3d;
-    transform: rotateX(calc(var(--card-tilt-x, 0deg) + var(--scroll-center, 0) * 1.4deg))
-               rotateY(var(--card-tilt-y, 0deg));
+    transform:
+        translate3d(var(--card-shake-x, 0px), var(--card-shake-y, 0px), 0)
+        rotateZ(var(--card-shake-rot, 0deg))
+        rotateX(calc(var(--card-tilt-x, 0deg) + var(--card-shake-tilt-x, 0deg) + var(--scroll-center, 0) * 1.4deg))
+        rotateY(calc(var(--card-tilt-y, 0deg) + var(--card-shake-tilt-y, 0deg)));
     box-shadow: var(--shadow-md);
     transition:
         transform 480ms var(--ease-out),
@@ -734,6 +743,12 @@
     transition:
         transform 90ms linear,
         box-shadow 260ms var(--ease-out);
+}
+
+.spending-card.spending-visual.is-shaking {
+    transition:
+        box-shadow 220ms var(--ease-out),
+        border-color 220ms var(--ease-out);
 }
 
 .spending-card.spending-visual:hover {
@@ -804,6 +819,40 @@
         --card-g6-ry 760ms var(--ease-out),
         --card-g6-x 760ms var(--ease-out),
         --card-g6-y 760ms var(--ease-out);
+}
+
+.spending-card.spending-visual.is-shaking .spending-card-mesh {
+    transition:
+        --card-base-start 760ms var(--ease-out),
+        --card-base-end 760ms var(--ease-out),
+        --card-g1-color 760ms var(--ease-out),
+        --card-g1-mid 760ms var(--ease-out),
+        --card-g1-rx 760ms var(--ease-out),
+        --card-g1-ry 760ms var(--ease-out),
+        --card-g1-x 760ms var(--ease-out),
+        --card-g1-y 760ms var(--ease-out),
+        --card-g2-color 760ms var(--ease-out),
+        --card-g2-mid 760ms var(--ease-out),
+        --card-g2-rx 760ms var(--ease-out),
+        --card-g2-ry 760ms var(--ease-out),
+        --card-g2-x 760ms var(--ease-out),
+        --card-g2-y 760ms var(--ease-out),
+        --card-g3-color 760ms var(--ease-out),
+        --card-g3-mid 760ms var(--ease-out),
+        --card-g3-rx 760ms var(--ease-out),
+        --card-g3-ry 760ms var(--ease-out),
+        --card-g4-color 760ms var(--ease-out),
+        --card-g4-mid 760ms var(--ease-out),
+        --card-g4-rx 760ms var(--ease-out),
+        --card-g4-ry 760ms var(--ease-out),
+        --card-g5-color 760ms var(--ease-out),
+        --card-g5-mid 760ms var(--ease-out),
+        --card-g5-rx 760ms var(--ease-out),
+        --card-g5-ry 760ms var(--ease-out),
+        --card-g6-color 760ms var(--ease-out),
+        --card-g6-mid 760ms var(--ease-out),
+        --card-g6-rx 760ms var(--ease-out),
+        --card-g6-ry 760ms var(--ease-out);
 }
 
 .spending-card.spending-visual:hover .spending-card-mesh {
@@ -886,6 +935,11 @@
 
 .spending-card.spending-visual:hover .spending-card-sheen {
     opacity: 0.65;
+}
+
+.spending-card.spending-visual.is-shaking .spending-card-sheen {
+    opacity: calc(0.35 + var(--card-shake-energy, 0) * 0.42);
+    transition: none;
 }
 
 .spending-card-edge {

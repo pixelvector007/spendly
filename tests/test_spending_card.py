@@ -258,3 +258,45 @@ def test_spending_card_css_properties_and_js_assets_present():
     assert "radial-gradient" in profile_css
     assert "SpendlySpendingCard" in card_js
     assert "computeComposition" in card_js
+
+
+def test_spending_card_device_motion_shake_and_liquid_glass_integration():
+    """Verify DeviceMotion shake physics, cooldown/thresholds, iOS permission gating, Liquid Glass highlight response, and cleanup."""
+    style_css = (ROOT_DIR / "static" / "css" / "style.css").read_text(encoding="utf-8")
+    profile_css = (ROOT_DIR / "static" / "css" / "profile.css").read_text(encoding="utf-8")
+    card_js = (ROOT_DIR / "static" / "js" / "spending_card.js").read_text(encoding="utf-8")
+
+    # Shake transform composition & center origin on existing card without altering dimensions
+    for css_token in (
+        "transform-origin: 50% 50%;",
+        "--card-shake-x",
+        "--card-shake-y",
+        "--card-shake-rot",
+        "--card-shake-tilt-x",
+        "--card-shake-tilt-y",
+        "--card-shake-energy",
+        ".spending-card.spending-visual.is-shaking",
+        ".spending-card-stage.is-shaking .spending-card-aura",
+    ):
+        assert css_token in profile_css, f"Missing {css_token} in profile.css"
+
+    assert ".spending-card.spending-visual.is-shaking .spending-card-edge::before" in style_css
+    assert ".spending-card.spending-visual.is-shaking .spending-card-edge::after" in style_css
+
+    # DeviceMotion API integration, threshold, cooldown, iOS permission, spring rAF, cleanup & reduced motion
+    for js_symbol in (
+        "DeviceMotionEvent",
+        "requestPermission",
+        "devicemotion",
+        "accelerationIncludingGravity",
+        "cooldownMs",
+        "threshold",
+        "configureShake",
+        "triggerShake",
+        "requestMotionPermission",
+        "destroyMotion",
+        "isReducedMotion",
+        "pagehide",
+        "visibilitychange",
+    ):
+        assert js_symbol in card_js, f"Missing {js_symbol} in spending_card.js"
