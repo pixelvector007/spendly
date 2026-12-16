@@ -284,10 +284,23 @@ html[data-resolved-theme="dark"] {
     --glass-blur-regular: blur(24px) saturate(180%);
     --glass-blur-elevated: blur(34px) saturate(195%);
 
-    --glass-tint-subtle: linear-gradient(165deg, rgba(255, 255, 255, 0.065) 0%, rgba(255, 255, 255, 0.025) 100%);
-    --glass-tint: linear-gradient(165deg, rgba(44, 44, 48, 0.76) 0%, rgba(24, 24, 28, 0.72) 100%);
-    --glass-tint-elevated: linear-gradient(168deg, rgba(44, 44, 48, 0.92) 0%, rgba(24, 24, 28, 0.88) 100%);
-    --glass-tint-accent: linear-gradient(155deg, rgba(36, 36, 40, 0.86) 0%, rgba(10, 132, 255, 0.14) 100%);
+    --glass-tint-subtle:
+        radial-gradient(52% 68% at 6% 4%, rgba(126, 232, 255, 0.045) 0%, transparent 56%),
+        radial-gradient(48% 62% at 94% 96%, rgba(255, 178, 132, 0.038) 0%, transparent 54%),
+        linear-gradient(165deg, rgba(255, 255, 255, 0.065) 0%, rgba(255, 255, 255, 0.025) 100%);
+    --glass-tint:
+        radial-gradient(56% 70% at 4% 4%, rgba(126, 232, 255, 0.065) 0%, rgba(192, 158, 255, 0.028) 38%, transparent 62%),
+        radial-gradient(50% 64% at 96% 96%, rgba(255, 178, 132, 0.055) 0%, rgba(255, 162, 214, 0.024) 38%, transparent 60%),
+        linear-gradient(165deg, rgba(44, 44, 48, 0.76) 0%, rgba(24, 24, 28, 0.72) 100%);
+    --glass-tint-elevated:
+        radial-gradient(54% 64% at 4% 4%, rgba(126, 232, 255, 0.072) 0%, rgba(192, 158, 255, 0.030) 36%, transparent 60%),
+        radial-gradient(46% 56% at 96% 6%, rgba(255, 162, 214, 0.042) 0%, transparent 52%),
+        radial-gradient(50% 60% at 96% 96%, rgba(255, 224, 146, 0.050) 0%, rgba(255, 178, 128, 0.024) 36%, transparent 58%),
+        linear-gradient(168deg, rgba(44, 44, 48, 0.92) 0%, rgba(24, 24, 28, 0.88) 100%);
+    --glass-tint-accent:
+        radial-gradient(54% 66% at 4% 4%, rgba(126, 232, 255, 0.075) 0%, transparent 58%),
+        radial-gradient(48% 60% at 96% 96%, rgba(255, 162, 214, 0.048) 0%, transparent 56%),
+        linear-gradient(155deg, rgba(36, 36, 40, 0.86) 0%, rgba(10, 132, 255, 0.14) 100%);
     --glass-nav-blur: rgba(22, 22, 24, 0.74);
 
     --glass-border-outer: rgba(255, 255, 255, 0.13);
@@ -305,13 +318,19 @@ html[data-resolved-theme="dark"] {
     --glass-row-hover: rgba(255, 255, 255, 0.045);
 
     /* Slider Pill, Dock & Overlay Semantic Tokens */
-    --glass-pill-bg: linear-gradient(180deg, rgba(60, 60, 64, 0.94) 0%, rgba(42, 42, 46, 0.90) 100%);
+    --glass-pill-bg:
+        radial-gradient(64% 84% at 14% 12%, rgba(130, 232, 255, 0.095) 0%, transparent 60%),
+        radial-gradient(58% 78% at 88% 88%, rgba(255, 168, 214, 0.080) 0%, transparent 58%),
+        linear-gradient(180deg, rgba(60, 60, 64, 0.94) 0%, rgba(42, 42, 46, 0.90) 100%);
     --glass-pill-border: rgba(255, 255, 255, 0.16);
     --glass-pill-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.20), 0 3px 12px rgba(0, 0, 0, 0.44);
     --glass-dock-bg: rgba(24, 24, 27, 0.74);
     --glass-dock-rim: rgba(255, 255, 255, 0.15);
     --glass-dock-shadow: 0 20px 52px rgba(0, 0, 0, 0.62), 0 4px 14px rgba(0, 0, 0, 0.36);
-    --glass-droplet-bg: linear-gradient(180deg, rgba(66, 66, 70, 0.88) 0%, rgba(44, 44, 48, 0.84) 100%);
+    --glass-droplet-bg:
+        radial-gradient(65% 88% at 16% 14%, rgba(130, 232, 255, 0.11) 0%, transparent 64%),
+        radial-gradient(60% 82% at 86% 88%, rgba(255, 162, 214, 0.09) 0%, transparent 62%),
+        linear-gradient(180deg, rgba(66, 66, 70, 0.88) 0%, rgba(44, 44, 48, 0.84) 100%);
     --glass-droplet-sheen: rgba(255, 255, 255, 0.20);
     --glass-modal-backdrop: rgba(0, 0, 0, 0.56);
     --glass-sheet-handle: rgba(255, 255, 255, 0.26);
@@ -319,6 +338,63 @@ html[data-resolved-theme="dark"] {
     --glass-close-bg-hover: rgba(255, 255, 255, 0.15);
     --glass-kbd-bg: rgba(255, 255, 255, 0.08);
     --glass-kbd-border: rgba(255, 255, 255, 0.14);
+
+    /* Apple Liquid Glass Iridescent Edge Refraction Tokens */
+    --glass-irid-rim-a: conic-gradient(
+        from 316deg at 50% 50%,
+        rgba(255, 255, 255, 0.34) 0deg,
+        rgba(126, 232, 255, 0.30) 24deg,
+        rgba(120, 178, 255, 0.25) 52deg,
+        rgba(192, 158, 255, 0.26) 78deg,
+        rgba(255, 162, 214, 0.23) 102deg,
+        rgba(255, 255, 255, 0.06) 128deg,
+        rgba(255, 228, 146, 0.21) 152deg,
+        rgba(255, 178, 128, 0.25) 178deg,
+        rgba(255, 162, 214, 0.24) 204deg,
+        rgba(192, 158, 255, 0.18) 234deg,
+        rgba(120, 178, 255, 0.17) 264deg,
+        rgba(255, 255, 255, 0.06) 296deg,
+        rgba(126, 232, 255, 0.25) 328deg,
+        rgba(255, 255, 255, 0.34) 360deg
+    );
+    --glass-irid-rim-b: conic-gradient(
+        from 136deg at 50% 50%,
+        rgba(255, 255, 255, 0.28) 0deg,
+        rgba(255, 162, 214, 0.26) 26deg,
+        rgba(255, 178, 128, 0.22) 56deg,
+        rgba(255, 228, 146, 0.20) 84deg,
+        rgba(255, 255, 255, 0.05) 116deg,
+        rgba(126, 232, 255, 0.29) 150deg,
+        rgba(120, 178, 255, 0.26) 184deg,
+        rgba(192, 158, 255, 0.25) 218deg,
+        rgba(255, 162, 214, 0.21) 250deg,
+        rgba(255, 255, 255, 0.05) 288deg,
+        rgba(126, 232, 255, 0.22) 326deg,
+        rgba(255, 255, 255, 0.28) 360deg
+    );
+    --glass-irid-nav-caustic:
+        radial-gradient(64% 92% at 14% 12%, rgba(126, 232, 255, 0.065) 0%, transparent 62%),
+        radial-gradient(58% 84% at 86% 88%, rgba(255, 168, 214, 0.055) 0%, transparent 60%);
+    --glass-irid-dock-sweep: linear-gradient(
+        106deg,
+        transparent 10%,
+        rgba(126, 232, 255, 0.045) 28%,
+        rgba(192, 158, 255, 0.040) 42%,
+        rgba(255, 255, 255, 0.075) 50%,
+        rgba(255, 162, 214, 0.042) 58%,
+        rgba(255, 206, 138, 0.035) 72%,
+        transparent 90%
+    );
+    --glass-droplet-disp-cool: rgba(126, 228, 255, 0.14);
+    --glass-droplet-disp-warm: rgba(255, 168, 212, 0.13);
+    --glass-droplet-disp-gold: rgba(255, 224, 146, 0.085);
+    --glass-slider-refract-shadow:
+        inset 1px 1px 0 rgba(126, 232, 255, 0.13),
+        inset -1px -1px 0 rgba(255, 168, 212, 0.11);
+    --glass-irid-opacity-subtle: 0.56;
+    --glass-irid-opacity-regular: 0.72;
+    --glass-irid-opacity-elevated: 0.84;
+    --glass-irid-opacity-hover: 0.96;
 
     /* Calendar Intensity Tiers (Restrained System Blue) */
     --calendar-tier-1: rgba(10, 132, 255, 0.13);
@@ -463,10 +539,23 @@ html[data-resolved-theme="light"] {
     --glass-bg-elevated: rgba(255, 255, 255, 0.90);
     --glass-nav-bg: rgba(255, 255, 255, 0.78);
 
-    --glass-tint-subtle: linear-gradient(160deg, rgba(255, 255, 255, 0.74) 0%, rgba(244, 244, 249, 0.60) 100%);
-    --glass-tint: linear-gradient(160deg, rgba(255, 255, 255, 0.86) 0%, rgba(246, 246, 251, 0.74) 100%);
-    --glass-tint-elevated: linear-gradient(168deg, rgba(255, 255, 255, 0.95) 0%, rgba(246, 246, 251, 0.88) 100%);
-    --glass-tint-accent: linear-gradient(155deg, rgba(255, 255, 255, 0.88) 0%, rgba(0, 122, 255, 0.09) 100%);
+    --glass-tint-subtle:
+        radial-gradient(52% 68% at 6% 4%, rgba(56, 189, 248, 0.075) 0%, transparent 56%),
+        radial-gradient(48% 62% at 94% 96%, rgba(244, 114, 182, 0.060) 0%, transparent 54%),
+        linear-gradient(160deg, rgba(255, 255, 255, 0.74) 0%, rgba(244, 244, 249, 0.60) 100%);
+    --glass-tint:
+        radial-gradient(56% 70% at 4% 4%, rgba(56, 189, 248, 0.090) 0%, rgba(164, 122, 246, 0.042) 38%, transparent 62%),
+        radial-gradient(50% 64% at 96% 96%, rgba(248, 144, 86, 0.075) 0%, rgba(240, 118, 186, 0.036) 38%, transparent 60%),
+        linear-gradient(160deg, rgba(255, 255, 255, 0.86) 0%, rgba(246, 246, 251, 0.74) 100%);
+    --glass-tint-elevated:
+        radial-gradient(54% 64% at 4% 4%, rgba(56, 189, 248, 0.095) 0%, rgba(164, 122, 246, 0.042) 36%, transparent 60%),
+        radial-gradient(46% 56% at 96% 6%, rgba(240, 118, 186, 0.055) 0%, transparent 52%),
+        radial-gradient(50% 60% at 96% 96%, rgba(246, 196, 68, 0.065) 0%, rgba(248, 144, 86, 0.035) 36%, transparent 58%),
+        linear-gradient(168deg, rgba(255, 255, 255, 0.95) 0%, rgba(246, 246, 251, 0.88) 100%);
+    --glass-tint-accent:
+        radial-gradient(54% 66% at 4% 4%, rgba(56, 189, 248, 0.095) 0%, transparent 58%),
+        radial-gradient(48% 60% at 96% 96%, rgba(240, 118, 186, 0.065) 0%, transparent 56%),
+        linear-gradient(155deg, rgba(255, 255, 255, 0.88) 0%, rgba(0, 122, 255, 0.09) 100%);
     --glass-nav-blur: rgba(255, 255, 255, 0.78);
 
     --glass-border-outer: rgba(255, 255, 255, 0.84);
@@ -483,13 +572,19 @@ html[data-resolved-theme="light"] {
     --glass-input-bg-focus: #FFFFFF;
     --glass-row-hover: rgba(60, 60, 67, 0.035);
 
-    --glass-pill-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(246, 246, 250, 0.92) 100%);
+    --glass-pill-bg:
+        radial-gradient(64% 84% at 14% 12%, rgba(56, 189, 248, 0.105) 0%, transparent 60%),
+        radial-gradient(58% 78% at 88% 88%, rgba(240, 118, 186, 0.090) 0%, transparent 58%),
+        linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(246, 246, 250, 0.92) 100%);
     --glass-pill-border: rgba(255, 255, 255, 0.95);
     --glass-pill-shadow: inset 0 1px 0 rgba(255, 255, 255, 1), 0 2px 10px rgba(0, 0, 0, 0.08), 0 0 0 1px rgba(0, 0, 0, 0.045);
     --glass-dock-bg: rgba(248, 248, 252, 0.76);
     --glass-dock-rim: rgba(255, 255, 255, 0.82);
     --glass-dock-shadow: 0 18px 42px rgba(0, 0, 0, 0.12), 0 4px 12px rgba(0, 0, 0, 0.06);
-    --glass-droplet-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.94) 0%, rgba(245, 247, 252, 0.86) 100%);
+    --glass-droplet-bg:
+        radial-gradient(65% 88% at 16% 14%, rgba(56, 189, 248, 0.12) 0%, transparent 64%),
+        radial-gradient(60% 82% at 86% 88%, rgba(240, 118, 186, 0.10) 0%, transparent 62%),
+        linear-gradient(180deg, rgba(255, 255, 255, 0.94) 0%, rgba(245, 247, 252, 0.86) 100%);
     --glass-droplet-sheen: rgba(255, 255, 255, 0.90);
     --glass-modal-backdrop: rgba(0, 0, 0, 0.28);
     --glass-sheet-handle: rgba(60, 60, 67, 0.24);
@@ -497,6 +592,63 @@ html[data-resolved-theme="light"] {
     --glass-close-bg-hover: rgba(60, 60, 67, 0.14);
     --glass-kbd-bg: rgba(60, 60, 67, 0.07);
     --glass-kbd-border: rgba(60, 60, 67, 0.14);
+
+    /* Apple Liquid Glass Iridescent Edge Refraction Tokens (Light Appearance) */
+    --glass-irid-rim-a: conic-gradient(
+        from 316deg at 50% 50%,
+        rgba(255, 255, 255, 0.88) 0deg,
+        rgba(48, 188, 246, 0.36) 24deg,
+        rgba(68, 138, 252, 0.30) 52deg,
+        rgba(164, 122, 246, 0.32) 78deg,
+        rgba(240, 118, 186, 0.30) 102deg,
+        rgba(255, 255, 255, 0.22) 128deg,
+        rgba(246, 196, 68, 0.28) 152deg,
+        rgba(248, 144, 86, 0.31) 178deg,
+        rgba(240, 118, 186, 0.30) 204deg,
+        rgba(164, 122, 246, 0.24) 234deg,
+        rgba(68, 138, 252, 0.23) 264deg,
+        rgba(255, 255, 255, 0.22) 296deg,
+        rgba(48, 188, 246, 0.32) 328deg,
+        rgba(255, 255, 255, 0.88) 360deg
+    );
+    --glass-irid-rim-b: conic-gradient(
+        from 136deg at 50% 50%,
+        rgba(255, 255, 255, 0.80) 0deg,
+        rgba(240, 118, 186, 0.32) 26deg,
+        rgba(248, 144, 86, 0.29) 56deg,
+        rgba(246, 196, 68, 0.26) 84deg,
+        rgba(255, 255, 255, 0.20) 116deg,
+        rgba(48, 188, 246, 0.35) 150deg,
+        rgba(68, 138, 252, 0.32) 184deg,
+        rgba(164, 122, 246, 0.31) 218deg,
+        rgba(240, 118, 186, 0.27) 250deg,
+        rgba(255, 255, 255, 0.20) 288deg,
+        rgba(48, 188, 246, 0.28) 326deg,
+        rgba(255, 255, 255, 0.80) 360deg
+    );
+    --glass-irid-nav-caustic:
+        radial-gradient(64% 92% at 14% 12%, rgba(48, 188, 246, 0.095) 0%, transparent 62%),
+        radial-gradient(58% 84% at 86% 88%, rgba(240, 118, 186, 0.080) 0%, transparent 60%);
+    --glass-irid-dock-sweep: linear-gradient(
+        106deg,
+        transparent 10%,
+        rgba(48, 188, 246, 0.08) 28%,
+        rgba(164, 122, 246, 0.065) 42%,
+        rgba(255, 255, 255, 0.28) 50%,
+        rgba(240, 118, 186, 0.075) 58%,
+        rgba(248, 144, 86, 0.06) 72%,
+        transparent 90%
+    );
+    --glass-droplet-disp-cool: rgba(48, 188, 246, 0.16);
+    --glass-droplet-disp-warm: rgba(240, 118, 186, 0.14);
+    --glass-droplet-disp-gold: rgba(246, 196, 68, 0.10);
+    --glass-slider-refract-shadow:
+        inset 1px 1px 0 rgba(48, 188, 246, 0.20),
+        inset -1px -1px 0 rgba(240, 118, 186, 0.17);
+    --glass-irid-opacity-subtle: 0.68;
+    --glass-irid-opacity-regular: 0.82;
+    --glass-irid-opacity-elevated: 0.92;
+    --glass-irid-opacity-hover: 1;
 
     --calendar-tier-1: rgba(0, 122, 255, 0.08);
     --calendar-tier-1-border: rgba(0, 122, 255, 0.16);
@@ -694,12 +846,14 @@ a {
 }
 
 .top-brand {
+    position: relative;
     display: inline-flex;
     align-items: center;
     gap: 0.5rem;
     padding: 0.34rem 0.78rem 0.34rem 0.56rem;
     border-radius: 999px;
-    background: var(--glass-nav-bg);
+    background-color: var(--glass-nav-bg);
+    background-image: var(--glass-irid-nav-caustic);
     border: 1px solid var(--glass-border-outer);
     box-shadow: var(--glass-highlight-soft), var(--shadow-xs);
     font-family: var(--font-display);
@@ -762,13 +916,15 @@ a {
 }
 
 .top-profile-pill {
+    position: relative;
     display: inline-flex;
     align-items: center;
     gap: 0.45rem;
     height: 34px;
     padding: 0 0.72rem 0 0.28rem;
     border-radius: 999px;
-    background: var(--glass-nav-bg);
+    background-color: var(--glass-nav-bg);
+    background-image: var(--glass-irid-nav-caustic);
     border: 1px solid var(--glass-border-outer);
     box-shadow: var(--glass-highlight-soft), var(--shadow-xs);
     color: var(--ink);
@@ -783,7 +939,7 @@ a {
 .top-profile-pill:hover,
 .top-profile-pill.is-active {
     border-color: var(--glass-border-strong);
-    background: var(--glass-bg-hover);
+    background-color: var(--glass-bg-hover);
 }
 
 .top-profile-pill:active {
@@ -826,13 +982,15 @@ a {
 }
 
 .top-auth-pill {
+    position: relative;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     height: 34px;
     padding: 0 0.9rem;
     border-radius: 999px;
-    background: var(--glass-nav-bg);
+    background-color: var(--glass-nav-bg);
+    background-image: var(--glass-irid-nav-caustic);
     border: 1px solid var(--glass-border-outer);
     box-shadow: var(--glass-highlight-soft), var(--shadow-xs);
     color: var(--ink-soft);
@@ -848,7 +1006,7 @@ a {
 .top-auth-pill.is-active {
     color: var(--ink);
     border-color: var(--glass-border-strong);
-    background: var(--glass-bg-hover);
+    background-color: var(--glass-bg-hover);
 }
 
 .nav-cta {
@@ -1161,6 +1319,7 @@ html.js-motion [data-stagger-group] [data-stagger-item].is-visible {
 }
 
 .btn-ghost {
+    position: relative;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -1192,7 +1351,8 @@ html.js-motion [data-stagger-group] [data-stagger-item].is-visible {
 .btn-ghost:hover {
     border-color: var(--glass-border-strong);
     color: var(--ink);
-    background: var(--glass-bg-hover);
+    background-color: var(--glass-bg-hover);
+    background-image: var(--glass-irid-nav-caustic);
 }
 
 .btn-ghost:active {
@@ -1294,6 +1454,7 @@ input[type="month"].form-input {
 }
 
 .hero-badge {
+    position: relative;
     display: inline-flex;
     align-items: center;
     gap: 0.45rem;
@@ -1755,11 +1916,13 @@ input[type="month"].form-input {
     inset: 0;
     border-radius: inherit;
     z-index: 0;
+    overflow: hidden;
     pointer-events: none;
-    background: var(--glass-dock-bg);
+    background-color: var(--glass-dock-bg);
+    background-image: var(--glass-irid-nav-caustic);
     box-shadow: var(--glass-dock-shadow);
     transition: box-shadow 220ms var(--ease-out),
-                background 220ms var(--ease-out);
+                background-color 220ms var(--ease-out);
 }
 
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
@@ -1988,6 +2151,21 @@ input[type="month"].form-input {
             ellipse 64% 48% at var(--droplet-sheen-x, 50%) 16%,
             var(--glass-droplet-sheen) 0%,
             transparent 72%
+        ),
+        radial-gradient(
+            ellipse 42% 44% at calc(var(--droplet-sheen-x, 50%) - 16%) 22%,
+            var(--glass-droplet-disp-cool) 0%,
+            transparent 74%
+        ),
+        radial-gradient(
+            ellipse 42% 44% at calc(var(--droplet-sheen-x, 50%) + 16%) 22%,
+            var(--glass-droplet-disp-warm) 0%,
+            transparent 74%
+        ),
+        radial-gradient(
+            ellipse 48% 36% at calc(100% - var(--droplet-sheen-x, 50%)) 92%,
+            var(--glass-droplet-disp-gold) 0%,
+            transparent 72%
         );
 }
 
@@ -2116,6 +2294,9 @@ input[type="month"].form-input {
 }
 
 .spendly-modal-dialog {
+    position: relative;
+    display: flex;
+    flex-direction: column;
     width: 100%;
     max-width: 440px;
     background: var(--glass-tint-elevated);
@@ -2146,6 +2327,7 @@ input[type="month"].form-input {
     align-items: center;
     justify-content: space-between;
     gap: 1rem;
+    flex-shrink: 0;
     padding: 1.15rem 1.35rem;
     border-bottom: 1px solid var(--border-soft);
 }
@@ -2395,6 +2577,7 @@ input[type="month"].form-input {
 /* ------------------------------------------------------------------ */
 
 .nav-cmd-trigger {
+    position: relative;
     display: inline-flex;
     align-items: center;
     gap: 0.42rem;
@@ -2402,7 +2585,8 @@ input[type="month"].form-input {
     padding: 0 0.72rem;
     border-radius: 999px;
     border: 1px solid var(--glass-border-outer);
-    background: var(--glass-nav-bg);
+    background-color: var(--glass-nav-bg);
+    background-image: var(--glass-irid-nav-caustic);
     box-shadow: var(--glass-highlight-soft), var(--shadow-xs);
     color: var(--ink-muted);
     font-family: var(--font-body);
@@ -2417,7 +2601,7 @@ input[type="month"].form-input {
 
 .nav-cmd-trigger:hover {
     color: var(--ink);
-    background: var(--glass-bg-hover);
+    background-color: var(--glass-bg-hover);
     border-color: var(--glass-border-strong);
 }
 
@@ -2675,7 +2859,7 @@ input[type="month"].form-input {
     border-radius: 12px;
     border: 1px solid var(--glass-border-outer);
     background: var(--glass-bg-subtle);
-    box-shadow: var(--glass-highlight-soft);
+    box-shadow: var(--glass-highlight-soft), var(--glass-slider-refract-shadow);
     flex-shrink: 0;
 }
 
@@ -2768,11 +2952,22 @@ input[type="month"].form-input {
     .spendly-modal:not(.cmd-palette-modal) .spendly-modal-dialog {
         max-width: 100%;
         max-height: calc(100dvh - 1.5rem);
-        overflow-y: auto;
+        overflow: hidden;
         border-radius: 24px 24px 0 0;
         border-bottom: none;
         transform: translate3d(0, 32px, 0);
         padding-bottom: max(0.75rem, env(safe-area-inset-bottom, 0px));
+    }
+
+    .spendly-modal:not(.cmd-palette-modal) .spendly-modal-dialog > .spendly-modal-body {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+    }
+
+    .spendly-modal:not(.cmd-palette-modal) .spendly-modal-dialog::before,
+    .spendly-modal:not(.cmd-palette-modal) .spendly-modal-dialog::after {
+        padding-bottom: 0;
     }
 
     .spendly-modal:not(.cmd-palette-modal).is-open .spendly-modal-dialog {
@@ -2864,6 +3059,308 @@ input[type="month"].form-input {
 }
 
 /* ------------------------------------------------------------------ */
+/* Apple Liquid Glass Iridescent Edge Refraction System                */
+/* ------------------------------------------------------------------ */
+
+@keyframes glassIridescentDrift {
+    0% {
+        opacity: 0.14;
+    }
+    50% {
+        opacity: 0.78;
+    }
+    100% {
+        opacity: 0.18;
+    }
+}
+
+@keyframes glassDockLightGlide {
+    0% {
+        opacity: 0.34;
+        transform: translate3d(-4%, 0, 0);
+    }
+    50% {
+        opacity: 0.64;
+        transform: translate3d(4%, 0, 0);
+    }
+    100% {
+        opacity: 0.38;
+        transform: translate3d(-2%, 0, 0);
+    }
+}
+
+.liquid-dock-glass::after {
+    content: "";
+    position: absolute;
+    inset: -40% -20%;
+    pointer-events: none;
+    background: var(--glass-irid-dock-sweep);
+    opacity: 0.48;
+    transform: translate3d(-4%, 0, 0);
+    animation: glassDockLightGlide 22s ease-in-out infinite alternate;
+}
+
+@supports ((mask-composite: exclude) or (-webkit-mask-composite: xor)) {
+    .glass-subtle::before,
+    .glass-regular::before,
+    .glass-elevated::before,
+    .glass-tinted::before,
+    .top-brand::before,
+    .top-profile-pill::before,
+    .top-auth-pill::before,
+    .nav-cmd-trigger::before,
+    .liquid-dock-rim::before,
+    .liquid-droplet-rim::before,
+    .liquid-slider-pill::before,
+    .expense-category-grid::before,
+    .recurring-freq-grid::before,
+    .mockup-period-switch::before,
+    .theme-switcher::before,
+    .btn-ghost::before,
+    .hero-badge::before,
+    .hero-btn-secondary::before,
+    .dash-quick-bar-pill::before,
+    .spendly-modal-dialog::before,
+    .video-modal-content::before,
+    .period-custom-range::before,
+    .month-nav-pill::before,
+    .sort-trigger::before,
+    .tx-detail-hero::before,
+    .story-step::before,
+    .spending-card-edge::before,
+    .spending-orb-core::before,
+    .glass-subtle::after,
+    .glass-regular::after,
+    .glass-elevated::after,
+    .glass-tinted::after,
+    .top-brand::after,
+    .top-profile-pill::after,
+    .top-auth-pill::after,
+    .nav-cmd-trigger::after,
+    .liquid-dock-rim::after,
+    .liquid-droplet-rim::after,
+    .liquid-slider-pill::after,
+    .expense-category-grid::after,
+    .recurring-freq-grid::after,
+    .mockup-period-switch::after,
+    .theme-switcher::after,
+    .btn-ghost::after,
+    .hero-badge::after,
+    .hero-btn-secondary::after,
+    .dash-quick-bar-pill::after,
+    .spendly-modal-dialog::after,
+    .video-modal-content::after,
+    .period-custom-range::after,
+    .month-nav-pill::after,
+    .sort-trigger::after,
+    .tx-detail-hero::after,
+    .story-step::after,
+    .spending-card-edge::after,
+    .spending-orb-core::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        padding: 1.25px;
+        pointer-events: none;
+        -webkit-mask:
+            linear-gradient(rgb(0, 0, 0) 0 0) content-box,
+            linear-gradient(rgb(0, 0, 0) 0 0);
+        -webkit-mask-composite: xor;
+        mask:
+            linear-gradient(rgb(0, 0, 0) 0 0) content-box,
+            linear-gradient(rgb(0, 0, 0) 0 0);
+        mask-composite: exclude;
+    }
+
+    /* Primary Spectral Edge Dispersion Layer */
+    .glass-subtle::before,
+    .glass-regular::before,
+    .glass-elevated::before,
+    .glass-tinted::before,
+    .top-brand::before,
+    .top-profile-pill::before,
+    .top-auth-pill::before,
+    .nav-cmd-trigger::before,
+    .liquid-dock-rim::before,
+    .liquid-droplet-rim::before,
+    .liquid-slider-pill::before,
+    .expense-category-grid::before,
+    .recurring-freq-grid::before,
+    .mockup-period-switch::before,
+    .theme-switcher::before,
+    .btn-ghost::before,
+    .hero-badge::before,
+    .hero-btn-secondary::before,
+    .dash-quick-bar-pill::before,
+    .spendly-modal-dialog::before,
+    .video-modal-content::before,
+    .period-custom-range::before,
+    .month-nav-pill::before,
+    .sort-trigger::before,
+    .tx-detail-hero::before,
+    .story-step::before,
+    .spending-card-edge::before,
+    .spending-orb-core::before {
+        z-index: 3;
+        background: var(--glass-irid-rim-a);
+        opacity: var(--glass-irid-opacity-regular);
+        transition: opacity var(--dur-base) var(--ease-out);
+    }
+
+    /* Counter-Phase Dynamic Lighting Layer (GPU Opacity Drift) */
+    .glass-subtle::after,
+    .glass-regular::after,
+    .glass-elevated::after,
+    .glass-tinted::after,
+    .top-brand::after,
+    .top-profile-pill::after,
+    .top-auth-pill::after,
+    .nav-cmd-trigger::after,
+    .liquid-dock-rim::after,
+    .liquid-droplet-rim::after,
+    .liquid-slider-pill::after,
+    .expense-category-grid::after,
+    .recurring-freq-grid::after,
+    .mockup-period-switch::after,
+    .theme-switcher::after,
+    .btn-ghost::after,
+    .hero-badge::after,
+    .hero-btn-secondary::after,
+    .dash-quick-bar-pill::after,
+    .spendly-modal-dialog::after,
+    .video-modal-content::after,
+    .period-custom-range::after,
+    .month-nav-pill::after,
+    .sort-trigger::after,
+    .tx-detail-hero::after,
+    .story-step::after,
+    .spending-card-edge::after,
+    .spending-orb-core::after {
+        z-index: 4;
+        background: var(--glass-irid-rim-b);
+        opacity: 0.34;
+        animation: glassIridescentDrift 18s ease-in-out infinite alternate;
+    }
+
+    /* Elevated & Hero Curved Glass Bevel Thickness */
+    .liquid-dock-rim::before,
+    .liquid-dock-rim::after,
+    .liquid-droplet-rim::before,
+    .liquid-droplet-rim::after,
+    .spendly-modal-dialog::before,
+    .spendly-modal-dialog::after,
+    .video-modal-content::before,
+    .video-modal-content::after,
+    .spending-card-edge::before,
+    .spending-card-edge::after {
+        padding: 1.45px;
+    }
+
+    .liquid-dock-rim::before,
+    .liquid-droplet-rim::before,
+    .glass-elevated::before,
+    .spendly-modal-dialog::before,
+    .video-modal-content::before,
+    .liquid-slider-pill::before {
+        opacity: var(--glass-irid-opacity-elevated);
+    }
+
+    /* Subtle & Compact Glass Controls — Restrained Thickness & Intensity */
+    .glass-subtle::before,
+    .glass-subtle::after,
+    .btn-ghost::before,
+    .btn-ghost::after,
+    .hero-badge::before,
+    .hero-badge::after,
+    .hero-btn-secondary::before,
+    .hero-btn-secondary::after,
+    .period-custom-range::before,
+    .period-custom-range::after,
+    .month-nav-pill::before,
+    .month-nav-pill::after,
+    .sort-trigger::before,
+    .sort-trigger::after,
+    .tx-detail-hero::before,
+    .tx-detail-hero::after,
+    .expense-category-grid::before,
+    .expense-category-grid::after,
+    .recurring-freq-grid::before,
+    .recurring-freq-grid::after,
+    .mockup-period-switch::before,
+    .mockup-period-switch::after,
+    .theme-switcher::before,
+    .theme-switcher::after,
+    .spending-orb-core::before,
+    .spending-orb-core::after {
+        padding: 1px;
+    }
+
+    .glass-subtle::before,
+    .btn-ghost::before,
+    .hero-badge::before,
+    .hero-btn-secondary::before,
+    .period-custom-range::before,
+    .month-nav-pill::before,
+    .sort-trigger::before,
+    .tx-detail-hero::before,
+    .expense-category-grid::before,
+    .recurring-freq-grid::before,
+    .mockup-period-switch::before,
+    .theme-switcher::before,
+    .spending-orb-core::before {
+        opacity: var(--glass-irid-opacity-subtle);
+    }
+
+    /* Semantic Toast Restraint & Hover/Grab Light Response */
+    .spendly-toast--error::before,
+    .spendly-toast--error::after {
+        opacity: 0.45;
+    }
+
+    .story-step:not(.is-active-step)::before,
+    .story-step:not(.is-active-step)::after {
+        opacity: 0;
+        animation: none;
+    }
+
+    .story-step.is-active-step::before {
+        opacity: var(--glass-irid-opacity-regular);
+    }
+
+    .spendly-modal:not(.is-open) .spendly-modal-dialog::after,
+    .video-modal:not(.is-open) .video-modal-content::after,
+    .sort-dropdown:not(.is-open) .sort-menu::after,
+    .chart-tooltip:not(.is-visible)::after {
+        animation: none;
+    }
+
+    .top-brand:hover::before,
+    .top-profile-pill:hover::before,
+    .top-profile-pill.is-active::before,
+    .top-auth-pill:hover::before,
+    .top-auth-pill.is-active::before,
+    .nav-cmd-trigger:hover::before,
+    .btn-ghost:hover::before,
+    .hero-btn-secondary:hover::before,
+    .sort-trigger:hover::before,
+    .liquid-dock.is-grabbed .liquid-dock-rim::before,
+    .liquid-droplet.is-grabbing .liquid-droplet-rim::before,
+    .liquid-slider-pill.is-grabbing::before,
+    .spending-card.spending-visual:hover .spending-card-edge::before {
+        opacity: var(--glass-irid-opacity-hover);
+    }
+
+    .spending-card-edge {
+        z-index: 3;
+    }
+
+    .spending-card-edge::before {
+        opacity: 0.72;
+    }
+}
+
+/* ------------------------------------------------------------------ */
 /* Reduced Motion Accessibility                                        */
 /* ------------------------------------------------------------------ */
 
@@ -2917,6 +3414,64 @@ input[type="month"].form-input {
         stroke-dashoffset: 0 !important;
     }
 
+    .liquid-dock-glass::after {
+        animation: none !important;
+        transform: none !important;
+        opacity: 0.36;
+    }
+
+    .glass-subtle::after,
+    .glass-regular::after,
+    .glass-elevated::after,
+    .glass-tinted::after,
+    .top-brand::after,
+    .top-profile-pill::after,
+    .top-auth-pill::after,
+    .nav-cmd-trigger::after,
+    .liquid-dock-rim::after,
+    .liquid-droplet-rim::after,
+    .liquid-slider-pill::after,
+    .expense-category-grid::after,
+    .recurring-freq-grid::after,
+    .mockup-period-switch::after,
+    .theme-switcher::after,
+    .btn-ghost::after,
+    .hero-badge::after,
+    .hero-btn-secondary::after,
+    .dash-quick-bar-pill::after,
+    .spendly-modal-dialog::after,
+    .video-modal-content::after,
+    .period-custom-range::after,
+    .month-nav-pill::after,
+    .sort-trigger::after,
+    .tx-detail-hero::after,
+    .story-step::after,
+    .spending-card-edge::after,
+    .spending-orb-core::after {
+        animation: none !important;
+        opacity: 0.34;
+    }
+
+    .story-step:not(.is-active-step)::after {
+        opacity: 0;
+    }
+
+    .glass-subtle::before,
+    .glass-regular::before,
+    .glass-elevated::before,
+    .glass-tinted::before,
+    .top-brand::before,
+    .top-profile-pill::before,
+    .top-auth-pill::before,
+    .nav-cmd-trigger::before,
+    .liquid-dock-rim::before,
+    .liquid-droplet-rim::before,
+    .liquid-slider-pill::before,
+    .btn-ghost::before,
+    .hero-btn-secondary::before,
+    .sort-trigger::before,
+    .story-step::before,
+    .spending-card-edge::before,
     .btn-primary,
     .btn-ghost,
     .btn-submit,

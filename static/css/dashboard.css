@@ -127,13 +127,15 @@
 }
 
 .dash-quick-bar-pill {
+    position: relative;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 0.48rem;
     padding: 0.38rem;
     border-radius: 999px;
-    background: var(--glass-bg-subtle);
+    background-color: var(--glass-bg-subtle);
+    background-image: var(--glass-irid-nav-caustic);
     border: 1px solid var(--glass-border-outer);
     box-shadow: var(--glass-highlight-soft), var(--shadow-xs);
 }

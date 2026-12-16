@@ -324,6 +324,88 @@ def test_scoped_liquid_glass_apple_tokens_and_reduced_motion():
         assert "prefers-reduced-motion: reduce" in content
 
 
+def test_liquid_glass_rainbow_iridescence_and_edge_refraction():
+    """Liquid Glass surfaces apply edge-masked rainbow iridescence in dark & light modes with GPU motion & reduced-motion safety."""
+    style_css = (ROOT_DIR / "static" / "css" / "style.css").read_text(encoding="utf-8")
+    dashboard_css = (ROOT_DIR / "static" / "css" / "dashboard.css").read_text(encoding="utf-8")
+    profile_css = (ROOT_DIR / "static" / "css" / "profile.css").read_text(encoding="utf-8")
+    landing_css = (ROOT_DIR / "static" / "css" / "landing.css").read_text(encoding="utf-8")
+
+    # Dark and light theme blocks must both define the full iridescent refraction token set
+    dark_marker = ':root,\nhtml[data-resolved-theme="dark"] {'
+    light_marker = 'html[data-resolved-theme="light"] {'
+    dark_start = style_css.index(dark_marker)
+    light_start = style_css.index(light_marker)
+    theme_switch_start = style_css.index("html.is-theme-switching")
+    dark_block = style_css[dark_start:light_start]
+    light_block = style_css[light_start:theme_switch_start]
+
+    irid_tokens = (
+        "--glass-irid-rim-a:",
+        "--glass-irid-rim-b:",
+        "--glass-irid-nav-caustic:",
+        "--glass-irid-dock-sweep:",
+        "--glass-droplet-disp-cool:",
+        "--glass-droplet-disp-warm:",
+        "--glass-droplet-disp-gold:",
+        "--glass-slider-refract-shadow:",
+    )
+    for block_name, block_text in (("dark", dark_block), ("light", light_block)):
+        for tok in irid_tokens:
+            assert tok in block_text, f"Missing {tok} in {block_name} theme block"
+        assert "conic-gradient(" in block_text, f"Expected seamless conic dispersion in {block_name} theme block"
+
+    # Masked edge refraction must cover all existing Liquid Glass surfaces
+    assert "@supports ((mask-composite: exclude) or (-webkit-mask-composite: xor))" in style_css
+    assert "mask-composite: exclude;" in style_css
+    assert "-webkit-mask-composite: xor;" in style_css
+
+    for glass_selector in (
+        ".glass-subtle::before",
+        ".glass-regular::before",
+        ".glass-elevated::before",
+        ".glass-tinted::before",
+        ".top-brand::before",
+        ".top-profile-pill::before",
+        ".top-auth-pill::before",
+        ".nav-cmd-trigger::before",
+        ".liquid-dock-rim::before",
+        ".liquid-droplet-rim::before",
+        ".liquid-slider-pill::before",
+        ".btn-ghost::before",
+        ".hero-badge::before",
+        ".hero-btn-secondary::before",
+        ".dash-quick-bar-pill::before",
+        ".spendly-modal-dialog::before",
+        ".video-modal-content::before",
+        ".period-custom-range::before",
+        ".month-nav-pill::before",
+        ".sort-trigger::before",
+        ".tx-detail-hero::before",
+        ".story-step::before",
+        ".spending-card-edge::before",
+        ".spending-orb-core::before",
+    ):
+        assert glass_selector in style_css, f"Missing edge refraction rule for {glass_selector}"
+
+    # GPU-friendly lighting animations and reduced-motion fallbacks
+    assert "@keyframes glassIridescentDrift" in style_css
+    assert "@keyframes glassDockLightGlide" in style_css
+    assert ".liquid-dock-glass::after" in style_css
+    assert ".liquid-droplet-specular" in style_css
+    assert "--droplet-sheen-x" in style_css
+
+    reduced_block = style_css[style_css.index("@media (prefers-reduced-motion: reduce)") :]
+    assert ".liquid-dock-glass::after" in reduced_block
+    assert "animation: none !important;" in reduced_block
+
+    # Scrollable sliders and wide modals keep clean edge refraction without scroll clipping
+    assert "var(--glass-slider-refract-shadow)" in profile_css
+    assert "var(--glass-slider-refract-shadow)" in landing_css
+    assert "var(--glass-irid-nav-caustic)" in dashboard_css
+    assert ".spendly-modal-dialog--wide > .spendly-modal-body" in profile_css
+
+
 def test_expense_only_weekly_analytics_and_legacy_income_safety(isolated_client):
     """Rejects Income submissions across APIs, excludes legacy DB income rows safely, and builds Weekly Spending."""
     isolated_client.post(

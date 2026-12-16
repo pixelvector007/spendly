@@ -482,7 +482,7 @@
     padding: 4px;
     background: var(--glass-bg-subtle);
     border: 1px solid var(--glass-border-outer);
-    box-shadow: var(--glass-highlight-soft), inset 0 1px 2px rgba(15, 23, 42, 0.04);
+    box-shadow: var(--glass-highlight-soft), var(--glass-slider-refract-shadow), inset 0 1px 2px rgba(15, 23, 42, 0.04);
     border-radius: 13px;
 }
 
@@ -495,7 +495,8 @@
     top: 0;
     left: 0;
     border-radius: 9px;
-    background: var(--paper-card);
+    background-color: var(--paper-card);
+    background-image: var(--glass-irid-nav-caustic);
     border: 1px solid var(--glass-border-strong);
     box-shadow: var(--shadow-xs);
     pointer-events: none;
@@ -565,6 +566,7 @@
 }
 
 .period-custom-range {
+    position: relative;
     display: inline-flex;
     align-items: center;
     gap: 0.5rem;
@@ -862,11 +864,22 @@
     position: absolute;
     inset: 0;
     pointer-events: none;
-    background: radial-gradient(
-        ellipse 54% 66% at var(--card-light-x, 26%) var(--card-light-y, 20%),
-        rgba(255, 255, 255, 0.11) 0%,
-        transparent 70%
-    );
+    background:
+        radial-gradient(
+            ellipse 54% 66% at var(--card-light-x, 26%) var(--card-light-y, 20%),
+            rgba(255, 255, 255, 0.11) 0%,
+            transparent 70%
+        ),
+        radial-gradient(
+            ellipse 40% 52% at calc(var(--card-light-x, 26%) - 14%) calc(var(--card-light-y, 20%) + 6%),
+            var(--glass-droplet-disp-cool) 0%,
+            transparent 72%
+        ),
+        radial-gradient(
+            ellipse 40% 52% at calc(var(--card-light-x, 26%) + 14%) calc(var(--card-light-y, 20%) + 10%),
+            var(--glass-droplet-disp-warm) 0%,
+            transparent 72%
+        );
     opacity: 0.35;
     transition: opacity 320ms var(--ease-out);
 }
@@ -1234,6 +1247,12 @@
 .spendly-modal-dialog--wide {
     max-width: 500px;
     max-height: calc(100vh - 2.25rem);
+    overflow: hidden;
+}
+
+.spendly-modal-dialog--wide > .spendly-modal-body {
+    flex: 1 1 auto;
+    min-height: 0;
     overflow-y: auto;
 }
 
@@ -1983,7 +2002,7 @@
     border-radius: 999px;
     background: var(--glass-bg-subtle);
     border: 1px solid var(--glass-border-outer);
-    box-shadow: var(--glass-highlight-soft);
+    box-shadow: var(--glass-highlight-soft), var(--glass-slider-refract-shadow);
     margin-bottom: 0.35rem;
 }
 
@@ -2108,6 +2127,7 @@
 }
 
 .sort-trigger {
+    position: relative;
     display: inline-flex;
     align-items: center;
     gap: 0.45rem;
@@ -2501,6 +2521,7 @@
 /* ------------------------------------------------------------------ */
 
 .tx-detail-hero {
+    position: relative;
     padding: 1rem 1.15rem;
     border-radius: var(--radius-md);
     background: var(--glass-tint-subtle);
@@ -2743,7 +2764,7 @@
     border-radius: var(--radius-md);
     background: var(--glass-bg-subtle);
     border: 1px solid var(--glass-border-outer);
-    box-shadow: var(--glass-highlight-soft);
+    box-shadow: var(--glass-highlight-soft), var(--glass-slider-refract-shadow);
 }
 
 .expense-cat-pill {
@@ -3752,6 +3773,7 @@
 /* ------------------------------------------------------------------ */
 
 .month-nav-pill {
+    position: relative;
     display: inline-flex;
     align-items: center;
     gap: 0.25rem;
@@ -4619,7 +4641,7 @@ html[data-resolved-theme="light"] .calendar-cell--tier-4 {
     border-radius: var(--radius-md);
     background: var(--glass-bg-subtle);
     border: 1px solid var(--glass-border-outer);
-    box-shadow: var(--glass-highlight-soft);
+    box-shadow: var(--glass-highlight-soft), var(--glass-slider-refract-shadow);
 }
 
 .recurring-freq-grid .expense-cat-pill {
@@ -4705,11 +4727,22 @@ html[data-resolved-theme="light"] .spending-card-frost {
 }
 
 html[data-resolved-theme="light"] .spending-card-sheen {
-    background: radial-gradient(
-        ellipse 54% 66% at var(--card-light-x, 26%) var(--card-light-y, 20%),
-        rgba(255, 255, 255, 0.28) 0%,
-        transparent 70%
-    );
+    background:
+        radial-gradient(
+            ellipse 54% 66% at var(--card-light-x, 26%) var(--card-light-y, 20%),
+            rgba(255, 255, 255, 0.28) 0%,
+            transparent 70%
+        ),
+        radial-gradient(
+            ellipse 40% 52% at calc(var(--card-light-x, 26%) - 14%) calc(var(--card-light-y, 20%) + 6%),
+            var(--glass-droplet-disp-cool) 0%,
+            transparent 72%
+        ),
+        radial-gradient(
+            ellipse 40% 52% at calc(var(--card-light-x, 26%) + 14%) calc(var(--card-light-y, 20%) + 10%),
+            var(--glass-droplet-disp-warm) 0%,
+            transparent 72%
+        );
 }
 
 html[data-resolved-theme="light"] .spending-card-edge {
