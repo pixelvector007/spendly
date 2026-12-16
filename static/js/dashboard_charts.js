@@ -73,6 +73,19 @@
             onCategorySelect: null,
             onDaySelect: null,
         };
+        let lastPointerType = "mouse";
+
+        chartWrap.addEventListener("pointerdown", function (event) {
+            lastPointerType = event.pointerType || "mouse";
+        }, true);
+
+        function clearActiveBars(exceptSvg) {
+            chartWrap.querySelectorAll(".trend-col.is-active").forEach(function (col) {
+                if (!exceptSvg || !exceptSvg.contains(col) || col.closest("svg") !== exceptSvg) {
+                    col.classList.remove("is-active");
+                }
+            });
+        }
 
         /* -------------------------------------------------------------- */
         /* Interactive Glass Tooltip                                      */
@@ -409,8 +422,9 @@
                 group.appendChild(bar);
                 group.appendChild(hit);
 
-                /* Date label on X axis: show first, middle, last or all if <= 6 */
-                const showLabel = points.length <= 6 || idx === 0 || idx === points.length - 1 || idx === Math.floor(points.length / 2);
+                /* Date label on X axis: reduce tick density on narrow viewports */
+                const maxInlineTicks = window.innerWidth <= 480 ? 4 : 6;
+                const showLabel = points.length <= maxInlineTicks || idx === 0 || idx === points.length - 1 || idx === Math.floor(points.length / 2);
                 if (showLabel) {
                     const xLabel = createSvgEl("text", {
                         x: centerX.toFixed(1),
@@ -425,12 +439,13 @@
                 const countText = pt.count === 1 ? "1 expense" : pt.count + " expenses";
 
                 function showBarTip() {
+                    clearActiveBars();
                     group.classList.add("is-active");
                     showTooltipForTarget(bar, {
                         dotClass: "trend-tooltip-dot",
                         title: pt.formatted_date || pt.label,
                         value: pt.formatted_total,
-                        meta: countText + (typeof state.onDaySelect === "function" ? " · Click to filter" : ""),
+                        meta: countText + (typeof state.onDaySelect === "function" ? " · Tap to filter" : ""),
                     });
                 }
 
@@ -440,6 +455,9 @@
                 }
 
                 function selectDay() {
+                    if (lastPointerType === "touch") {
+                        showBarTip();
+                    }
                     if (typeof state.onDaySelect === "function" && pointIsoDate) {
                         state.onDaySelect(pointIsoDate, pt);
                     }
@@ -449,7 +467,10 @@
                 group.addEventListener("focus", showBarTip);
                 group.addEventListener("mouseleave", hideBarTip);
                 group.addEventListener("blur", hideBarTip);
-                group.addEventListener("click", selectDay);
+                group.addEventListener("click", function (event) {
+                    event.stopPropagation();
+                    selectDay();
+                });
                 group.addEventListener("keydown", function (event) {
                     if (event.key === "Enter" || event.key === " ") {
                         event.preventDefault();
@@ -566,6 +587,15 @@
                     class: "trend-bar",
                 });
 
+                const hit = createSvgEl("rect", {
+                    x: (padLeft + slotW * idx).toFixed(1),
+                    y: padTop,
+                    width: slotW.toFixed(1),
+                    height: plotH,
+                    fill: "transparent",
+                    class: "trend-hit-area",
+                });
+
                 if (shouldAnimate) {
                     bar.style.transformOrigin = "center " + baseY + "px";
                     bar.style.transform = "scaleY(0.05)";
@@ -580,6 +610,7 @@
                 lbl.textContent = pt.label || opts.getFallbackLabel(pt);
 
                 const showTip = function () {
+                    clearActiveBars();
                     group.classList.add("is-active");
                     showTooltipForTarget(bar, {
                         dotClass: "category-dot-default",
@@ -597,8 +628,17 @@
                 group.addEventListener("focus", showTip);
                 group.addEventListener("mouseleave", hideTip);
                 group.addEventListener("blur", hideTip);
+                group.addEventListener("click", function (event) {
+                    event.stopPropagation();
+                    if (group.classList.contains("is-active") && lastPointerType === "touch") {
+                        hideTip();
+                    } else {
+                        showTip();
+                    }
+                });
 
                 group.appendChild(bar);
+                group.appendChild(hit);
                 group.appendChild(lbl);
                 targetSvg.appendChild(group);
                 barsToAnimate.push({ bar: bar, idx: idx });
@@ -785,6 +825,7 @@
 
         document.addEventListener("pointerdown", function (event) {
             if (chartWrap && !chartWrap.contains(event.target)) {
+                clearActiveBars();
                 hideTooltip();
                 applyCategoryHighlight(null);
             }

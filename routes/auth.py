@@ -3,7 +3,7 @@
 import sqlite3
 import sys
 
-from flask import Flask, redirect, render_template, request, session, url_for
+from flask import current_app, Flask, make_response, redirect, render_template, request, send_from_directory, session, url_for
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from database.db import create_user, get_user_by_email, update_user_theme_preference
@@ -126,3 +126,14 @@ def register_auth_routes(app: Flask) -> None:
     @app.route("/privacy", endpoint="privacy")
     def privacy():
         return render_template("privacy.html")
+
+    @app.route("/offline", endpoint="offline")
+    def offline():
+        return render_template("offline.html")
+
+    @app.route("/sw.js", endpoint="service_worker")
+    def service_worker():
+        response = make_response(send_from_directory(current_app.static_folder, "sw.js", mimetype="application/javascript"))
+        response.headers["Service-Worker-Allowed"] = "/"
+        response.headers["Cache-Control"] = "no-cache, max-age=0"
+        return response

@@ -1344,6 +1344,7 @@
 .spendly-modal-dialog--wide {
     max-width: 500px;
     max-height: calc(100vh - 2.25rem);
+    max-height: calc(100dvh - 2.25rem);
     overflow: hidden;
 }
 
@@ -5366,5 +5367,207 @@ html[data-resolved-theme="light"] .donut-slice.is-highlighted {
     .profile-account-row {
         flex-direction: column;
         align-items: flex-start;
+    }
+}
+
+@media (max-width: 768px) {
+    .spending-motion-chip {
+        min-height: 40px;
+        padding: 0.42rem 0.92rem;
+    }
+
+    .period-pill {
+        min-height: 40px;
+        padding: 0.4rem 0.86rem;
+        display: inline-flex;
+        align-items: center;
+    }
+
+    .spending-legend-pill {
+        min-height: 36px;
+        padding: 0.34rem 0.72rem;
+    }
+
+    .tx-filter-chip {
+        min-height: 40px;
+        padding: 0.42rem 0.86rem;
+    }
+
+    .sort-trigger {
+        min-height: 42px;
+        height: auto;
+        padding: 0.42rem 0.88rem;
+    }
+
+    .sort-option {
+        min-height: 44px;
+        padding: 0.56rem 0.82rem;
+    }
+
+    .month-nav-pill {
+        padding: 0.22rem;
+    }
+
+    .month-nav-btn {
+        width: 38px;
+        height: 38px;
+        font-size: 1.08rem;
+        border-radius: 999px;
+    }
+
+    .theme-switcher-opt {
+        min-height: 40px;
+        padding: 0.42rem 0.72rem;
+    }
+
+    .profile-edit-btn {
+        min-height: 42px;
+        padding: 0.44rem 0.92rem;
+    }
+
+    .profile-inline-edit-link {
+        min-height: 40px;
+        display: inline-flex;
+        align-items: center;
+        padding: 0.35rem 0.2rem;
+    }
+
+    .amount-preset-chip {
+        min-height: 40px;
+        padding: 0.42rem 0.78rem;
+        font-size: 0.8rem;
+    }
+
+    .expense-cat-pill,
+    .recurring-freq-pill {
+        min-height: 42px;
+        padding: 0.5rem 0.68rem;
+    }
+
+    .tx-receipt-action-btn {
+        min-height: 40px;
+        padding: 0.4rem 0.82rem;
+    }
+
+    .tx-add-inline-btn {
+        height: auto;
+        min-height: 40px;
+        padding: 0.42rem 0.92rem;
+    }
+
+    .tx-detail-btn--danger {
+        min-height: 40px;
+        display: inline-flex;
+        align-items: center;
+        padding: 0.35rem 0.65rem;
+        border-radius: var(--radius-sm);
+    }
+
+    .analytics-charts-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .trend-chart-svg {
+        height: auto;
+        aspect-ratio: 360 / 168;
+        min-height: 152px;
+        max-height: 210px;
+    }
+
+    .trend-axis-label,
+    .trend-date-label {
+        font-size: 11px;
+    }
+
+    .recap-month-controls {
+        flex-wrap: wrap;
+        gap: 0.45rem;
+        width: 100%;
+        justify-content: space-between;
+    }
+
+    .recap-month-input {
+        min-height: 42px;
+        flex: 1 1 132px;
+    }
+
+    .profile-card {
+        min-width: 0;
+        max-width: 100%;
+    }
+}
+
+@media (max-width: 480px) {
+    .spending-visual-content {
+        min-height: 184px;
+        padding: 1.05rem 1.15rem;
+    }
+
+    .spending-card-total {
+        font-size: clamp(1.68rem, 8.2vw, 2.18rem);
+    }
+
+    .expense-category-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .edit-profile-footer,
+    .avatar-crop-actions,
+    .tx-detail-actions {
+        flex-wrap: wrap;
+    }
+
+    .edit-profile-footer .btn-ghost,
+    .edit-profile-footer .btn-primary,
+    .tx-detail-actions .btn-primary {
+        flex: 1 1 auto;
+    }
+
+    .calendar-panel {
+        padding: 0.9rem 0.72rem;
+    }
+
+    .calendar-weekdays,
+    .calendar-grid {
+        gap: 0.25rem;
+    }
+
+    .calendar-cell {
+        min-height: 48px;
+        padding: 0.28rem 0.2rem;
+    }
+
+    .analytics-chart-panel {
+        padding: 0.9rem 0.92rem;
+    }
+
+    .tx-toolbar-controls {
+        flex-wrap: wrap;
+        gap: 0.5rem;
+    }
+
+    .tx-toolbar-controls .tx-search-box {
+        flex: 1 1 100%;
+        max-width: none;
+    }
+
+    .tx-toolbar-controls .tx-search-input {
+        min-height: 42px;
+    }
+}
+
+@media (max-width: 390px) {
+    .spending-visual-sculpture {
+        transform: scale(0.84);
+        transform-origin: right bottom;
+    }
+
+    .spending-card-legend {
+        gap: 0.25rem;
+    }
+
+    .spending-legend-pill {
+        font-size: 0.73rem;
+        padding: 0.3rem 0.58rem;
     }
 }

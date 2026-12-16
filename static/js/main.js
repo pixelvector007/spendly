@@ -732,6 +732,8 @@
             if (scrollbarW > 0) {
                 document.body.style.paddingRight = scrollbarW + "px";
             }
+            document.documentElement.classList.add("has-modal-open");
+            document.body.classList.add("has-modal-open");
             document.body.style.overflow = "hidden";
         }
         activeModalLockCount += 1;
@@ -740,6 +742,8 @@
     function unlockBodyScroll() {
         activeModalLockCount = Math.max(0, activeModalLockCount - 1);
         if (activeModalLockCount === 0) {
+            document.documentElement.classList.remove("has-modal-open");
+            document.body.classList.remove("has-modal-open");
             document.body.style.overflow = "";
             document.body.style.paddingRight = "";
         }
@@ -1690,7 +1694,29 @@
         }
     }
 
+    function initPwaSupport() {
+        const retryBtn = document.getElementById("offlineRetryBtn");
+        if (retryBtn) {
+            retryBtn.addEventListener("click", function () {
+                window.location.reload();
+            });
+        }
+
+        if ("serviceWorker" in navigator) {
+            window.addEventListener("load", function () {
+                try {
+                    navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(function () {});
+                } catch (_err) {
+                    /* Graceful no-op where service workers are restricted */
+                }
+            });
+        }
+    }
+
     document.addEventListener("DOMContentLoaded", function () {
+        if (document.body && document.getElementById("mobileFabAddExpense")) {
+            document.body.classList.add("has-mobile-fab");
+        }
         initThemeSystem();
         initNavbarScroll();
         initNavbarAccountMenu();
@@ -1701,5 +1727,6 @@
         initCountUp();
         initForms();
         initCommandPalette();
+        initPwaSupport();
     });
 })();

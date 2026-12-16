@@ -93,8 +93,18 @@
         return canvas.toDataURL("image/png");
     }
 
+    function isTouchOrNarrowViewport() {
+        return Boolean(
+            (window.matchMedia && window.matchMedia("(pointer: coarse)").matches) ||
+            (typeof window !== "undefined" && window.innerWidth <= 768)
+        );
+    }
+
     function supportsChromiumSvgBackdropLens() {
         if (typeof window === "undefined" || typeof CSS === "undefined" || typeof CSS.supports !== "function") {
+            return false;
+        }
+        if (isTouchOrNarrowViewport()) {
             return false;
         }
         const ua = (navigator && navigator.userAgent) || "";
@@ -482,13 +492,45 @@
         }
 
         let sampleScheduled = false;
+        let sampleThrottleTimer = 0;
+        let lastSampleTs = 0;
+
+        function runScheduledSample() {
+            sampleScheduled = false;
+            lastSampleTs = performance.now ? performance.now() : Date.now();
+            sampleEnvironment();
+        }
+
         function scheduleSample() {
-            if (sampleScheduled) return;
-            sampleScheduled = true;
-            window.requestAnimationFrame(function () {
-                sampleScheduled = false;
-                sampleEnvironment();
-            });
+            const mobileMode = isTouchOrNarrowViewport();
+            if (!mobileMode) {
+                if (sampleScheduled) return;
+                sampleScheduled = true;
+                window.requestAnimationFrame(runScheduledSample);
+                return;
+            }
+            const now = performance.now ? performance.now() : Date.now();
+            const elapsed = now - lastSampleTs;
+            if (elapsed >= 220) {
+                if (sampleThrottleTimer) {
+                    window.clearTimeout(sampleThrottleTimer);
+                    sampleThrottleTimer = 0;
+                }
+                if (!sampleScheduled) {
+                    sampleScheduled = true;
+                    window.requestAnimationFrame(runScheduledSample);
+                }
+                return;
+            }
+            if (!sampleThrottleTimer) {
+                sampleThrottleTimer = window.setTimeout(function () {
+                    sampleThrottleTimer = 0;
+                    if (!sampleScheduled) {
+                        sampleScheduled = true;
+                        window.requestAnimationFrame(runScheduledSample);
+                    }
+                }, Math.max(40, 220 - elapsed));
+            }
         }
 
         window.addEventListener("scroll", scheduleSample, { passive: true });
