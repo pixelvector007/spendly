@@ -261,13 +261,20 @@ def test_spending_card_css_properties_and_js_assets_present():
 
 
 def test_spending_card_device_motion_shake_and_liquid_glass_integration():
-    """Verify DeviceMotion shake physics, cooldown/thresholds, iOS permission gating, Liquid Glass highlight response, and cleanup."""
+    """Verify DeviceMotion shake physics, dedicated wrapper, synchronous iOS permission gating, Liquid Glass highlight response, and cleanup."""
     style_css = (ROOT_DIR / "static" / "css" / "style.css").read_text(encoding="utf-8")
     profile_css = (ROOT_DIR / "static" / "css" / "profile.css").read_text(encoding="utf-8")
     card_js = (ROOT_DIR / "static" / "js" / "spending_card.js").read_text(encoding="utf-8")
+    dashboard_html = (ROOT_DIR / "templates" / "dashboard.html").read_text(encoding="utf-8")
 
-    # Shake transform composition & center origin on existing card without altering dimensions
+    assert 'id="spendingCardShake"' in dashboard_html
+    assert "spendingMotionDebug" not in card_js
+    assert "spending-motion-debug" not in profile_css
+
+    # Dedicated shake transform wrapper & center origin preserving Liquid Glass layers
     for css_token in (
+        ".spending-card-shake",
+        ".spending-motion-chip",
         "transform-origin: 50% 50%;",
         "--card-shake-x",
         "--card-shake-y",
@@ -283,17 +290,20 @@ def test_spending_card_device_motion_shake_and_liquid_glass_integration():
     assert ".spending-card.spending-visual.is-shaking .spending-card-edge::before" in style_css
     assert ".spending-card.spending-visual.is-shaking .spending-card-edge::after" in style_css
 
-    # DeviceMotion API integration, threshold, cooldown, iOS permission, spring rAF, cleanup & reduced motion
+    # DeviceMotion API integration, time-constant gravity filter, synchronous iOS permission, diagnostics, & cleanup
     for js_symbol in (
         "DeviceMotionEvent",
         "requestPermission",
         "devicemotion",
         "accelerationIncludingGravity",
+        "gravityTimeConstSec",
+        "extractValidVector",
         "cooldownMs",
         "threshold",
         "configureShake",
         "triggerShake",
         "requestMotionPermission",
+        "getMotionDiagnostics",
         "destroyMotion",
         "isReducedMotion",
         "pagehide",

@@ -276,7 +276,9 @@
 
     function initSpendingCard() {
         const stage = document.getElementById("spendingCardStage");
+        const shakeWrap = document.getElementById("spendingCardShake");
         const card = document.getElementById("dynamicSpendingCard");
+        const showcase = document.getElementById("spendingCardSection");
         const periodEl = document.getElementById("spendingCardPeriod");
         const totalEl = document.getElementById("spendingCardTotal");
         const dominantTextEl = document.getElementById("spendingCardDominantText");
@@ -569,20 +571,37 @@
         }
 
         /* ------------------------------------------------------------------ */
-        /* Device Motion Shake Detection & Spring-Harmonic Card Physics       */
+        /* Device Motion Shake Detection, Permissions & Spring Physics        */
         /* ------------------------------------------------------------------ */
 
         const MOTION_PERM_STORAGE_KEY = "spendly_motion_permission";
         const parsedStageThreshold = parseFloat(stage.getAttribute("data-shake-threshold") || "");
+        const shakeTarget = shakeWrap || card;
         const shakeConfig = {
-            threshold: Number.isFinite(parsedStageThreshold) && parsedStageThreshold > 0 ? parsedStageThreshold : 12.5,
-            impulseThreshold: 19.5,
+            threshold: Number.isFinite(parsedStageThreshold) && parsedStageThreshold > 0 ? parsedStageThreshold : 7.8,
+            impulseThreshold: 14.5,
             requiredPeaks: 2,
-            windowMs: 420,
-            cooldownMs: 950,
-            gravityAlpha: 0.82,
-            maxDurationMs: 1150
+            windowMs: 520,
+            cooldownMs: 750,
+            gravityTimeConstSec: 0.28,
+            maxDurationMs: 1200
         };
+
+        const ua = (typeof navigator !== "undefined" && navigator.userAgent) ? navigator.userAgent : "";
+        const isAppleTouchDevice = /iPad|iPhone|iPod/.test(ua) ||
+            (typeof navigator !== "undefined" && navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+        const isTouchOrMobile = Boolean(
+            isAppleTouchDevice ||
+            /Android|Mobile/i.test(ua) ||
+            (window.matchMedia && window.matchMedia("(pointer: coarse)").matches) ||
+            (typeof navigator !== "undefined" && navigator.maxTouchPoints > 0)
+        );
+        const hasDeviceMotionApi = typeof window !== "undefined" && "DeviceMotionEvent" in window;
+        const requiresExplicitPermission = Boolean(
+            hasDeviceMotionApi &&
+            window.DeviceMotionEvent &&
+            typeof window.DeviceMotionEvent.requestPermission === "function"
+        );
 
         let shakeRafId = null;
         let lastShakeAt = 0;
@@ -590,12 +609,34 @@
         let hasMotionStream = false;
         let destroyed = false;
         let permissionInFlight = false;
-        let permissionDecided = false;
+        let permissionDecidedThisPage = false;
         let gravity = null;
+        let lastGravityTs = 0;
         let prevAccel = null;
         let warmSamples = 0;
-        let peakTimestamps = [];
+        let peaks = [];
         let domObserver = null;
+        let motionChipEl = null;
+        let deniedChipTimer = null;
+
+        const diagnostics = {
+            apiSupported: hasDeviceMotionApi,
+            isSecureContext: Boolean(window.isSecureContext),
+            requiresPermissionApi: requiresExplicitPermission,
+            permissionStatus: "initializing",
+            listenerActive: false,
+            eventCount: 0,
+            sourceType: "none",
+            accelX: 0,
+            accelY: 0,
+            accelZ: 0,
+            magnitude: 0,
+            peakMagnitude: 0,
+            threshold: shakeConfig.threshold,
+            detectedShakes: 0,
+            animationTriggers: 0,
+            lastError: ""
+        };
 
         const spring = {
             active: false,
@@ -613,6 +654,12 @@
             vTiltY: 0
         };
 
+        function getNowMs() {
+            return typeof performance !== "undefined" && typeof performance.now === "function"
+                ? performance.now()
+                : Date.now();
+        }
+
         function readStoredMotionPermission() {
             try {
                 return window.sessionStorage ? window.sessionStorage.getItem(MOTION_PERM_STORAGE_KEY) : null;
@@ -627,8 +674,62 @@
                     window.sessionStorage.setItem(MOTION_PERM_STORAGE_KEY, state);
                 }
             } catch (_err) {
-                /* Ignore storage quota/privacy mode failures */
+                /* Ignore storage errors in private browsing */
             }
+        }
+
+        function getDiagnosisSummary() {
+            if (!diagnostics.apiSupported) {
+                return diagnostics.isSecureContext ? "2. Browser unsupported" : "2. HTTPS required (insecure context)";
+            }
+            if (isReducedMotion()) {
+                return "Disabled (prefers-reduced-motion)";
+            }
+            if (diagnostics.permissionStatus === "denied" || diagnostics.permissionStatus === "error") {
+                return "1. Permission denied/blocked";
+            }
+            if (!diagnostics.listenerActive) {
+                return "1. Awaiting user permission tap";
+            }
+            if (diagnostics.eventCount === 0) {
+                return "3. Listener active — waiting for motion events";
+            }
+            if (diagnostics.detectedShakes === 0) {
+                return diagnostics.peakMagnitude < shakeConfig.threshold * 0.5
+                    ? "Receiving calm data — shake harder/test peak"
+                    : "5. Peaks near threshold (" + diagnostics.peakMagnitude.toFixed(1) + "/" + shakeConfig.threshold.toFixed(1) + ")";
+            }
+            return diagnostics.animationTriggers > 0 ? "Healthy (shake + animation active)" : "6. Card animation blocked";
+        }
+
+        function ensureMotionChip() {
+            if (motionChipEl || !showcase || !isTouchOrMobile) return;
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "spending-motion-chip";
+            btn.id = "spendingMotionChip";
+            btn.textContent = "Tap to enable card motion";
+            btn.addEventListener("click", onUserActivationClick);
+            const anchor = document.getElementById("spendingCardLegend");
+            if (anchor && anchor.parentNode === showcase) {
+                showcase.insertBefore(btn, anchor);
+            } else {
+                showcase.appendChild(btn);
+            }
+            motionChipEl = btn;
+        }
+
+        function removeMotionChip() {
+            if (deniedChipTimer) {
+                window.clearTimeout(deniedChipTimer);
+                deniedChipTimer = null;
+            }
+            if (!motionChipEl) return;
+            motionChipEl.removeEventListener("click", onUserActivationClick);
+            if (motionChipEl.parentNode) {
+                motionChipEl.parentNode.removeChild(motionChipEl);
+            }
+            motionChipEl = null;
         }
 
         function resetShakeVisuals() {
@@ -648,14 +749,16 @@
             spring.vTiltX = 0;
             spring.vTiltY = 0;
 
+            shakeTarget.classList.remove("is-shaking");
             card.classList.remove("is-shaking");
             stage.classList.remove("is-shaking");
-            card.style.removeProperty("--card-shake-x");
-            card.style.removeProperty("--card-shake-y");
-            card.style.removeProperty("--card-shake-rot");
-            card.style.removeProperty("--card-shake-tilt-x");
-            card.style.removeProperty("--card-shake-tilt-y");
+            shakeTarget.style.removeProperty("--card-shake-x");
+            shakeTarget.style.removeProperty("--card-shake-y");
+            shakeTarget.style.removeProperty("--card-shake-rot");
+            shakeTarget.style.removeProperty("--card-shake-tilt-x");
+            shakeTarget.style.removeProperty("--card-shake-tilt-y");
             card.style.removeProperty("--card-shake-energy");
+            stage.style.removeProperty("--card-shake-energy");
 
             if (!card.classList.contains("is-tilting")) {
                 card.style.setProperty("--card-shift-x", "0px");
@@ -678,15 +781,15 @@
             const subSteps = 2;
             const dt = frameDt / subSteps;
 
-            /* Slightly underdamped physical card springs at subtly staggered frequencies */
-            const kX = 240;
-            const cX = 13.4;
-            const kY = 305;
-            const cY = 15.2;
-            const kRot = 265;
-            const cRot = 13.8;
-            const kTilt = 230;
-            const cTilt = 13.2;
+            /* Balanced underdamped physical card springs so mobile motion is crisp and organic */
+            const kX = 235;
+            const cX = 12.0;
+            const kY = 295;
+            const cY = 14.0;
+            const kRot = 250;
+            const cRot = 12.6;
+            const kTilt = 225;
+            const cTilt = 12.2;
 
             for (let s = 0; s < subSteps; s += 1) {
                 const ax = -kX * spring.x - cX * spring.vx;
@@ -709,23 +812,24 @@
             }
 
             const energy = clamp(
-                Math.hypot(spring.x / 5.5, spring.rot / 1.65, spring.tiltY / 3.8),
+                Math.hypot(spring.x / 7.5, spring.rot / 2.4, spring.tiltY / 4.8),
                 0,
                 1
             );
 
-            card.style.setProperty("--card-shake-x", spring.x.toFixed(2) + "px");
-            card.style.setProperty("--card-shake-y", spring.y.toFixed(2) + "px");
-            card.style.setProperty("--card-shake-rot", spring.rot.toFixed(2) + "deg");
-            card.style.setProperty("--card-shake-tilt-x", spring.tiltX.toFixed(2) + "deg");
-            card.style.setProperty("--card-shake-tilt-y", spring.tiltY.toFixed(2) + "deg");
+            shakeTarget.style.setProperty("--card-shake-x", spring.x.toFixed(2) + "px");
+            shakeTarget.style.setProperty("--card-shake-y", spring.y.toFixed(2) + "px");
+            shakeTarget.style.setProperty("--card-shake-rot", spring.rot.toFixed(2) + "deg");
+            shakeTarget.style.setProperty("--card-shake-tilt-x", spring.tiltX.toFixed(2) + "deg");
+            shakeTarget.style.setProperty("--card-shake-tilt-y", spring.tiltY.toFixed(2) + "deg");
             card.style.setProperty("--card-shake-energy", energy.toFixed(3));
+            stage.style.setProperty("--card-shake-energy", energy.toFixed(3));
 
             if (!card.classList.contains("is-tilting")) {
-                const shiftX = clamp(-spring.tiltY * 1.15 - spring.x * 0.25, -10, 10);
-                const shiftY = clamp(spring.tiltX * 0.95 - spring.y * 0.25, -8, 8);
-                const lightX = clamp(26 + spring.tiltY * 4.8 + spring.x * 1.4, 8, 92);
-                const lightY = clamp(20 - spring.tiltX * 4.2 + spring.y * 1.5, 8, 88);
+                const shiftX = clamp(-spring.tiltY * 1.25 - spring.x * 0.25, -12, 12);
+                const shiftY = clamp(spring.tiltX * 1.05 - spring.y * 0.25, -9, 9);
+                const lightX = clamp(26 + spring.tiltY * 5.2 + spring.x * 1.6, 8, 92);
+                const lightY = clamp(20 - spring.tiltX * 4.6 + spring.y * 1.6, 8, 88);
                 card.style.setProperty("--card-shift-x", shiftX.toFixed(2) + "px");
                 card.style.setProperty("--card-shift-y", shiftY.toFixed(2) + "px");
                 card.style.setProperty("--card-light-x", lightX.toFixed(1) + "%");
@@ -733,7 +837,7 @@
             }
 
             const settled =
-                elapsed >= 180 &&
+                elapsed >= 200 &&
                 Math.abs(spring.x) < 0.045 &&
                 Math.abs(spring.vx) < 0.28 &&
                 Math.abs(spring.y) < 0.045 &&
@@ -757,20 +861,17 @@
             }
 
             const opts = options || {};
-            const now = typeof performance !== "undefined" && typeof performance.now === "function"
-                ? performance.now()
-                : Date.now();
+            const now = getNowMs();
 
-            /* Enforce cooldown and prevent overlapping shake stacks */
             if (!opts.ignoreCooldown && (spring.active || now - lastShakeAt < shakeConfig.cooldownMs)) {
                 return false;
             }
 
             lastShakeAt = now;
             const rawIntensity = Number.isFinite(opts.intensity) ? opts.intensity : shakeConfig.threshold + 4;
-            const strength = clamp(0.68 + (rawIntensity - shakeConfig.threshold) / 18, 0.62, 1.25);
-            const dirX = opts.x && Math.abs(opts.x) > 0.4 ? (opts.x >= 0 ? 1 : -1) : 1;
-            const dirY = opts.y && Math.abs(opts.y) > 0.4 ? (opts.y >= 0 ? 1 : -1) : -1;
+            const baseScale = opts.subtleAck ? 0.45 : clamp(0.74 + (rawIntensity - shakeConfig.threshold) / 14, 0.72, 1.32);
+            const dirX = opts.x && Math.abs(opts.x) > 0.35 ? (opts.x >= 0 ? 1 : -1) : 1;
+            const dirY = opts.y && Math.abs(opts.y) > 0.35 ? (opts.y >= 0 ? 1 : -1) : -1;
 
             spring.active = true;
             spring.startedAt = now;
@@ -780,14 +881,17 @@
             spring.rot = 0;
             spring.tiltX = 0;
             spring.tiltY = 0;
-            spring.vx = dirX * 92 * strength;
-            spring.vy = dirY * 38 * strength;
-            spring.vRot = dirX * 29 * strength;
-            spring.vTiltX = -dirY * 42 * strength;
-            spring.vTiltY = dirX * 64 * strength;
+            spring.vx = dirX * 142 * baseScale;
+            spring.vy = dirY * 62 * baseScale;
+            spring.vRot = dirX * 44 * baseScale;
+            spring.vTiltX = -dirY * 56 * baseScale;
+            spring.vTiltY = dirX * 82 * baseScale;
 
+            shakeTarget.classList.add("is-shaking");
             card.classList.add("is-shaking");
             stage.classList.add("is-shaking");
+
+            diagnostics.animationTriggers += 1;
 
             if (!shakeRafId) {
                 shakeRafId = window.requestAnimationFrame(stepShakeSpring);
@@ -795,56 +899,66 @@
             return true;
         }
 
+        function extractValidVector(vec) {
+            if (!vec) return null;
+            const fx = Number.isFinite(vec.x);
+            const fy = Number.isFinite(vec.y);
+            const fz = Number.isFinite(vec.z);
+            if ((fx ? 1 : 0) + (fy ? 1 : 0) + (fz ? 1 : 0) < 2) return null;
+            return { x: fx ? vec.x : 0, y: fy ? vec.y : 0, z: fz ? vec.z : 0 };
+        }
+
         function onDeviceMotion(event) {
             if (destroyed || !card.isConnected || isReducedMotion() || document.visibilityState === "hidden") {
                 return;
             }
 
+            const now = getNowMs();
             let ax = null;
             let ay = null;
             let az = null;
 
-            const acc = event.acceleration;
-            if (
-                acc &&
-                Number.isFinite(acc.x) &&
-                Number.isFinite(acc.y) &&
-                Number.isFinite(acc.z)
-            ) {
-                ax = acc.x;
-                ay = acc.y;
-                az = acc.z;
+            const pureAcc = extractValidVector(event.acceleration);
+            if (pureAcc) {
+                diagnostics.sourceType = "acceleration";
+                ax = pureAcc.x;
+                ay = pureAcc.y;
+                az = pureAcc.z;
             } else {
-                const accG = event.accelerationIncludingGravity;
-                if (
-                    accG &&
-                    Number.isFinite(accG.x) &&
-                    Number.isFinite(accG.y) &&
-                    Number.isFinite(accG.z)
-                ) {
+                const gravAcc = extractValidVector(event.accelerationIncludingGravity);
+                if (gravAcc) {
+                    diagnostics.sourceType = "accelerationIncludingGravity";
                     if (!gravity) {
-                        gravity = { x: accG.x, y: accG.y, z: accG.z };
+                        gravity = { x: gravAcc.x, y: gravAcc.y, z: gravAcc.z };
+                        lastGravityTs = now;
                         prevAccel = { x: 0, y: 0, z: 0 };
                         warmSamples = 1;
+                        diagnostics.eventCount += 1;
                         return;
                     }
-                    const alpha = shakeConfig.gravityAlpha;
-                    gravity.x = alpha * gravity.x + (1 - alpha) * accG.x;
-                    gravity.y = alpha * gravity.y + (1 - alpha) * accG.y;
-                    gravity.z = alpha * gravity.z + (1 - alpha) * accG.z;
-                    ax = accG.x - gravity.x;
-                    ay = accG.y - gravity.y;
-                    az = accG.z - gravity.z;
+                    const dtSec = clamp((now - (lastGravityTs || now)) / 1000, 0.005, 0.25);
+                    lastGravityTs = now;
+                    /* Continuous time-constant low-pass filter handles 15Hz Android and 120Hz iPhone consistently */
+                    const alpha = Math.exp(-dtSec / shakeConfig.gravityTimeConstSec);
+                    gravity.x = alpha * gravity.x + (1 - alpha) * gravAcc.x;
+                    gravity.y = alpha * gravity.y + (1 - alpha) * gravAcc.y;
+                    gravity.z = alpha * gravity.z + (1 - alpha) * gravAcc.z;
+                    ax = gravAcc.x - gravity.x;
+                    ay = gravAcc.y - gravity.y;
+                    az = gravAcc.z - gravity.z;
                 }
             }
 
             if (ax === null || ay === null || az === null) return;
+
+            diagnostics.eventCount += 1;
             if (!hasMotionStream) {
                 hasMotionStream = true;
-                unbindCardPermissionPrompt();
+                diagnostics.permissionStatus = "granted";
+                removeMotionChip();
+                unbindTapPermissionListeners();
             }
 
-            /* Discard initial sensor settle frame so mounting/calibration does not trigger a spike */
             if (warmSamples < 1) {
                 prevAccel = { x: ax, y: ay, z: az };
                 warmSamples += 1;
@@ -857,27 +971,35 @@
                 : 0;
             prevAccel = { x: ax, y: ay, z: az };
 
-            const effectiveMag = Math.max(linearMag, linearMag * 0.55 + jerkMag * 0.45);
+            const effectiveMag = Math.max(linearMag, linearMag * 0.65 + jerkMag * 0.35);
+            diagnostics.accelX = ax;
+            diagnostics.accelY = ay;
+            diagnostics.accelZ = az;
+            diagnostics.magnitude = effectiveMag;
+            if (effectiveMag > diagnostics.peakMagnitude) {
+                diagnostics.peakMagnitude = effectiveMag;
+            }
+
             if (effectiveMag < shakeConfig.threshold) {
                 return;
             }
 
-            const now = typeof performance !== "undefined" && typeof performance.now === "function"
-                ? performance.now()
-                : Date.now();
-
-            peakTimestamps = peakTimestamps.filter(function (ts) {
-                return now - ts <= shakeConfig.windowMs;
+            peaks = peaks.filter(function (p) {
+                return now - p.ts <= shakeConfig.windowMs;
             });
 
-            /* Avoid counting consecutive sub-frames of the same half-cycle as multiple peaks */
-            const lastPeakTs = peakTimestamps.length ? peakTimestamps[peakTimestamps.length - 1] : 0;
-            if (!lastPeakTs || now - lastPeakTs >= 55) {
-                peakTimestamps.push(now);
+            const lastPeak = peaks.length ? peaks[peaks.length - 1] : null;
+            const reversedStroke = Boolean(
+                lastPeak &&
+                ((ax * lastPeak.x < -12) || (ay * lastPeak.y < -12) || (az * lastPeak.z < -12))
+            );
+            if (!lastPeak || now - lastPeak.ts >= 55 || reversedStroke) {
+                peaks.push({ ts: now, x: ax, y: ay, z: az });
             }
 
-            if (peakTimestamps.length >= shakeConfig.requiredPeaks || effectiveMag >= shakeConfig.impulseThreshold) {
-                peakTimestamps = [];
+            if (peaks.length >= shakeConfig.requiredPeaks || effectiveMag >= shakeConfig.impulseThreshold) {
+                peaks = [];
+                diagnostics.detectedShakes += 1;
                 triggerShake({
                     x: ax,
                     y: ay,
@@ -887,62 +1009,107 @@
         }
 
         function bindMotionListener() {
-            if (motionBound || destroyed || isReducedMotion() || typeof window.DeviceMotionEvent === "undefined") {
+            if (motionBound || destroyed || isReducedMotion() || !hasDeviceMotionApi) {
                 return false;
             }
             window.addEventListener("devicemotion", onDeviceMotion, { passive: true });
             motionBound = true;
+            diagnostics.listenerActive = true;
             return true;
         }
 
-        function unbindCardPermissionPrompt() {
-            card.removeEventListener("click", onCardInteractionRequestPermission);
+        function unbindMotionListener() {
+            if (!motionBound) return;
+            window.removeEventListener("devicemotion", onDeviceMotion);
+            motionBound = false;
+            diagnostics.listenerActive = false;
         }
 
-        function requestMotionPermission() {
-            if (destroyed || typeof window.DeviceMotionEvent === "undefined") {
+        function unbindTapPermissionListeners() {
+            card.removeEventListener("click", onUserActivationClick);
+        }
+
+        function handlePermissionGranted(withAckShaker) {
+            permissionDecidedThisPage = true;
+            diagnostics.permissionStatus = "granted";
+            diagnostics.lastError = "";
+            writeStoredMotionPermission("granted");
+            unbindTapPermissionListeners();
+            removeMotionChip();
+            bindMotionListener();
+            if (withAckShaker) {
+                triggerShake({ intensity: shakeConfig.threshold + 2, subtleAck: true });
+            }
+        }
+
+        function handlePermissionDenied(errMsg) {
+            permissionDecidedThisPage = true;
+            diagnostics.permissionStatus = errMsg ? "error" : "denied";
+            diagnostics.lastError = errMsg || "";
+            writeStoredMotionPermission("denied");
+            unbindTapPermissionListeners();
+            unbindMotionListener();
+            if (motionChipEl) {
+                motionChipEl.textContent = "Motion permission denied";
+                motionChipEl.classList.add("is-denied");
+                motionChipEl.disabled = true;
+                deniedChipTimer = window.setTimeout(removeMotionChip, 2600);
+            }
+        }
+
+        /* MUST be invoked synchronously inside a click call stack for iOS Safari WebKit gesture validation */
+        function requestMotionPermissionSync(withAckShaker) {
+            if (destroyed || !hasDeviceMotionApi) {
+                diagnostics.permissionStatus = "unsupported";
                 return Promise.resolve("unsupported");
             }
-            if (typeof window.DeviceMotionEvent.requestPermission !== "function") {
-                bindMotionListener();
+            if (!window.isSecureContext) {
+                diagnostics.permissionStatus = "insecure-context";
+                diagnostics.lastError = "Requires HTTPS or localhost";
+                return Promise.resolve("insecure-context");
+            }
+            if (!requiresExplicitPermission) {
+                handlePermissionGranted(false);
                 return Promise.resolve("granted");
             }
-
-            const cached = readStoredMotionPermission();
-            if (cached === "denied" || permissionDecided) {
-                return Promise.resolve(cached || "denied");
+            if (readStoredMotionPermission() === "denied" || (permissionDecidedThisPage && diagnostics.permissionStatus === "denied")) {
+                return Promise.resolve("denied");
             }
             if (permissionInFlight) {
                 return Promise.resolve("pending");
             }
 
             permissionInFlight = true;
-            return Promise.resolve()
-                .then(function () {
-                    return window.DeviceMotionEvent.requestPermission();
-                })
+            let reqPromise;
+            try {
+                reqPromise = window.DeviceMotionEvent.requestPermission();
+            } catch (syncErr) {
+                permissionInFlight = false;
+                const msg = syncErr && syncErr.message ? syncErr.message : String(syncErr || "Blocked");
+                handlePermissionDenied(msg);
+                return Promise.resolve("error");
+            }
+
+            return Promise.resolve(reqPromise)
                 .then(function (result) {
-                    const state = result === "granted" ? "granted" : "denied";
                     permissionInFlight = false;
-                    permissionDecided = true;
-                    writeStoredMotionPermission(state);
-                    unbindCardPermissionPrompt();
-                    if (state === "granted") {
-                        bindMotionListener();
-                    } else if (motionBound) {
-                        window.removeEventListener("devicemotion", onDeviceMotion);
-                        motionBound = false;
+                    if (result === "granted") {
+                        handlePermissionGranted(Boolean(withAckShaker));
+                        return "granted";
                     }
-                    return state;
+                    handlePermissionDenied("");
+                    return "denied";
                 })
-                .catch(function () {
+                .catch(function (asyncErr) {
                     permissionInFlight = false;
+                    const msg = asyncErr && asyncErr.message ? asyncErr.message : String(asyncErr || "Rejected");
+                    handlePermissionDenied(msg);
                     return "error";
                 });
         }
 
-        function onCardInteractionRequestPermission() {
-            requestMotionPermission();
+        function onUserActivationClick() {
+            requestMotionPermissionSync(true);
         }
 
         function onVisibilityChange() {
@@ -955,11 +1122,9 @@
             if (destroyed) return;
             destroyed = true;
             resetShakeVisuals();
-            unbindCardPermissionPrompt();
-            if (motionBound) {
-                window.removeEventListener("devicemotion", onDeviceMotion);
-                motionBound = false;
-            }
+            unbindTapPermissionListeners();
+            removeMotionChip();
+            unbindMotionListener();
             document.removeEventListener("visibilitychange", onVisibilityChange);
             window.removeEventListener("pagehide", destroyMotion);
             if (domObserver) {
@@ -968,15 +1133,44 @@
             }
         }
 
-        if (!reducedMotion && typeof window.DeviceMotionEvent !== "undefined") {
-            const requiresExplicitPermission = typeof window.DeviceMotionEvent.requestPermission === "function";
+        if (reducedMotion) {
+            diagnostics.permissionStatus = "reduced-motion";
+        } else if (!hasDeviceMotionApi) {
+            diagnostics.permissionStatus = window.isSecureContext ? "unsupported" : "insecure-context";
+            diagnostics.lastError = window.isSecureContext ? "" : "HTTPS required for DeviceMotionEvent";
+        } else {
             const cachedPerm = readStoredMotionPermission();
 
-            if (cachedPerm !== "denied") {
+            if (!requiresExplicitPermission) {
+                diagnostics.permissionStatus = "granted";
                 bindMotionListener();
-                if (requiresExplicitPermission && cachedPerm !== "granted") {
-                    card.addEventListener("click", onCardInteractionRequestPermission, { passive: true });
-                }
+            } else if (cachedPerm === "denied") {
+                diagnostics.permissionStatus = "denied";
+            } else if (!isAppleTouchDevice && navigator.permissions && typeof navigator.permissions.query === "function") {
+                /* On Android/Chromium where requestPermission exists cleanly, silently check if already granted */
+                diagnostics.permissionStatus = "checking";
+                navigator.permissions.query({ name: "accelerometer" }).then(function (permObj) {
+                    if (destroyed) return;
+                    if (permObj && permObj.state === "granted") {
+                        handlePermissionGranted(false);
+                    } else if (permObj && permObj.state === "denied") {
+                        handlePermissionDenied("");
+                    } else {
+                        diagnostics.permissionStatus = "prompt-required";
+                        ensureMotionChip();
+                        card.addEventListener("click", onUserActivationClick, { passive: true });
+                    }
+                }).catch(function () {
+                    if (destroyed) return;
+                    diagnostics.permissionStatus = "prompt-required";
+                    ensureMotionChip();
+                    card.addEventListener("click", onUserActivationClick, { passive: true });
+                });
+            } else {
+                /* On iOS Safari: DO NOT auto-request or attach listener until user gesture grants permission */
+                diagnostics.permissionStatus = "prompt-required";
+                ensureMotionChip();
+                card.addEventListener("click", onUserActivationClick, { passive: true });
             }
 
             document.addEventListener("visibilitychange", onVisibilityChange);
@@ -1001,6 +1195,7 @@
                 if (!opts || typeof opts !== "object") return Object.assign({}, shakeConfig);
                 if (Number.isFinite(opts.threshold) && opts.threshold > 0) {
                     shakeConfig.threshold = opts.threshold;
+                    diagnostics.threshold = opts.threshold;
                 }
                 if (Number.isFinite(opts.impulseThreshold) && opts.impulseThreshold > 0) {
                     shakeConfig.impulseThreshold = opts.impulseThreshold;
@@ -1019,8 +1214,11 @@
             getShakeConfig: function () {
                 return Object.assign({}, shakeConfig);
             },
+            getMotionDiagnostics: function () {
+                return Object.assign({ summary: getDiagnosisSummary() }, diagnostics);
+            },
             triggerShake: triggerShake,
-            requestMotionPermission: requestMotionPermission,
+            requestMotionPermission: requestMotionPermissionSync,
             destroyMotion: destroyMotion,
             setFilterHandler: function (fn) {
                 onLegendClick = fn;

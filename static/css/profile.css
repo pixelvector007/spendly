@@ -717,6 +717,17 @@
     opacity: 0.34;
 }
 
+.spending-card-shake {
+    width: 100%;
+    transform-origin: 50% 50%;
+    transform:
+        translate3d(var(--card-shake-x, 0px), var(--card-shake-y, 0px), 0)
+        rotateZ(var(--card-shake-rot, 0deg))
+        rotateX(var(--card-shake-tilt-x, 0deg))
+        rotateY(var(--card-shake-tilt-y, 0deg));
+    will-change: transform;
+}
+
 .spending-card.spending-visual {
     position: relative;
     width: 100%;
@@ -726,11 +737,8 @@
     overflow: hidden;
     transform-origin: 50% 50%;
     transform-style: preserve-3d;
-    transform:
-        translate3d(var(--card-shake-x, 0px), var(--card-shake-y, 0px), 0)
-        rotateZ(var(--card-shake-rot, 0deg))
-        rotateX(calc(var(--card-tilt-x, 0deg) + var(--card-shake-tilt-x, 0deg) + var(--scroll-center, 0) * 1.4deg))
-        rotateY(calc(var(--card-tilt-y, 0deg) + var(--card-shake-tilt-y, 0deg)));
+    transform: rotateX(calc(var(--card-tilt-x, 0deg) + var(--scroll-center, 0) * 1.4deg))
+               rotateY(var(--card-tilt-y, 0deg));
     box-shadow: var(--shadow-md);
     transition:
         transform 480ms var(--ease-out),
@@ -749,6 +757,41 @@
     transition:
         box-shadow 220ms var(--ease-out),
         border-color 220ms var(--ease-out);
+}
+
+/* Unobtrusive iOS / mobile motion activation chip */
+.spending-motion-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.42rem;
+    padding: 0.32rem 0.72rem;
+    border-radius: 999px;
+    border: 1px solid var(--glass-border-outer);
+    background: var(--glass-bg-subtle);
+    color: var(--ink-muted);
+    font-family: var(--font-body);
+    font-size: 0.72rem;
+    font-weight: 500;
+    cursor: pointer;
+    box-shadow: var(--glass-highlight-soft);
+    transition: opacity 220ms var(--ease-out),
+                color 180ms var(--ease-out),
+                border-color 180ms var(--ease-out),
+                transform 150ms var(--ease-spring);
+}
+
+.spending-motion-chip:hover {
+    color: var(--ink);
+    border-color: var(--glass-border-strong);
+}
+
+.spending-motion-chip:active {
+    transform: scale(0.97);
+}
+
+.spending-motion-chip.is-denied {
+    opacity: 0.72;
+    cursor: default;
 }
 
 .spending-card.spending-visual:hover {
@@ -4944,6 +4987,7 @@ html[data-resolved-theme="light"] .donut-slice.is-highlighted {
     }
 
     .spending-card,
+    .spending-card-shake,
     .spending-card-mesh,
     .spending-visual-sculpture {
         transform: none !important;
