@@ -306,6 +306,8 @@
         const expenseTitleLabel = document.getElementById("expenseTitleLabel");
         const expenseTitleInput = document.getElementById("expenseTitleInput");
         const expenseAmountInput = document.getElementById("expenseAmountInput");
+        const expenseAmountSlider = document.getElementById("expenseAmountSlider");
+        const expenseAmountSliderReadout = document.getElementById("expenseAmountSliderReadout");
         const expenseCategoryGroup = document.getElementById("expenseCategoryGroup");
         const expenseCategoryInput = document.getElementById("expenseCategoryInput");
         const expenseCategoryGrid = document.getElementById("expenseCategoryGrid");
@@ -1480,6 +1482,7 @@
             if (expenseAmountInput) {
                 expenseAmountInput.value = isEdit ? String(txData.amount || "") : "";
             }
+            syncExpenseAmountSliderFromInput();
             if (expenseDateInput) {
                 expenseDateInput.value = resolveIsoDateForModal(txData);
             }
@@ -1525,6 +1528,9 @@
                 syncCategorySuggestion();
             }
             expenseController.open();
+            if (window.SpendlyLiquidRangeSlider && typeof window.SpendlyLiquidRangeSlider.syncAll === "function") {
+                window.SpendlyLiquidRangeSlider.syncAll();
+            }
 
             window.requestAnimationFrame(function () {
                 if (expenseTitleInput) {
@@ -1620,6 +1626,36 @@
             });
         }
 
+        function syncExpenseAmountSliderFromInput() {
+            if (!expenseAmountSlider) return;
+            const raw = parseFloat(expenseAmountInput && expenseAmountInput.value ? expenseAmountInput.value : "0");
+            const clean = Number.isFinite(raw) && raw > 0 ? raw : 0;
+            const sliderVal = Math.min(10000, Math.max(0, clean));
+            expenseAmountSlider.value = String(sliderVal);
+            if (expenseAmountSliderReadout) {
+                expenseAmountSliderReadout.textContent = "₹" + Math.round(clean).toLocaleString("en-IN");
+            }
+            try {
+                expenseAmountSlider.dispatchEvent(new Event("spendly:range-sync"));
+            } catch (_err) {
+                /* Optional in restricted environments */
+            }
+        }
+
+        if (expenseAmountSlider && expenseAmountInput) {
+            expenseAmountSlider.addEventListener("input", function () {
+                const val = parseFloat(expenseAmountSlider.value || "0") || 0;
+                expenseAmountInput.value = val > 0 ? String(val) : "";
+                expenseAmountInput.classList.remove("is-invalid");
+                clearExpenseFormError();
+                if (expenseAmountSliderReadout) {
+                    expenseAmountSliderReadout.textContent = "₹" + Math.round(val).toLocaleString("en-IN");
+                }
+            });
+            expenseAmountInput.addEventListener("input", syncExpenseAmountSliderFromInput);
+            syncExpenseAmountSliderFromInput();
+        }
+
         document.querySelectorAll(".amount-preset-chip[data-amount-add]").forEach(function (chip) {
             chip.addEventListener("click", function () {
                 if (!expenseAmountInput) return;
@@ -1627,6 +1663,7 @@
                 const current = parseFloat(expenseAmountInput.value || "0") || 0;
                 const next = Math.max(0, current + delta);
                 expenseAmountInput.value = Number.isInteger(next) ? String(next) : next.toFixed(2);
+                syncExpenseAmountSliderFromInput();
                 expenseAmountInput.focus();
             });
         });

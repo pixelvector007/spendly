@@ -1057,6 +1057,62 @@
         return controller;
     }
 
+    const pillOpticsCache = new WeakMap();
+
+    /**
+     * Attach optical SDF refraction + 3-pass R/G/B dispersion (or CSS prismatic fallback)
+     * to segmented .liquid-slider-pill droplets across Spendly controls.
+     */
+    function enhancePill(pillEl, userOpts) {
+        if (!pillEl) return null;
+        const existing = pillOpticsCache.get(pillEl);
+        if (existing) return existing;
+
+        const opts = Object.assign(
+            {
+                refractionStrength: 0.92,
+                chromaticAberration: 0.95,
+            },
+            userOpts || {}
+        );
+
+        const svgCapable = detectSvgBackdropSupport();
+        const sdfUrl = svgCapable ? buildSdfDisplacementMap(168, 64, 24, 14) : "";
+        const svgFilter = sdfUrl ? createSvgFilterNodes(sdfUrl) : null;
+        const activeSvg = Boolean(svgCapable && svgFilter);
+
+        pillEl.classList.toggle("is-svg-pill-optics", activeSvg);
+        pillEl.classList.toggle("is-fallback-pill-optics", !activeSvg);
+        if (activeSvg && svgFilter) {
+            pillEl.style.setProperty("--lg-pill-filter-url", `url(#${svgFilter.filterId})`);
+            svgFilter.updateScales(8.5 * opts.refractionStrength, 1.8 * opts.chromaticAberration);
+        }
+
+        const pillCtrl = {
+            getMode: function () {
+                return activeSvg ? "advanced" : "fallback";
+            },
+            setMotion: function (speedPxSec, isGrabbing) {
+                const velNorm = clamp((speedPxSec || 0) / 1400, 0, 1);
+                const grabBoost = isGrabbing ? 0.25 : 0;
+                pillEl.style.setProperty("--lg-dispersion", clamp(velNorm + grabBoost, 0, 1).toFixed(3));
+                pillEl.style.setProperty("--lg-grab", isGrabbing ? "1" : "0");
+                if (activeSvg && svgFilter) {
+                    const base = (8.5 + grabBoost * 3.0 + velNorm * 5.2) * opts.refractionStrength;
+                    const spread = (1.8 + grabBoost * 1.4 + velNorm * 3.4) * opts.chromaticAberration;
+                    svgFilter.updateScales(base, spread);
+                }
+            },
+            destroy: function () {
+                if (svgFilter) svgFilter.destroy();
+                pillOpticsCache.delete(pillEl);
+            },
+        };
+
+        pillOpticsCache.set(pillEl, pillCtrl);
+        return pillCtrl;
+    }
+
     function initAll() {
         if (typeof document === "undefined") return;
         document.querySelectorAll("[data-liquid-range]").forEach(function (el) {
@@ -1078,6 +1134,7 @@
     window.SpendlyLiquidRangeSlider = {
         create: createLiquidRangeSlider,
         enhanceInput: createLiquidRangeSlider,
+        enhancePill: enhancePill,
         get: function (el) {
             return instancesByTarget.get(el) || null;
         },

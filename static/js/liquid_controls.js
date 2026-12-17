@@ -99,6 +99,8 @@
             });
         }
 
+        let pillOptics = null;
+
         function ensurePillElement() {
             if (!pill || !container.contains(pill)) {
                 const existing = container.querySelector(".liquid-slider-pill");
@@ -112,6 +114,15 @@
                     }
                     container.insertBefore(pill, container.firstChild);
                 }
+            }
+            if (
+                pill &&
+                !pillOptics &&
+                typeof window !== "undefined" &&
+                window.SpendlyLiquidRangeSlider &&
+                typeof window.SpendlyLiquidRangeSlider.enhancePill === "function"
+            ) {
+                pillOptics = window.SpendlyLiquidRangeSlider.enhancePill(pill);
             }
         }
 
@@ -195,11 +206,19 @@
             const scale = reduced ? 1 : state.scale;
             const leftPx = state.x - state.w / 2;
             const topPx = state.y - state.h / 2;
+            const speed = reduced ? 0 : Math.hypot(state.vx, state.vy);
+            const stretchAmt = reduced ? 0 : clamp(speed / 2400, 0, 0.14);
+            const sx = scale * (1 + (Math.abs(state.vx) >= Math.abs(state.vy) ? stretchAmt : -stretchAmt * 0.45));
+            const sy = scale * (1 + (Math.abs(state.vy) > Math.abs(state.vx) ? stretchAmt : -stretchAmt * 0.45));
 
             pill.style.width = state.w.toFixed(2) + "px";
             pill.style.height = state.h.toFixed(2) + "px";
             pill.style.transform =
-                "translate3d(" + leftPx.toFixed(2) + "px, " + topPx.toFixed(2) + "px, 0) scale(" + scale.toFixed(4) + ")";
+                "translate3d(" + leftPx.toFixed(2) + "px, " + topPx.toFixed(2) + "px, 0) scale(" + sx.toFixed(4) + ", " + sy.toFixed(4) + ")";
+
+            if (pillOptics && typeof pillOptics.setMotion === "function") {
+                pillOptics.setMotion(speed, state.isDragging);
+            }
 
             pill.classList.add("is-ready");
             pill.classList.toggle("is-grabbing", state.isDragging);
@@ -795,6 +814,10 @@
                 unbindWindowTracking();
                 if (resizeObserver) resizeObserver.disconnect();
                 if (mutationObserver) mutationObserver.disconnect();
+                if (pillOptics && typeof pillOptics.destroy === "function") {
+                    pillOptics.destroy();
+                    pillOptics = null;
+                }
                 if (typeof window.removeEventListener === "function") {
                     window.removeEventListener("blur", onWindowBlur);
                 }

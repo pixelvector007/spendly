@@ -105,6 +105,8 @@
         const categorySelectEl = document.getElementById("budgetCategorySelect");
         const monthInputEl = document.getElementById("budgetMonthInput");
         const limitInputEl = document.getElementById("budgetLimitInput");
+        const limitSliderEl = document.getElementById("budgetLimitSlider");
+        const limitSliderReadoutEl = document.getElementById("budgetLimitSliderReadout");
         const deleteBtnEl = document.getElementById("budgetDeleteBtn");
         const submitBtnEl = document.getElementById("budgetSubmitBtn");
 
@@ -294,6 +296,7 @@
             if (limitInputEl) {
                 limitInputEl.value = isEdit ? String(item.amount_limit || "") : "";
             }
+            syncBudgetSliderFromInput();
             if (deleteBtnEl) {
                 deleteBtnEl.hidden = !isEdit;
             }
@@ -302,6 +305,9 @@
             }
 
             modalController.open();
+            if (window.SpendlyLiquidRangeSlider && typeof window.SpendlyLiquidRangeSlider.syncAll === "function") {
+                window.SpendlyLiquidRangeSlider.syncAll();
+            }
             window.requestAnimationFrame(function () {
                 if (limitInputEl) {
                     limitInputEl.focus();
@@ -398,6 +404,36 @@
             });
         }
 
+        function syncBudgetSliderFromInput() {
+            if (!limitSliderEl) return;
+            const raw = parseFloat(limitInputEl && limitInputEl.value ? limitInputEl.value : "0");
+            const hasVal = Number.isFinite(raw) && raw > 0;
+            const sliderVal = hasVal ? Math.min(50000, Math.max(500, raw)) : 5000;
+            limitSliderEl.value = String(sliderVal);
+            if (limitSliderReadoutEl) {
+                limitSliderReadoutEl.textContent = "₹" + Math.round(hasVal ? raw : 5000).toLocaleString("en-IN");
+            }
+            try {
+                limitSliderEl.dispatchEvent(new Event("spendly:range-sync"));
+            } catch (_err) {
+                /* Optional in restricted environments */
+            }
+        }
+
+        if (limitSliderEl && limitInputEl) {
+            limitSliderEl.addEventListener("input", function () {
+                const val = parseFloat(limitSliderEl.value || "5000") || 5000;
+                limitInputEl.value = String(val);
+                limitInputEl.classList.remove("is-invalid");
+                clearFormError();
+                if (limitSliderReadoutEl) {
+                    limitSliderReadoutEl.textContent = "₹" + Math.round(val).toLocaleString("en-IN");
+                }
+            });
+            limitInputEl.addEventListener("input", syncBudgetSliderFromInput);
+            syncBudgetSliderFromInput();
+        }
+
         if (limitInputEl) {
             limitInputEl.addEventListener("input", clearFormError);
         }
@@ -409,6 +445,7 @@
                 const current = parseFloat(limitInputEl.value || "0") || 0;
                 const next = Math.max(0, current + delta);
                 limitInputEl.value = Number.isInteger(next) ? String(next) : next.toFixed(2);
+                syncBudgetSliderFromInput();
                 clearFormError();
                 limitInputEl.focus();
             });

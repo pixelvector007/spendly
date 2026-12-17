@@ -59,6 +59,27 @@ def test_dev_showcase_route_and_base_script_wiring(client):
     assert 'data-stiffness="380"' in html
     assert 'id="devRefractionSlider"' in html
 
+    # Authenticated dashboard & budgets must embed the optical Liquid Glass amount & budget sliders cleanly
+    client.post("/login", data={"email": "demo@spendly.com", "password": "demo123"})
+    dash_html = client.get("/dashboard").get_data(as_text=True)
+    budgets_html = client.get("/budgets").get_data(as_text=True)
+    for page_html in (dash_html, budgets_html):
+        assert 'id="expenseAmountSlider"' in page_html
+        assert 'id="budgetLimitSlider"' in page_html
+        assert 'id="expenseAmountSliderReadout"' in page_html
+        assert 'id="budgetLimitSliderReadout"' in page_html
+
+    # Verify Spendly card minimalist titanium charcoal redesign & zero milky blur frost
+    profile_css = (ROOT_DIR / "static" / "css" / "profile.css").read_text(encoding="utf-8")
+    assert ".spending-card-frost" in profile_css
+    assert "backdrop-filter: blur(14px)" not in profile_css
+    assert ".spending-slider-pill" not in range_css
+    assert ".liquid-slider-pill.is-svg-pill-optics" in range_css
+    assert ".liquid-slider-pill.is-fallback-pill-optics" in range_css
+
+    card_js = (ROOT_DIR / "static" / "js" / "spending_card.js").read_text(encoding="utf-8")
+    assert "clamp(rawSlot.alpha * 0.14, 0.03, 0.095)" in card_js
+
 
 def test_liquid_range_slider_optics_math_spring_and_fallbacks_in_node():
     """Verify SDF displacement vectors, 3-pass R/G/B SVG filter, spring velocity stretch, & UA fallback."""
@@ -292,6 +313,15 @@ const firefoxEnv = runInUa(
     'url("#liquid-glass-filter-probe")'
 );
 assert.strictEqual(firefoxEnv.sandbox.window.SpendlyLiquidRangeSlider.detectSvgBackdropSupport(), false, "Firefox must enter fallback mode");
+
+// 3. Segmented .liquid-slider-pill optical SDF enhancement & dynamic motion dispersion
+const pillEl = makeEl("span");
+const pillOptics = chromeEnv.sandbox.window.SpendlyLiquidRangeSlider.enhancePill(pillEl);
+assert.strictEqual(pillOptics.getMode(), "advanced", "Desktop Chromium segmented pills must enable optical SDF mode");
+assert(pillEl.classList.contains("is-svg-pill-optics"));
+pillOptics.setMotion(900, true);
+assert(parseFloat(pillEl.style.getPropertyValue("--lg-dispersion")) > 0.5, "Pill velocity motion must boost dispersion variable");
+pillOptics.destroy();
 """
     res = subprocess.run([node_bin, "-e", script], capture_output=True, text=True, check=False)
     assert res.returncode == 0, f"Liquid range slider verification failed:\\nSTDOUT: {res.stdout}\\nSTDERR: {res.stderr}"
