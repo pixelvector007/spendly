@@ -7,3 +7,9 @@ __pycache__/
 .DS_Store
 .claude/plans/
 uploads/
+
+
+# SQLite database files
+*.db
+*.db-shm
+*.db-wal
