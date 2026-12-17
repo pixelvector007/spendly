@@ -783,8 +783,8 @@
 
 .spending-card.spending-visual.is-tilting {
     transition:
-        transform 90ms linear,
-        box-shadow 260ms var(--ease-out);
+        box-shadow 260ms var(--ease-out),
+        border-color 260ms var(--ease-out);
 }
 
 .spending-card.spending-visual.has-gyro-active:not(.is-shaking) {
@@ -840,6 +840,8 @@
     cursor: default;
 }
 
+.spending-card-stage:hover .spending-card.spending-visual,
+.spending-card-stage.is-pointer-hover .spending-card.spending-visual,
 .spending-card.spending-visual:hover {
     border-color: var(--border-strong);
     box-shadow: var(--shadow-lg);
@@ -944,13 +946,14 @@
         --card-g6-ry 760ms var(--ease-out);
 }
 
+.spending-card-stage:hover .spending-card-mesh,
+.spending-card-stage.is-pointer-hover .spending-card-mesh,
 .spending-card.spending-visual:hover .spending-card-mesh {
     --card-mesh-scale: 1.04;
 }
 
 .spending-card.spending-visual.is-tilting .spending-card-mesh {
     transition:
-        transform 120ms linear,
         --card-base-start 760ms var(--ease-out),
         --card-base-end 760ms var(--ease-out),
         --card-g1-color 760ms var(--ease-out),
@@ -1022,6 +1025,8 @@
     transition: opacity 320ms var(--ease-out);
 }
 
+.spending-card-stage:hover .spending-card-sheen,
+.spending-card-stage.is-pointer-hover .spending-card-sheen,
 .spending-card.spending-visual:hover .spending-card-sheen {
     opacity: 0.65;
 }
@@ -1247,6 +1252,8 @@
         box-shadow 560ms var(--ease-out);
 }
 
+.spending-card-stage:hover .spending-orb-core,
+.spending-card-stage.is-pointer-hover .spending-orb-core,
 .spending-card.spending-visual:hover .spending-orb-core {
     transform: scale(1.04);
 }
@@ -1286,10 +1293,14 @@
     background: radial-gradient(circle at 35% 35%, rgba(255, 255, 255, 0.78), var(--card-g3-color));
 }
 
+.spending-card-stage:hover .spending-orb-satellite--one,
+.spending-card-stage.is-pointer-hover .spending-orb-satellite--one,
 .spending-card.spending-visual:hover .spending-orb-satellite--one {
     transform: translate(-3px, -3px);
 }
 
+.spending-card-stage:hover .spending-orb-satellite--two,
+.spending-card-stage.is-pointer-hover .spending-orb-satellite--two,
 .spending-card.spending-visual:hover .spending-orb-satellite--two {
     transform: translate(3px, 2px);
 }

@@ -3999,6 +3999,8 @@ html.has-svg-backdrop-lens .liquid-droplet-refract {
     .liquid-dock.is-grabbed .liquid-dock-rim::before,
     .liquid-droplet.is-grabbing .liquid-droplet-rim::before,
     .liquid-slider-pill.is-grabbing::before,
+    .spending-card-stage:hover .spending-card-edge::before,
+    .spending-card-stage.is-pointer-hover .spending-card-edge::before,
     .spending-card.spending-visual:hover .spending-card-edge::before {
         opacity: var(--glass-irid-opacity-hover);
     }
