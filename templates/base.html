@@ -49,6 +49,7 @@
         })();
     </script>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/liquid_range_slider.css') }}">
     {% block head %}{% endblock %}
 </head>
 <body data-dominant-category="{{ dominant_category_key | default('default') }}"
@@ -321,6 +322,7 @@
 
     {% block modals %}{% endblock %}
 
+    <script src="{{ url_for('static', filename='js/liquid_range_slider.js') }}"></script>
     <script src="{{ url_for('static', filename='js/liquid_controls.js') }}"></script>
     <script src="{{ url_for('static', filename='js/main.js') }}"></script>
     <script src="{{ url_for('static', filename='js/liquid_nav.js') }}"></script>

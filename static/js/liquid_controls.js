@@ -832,6 +832,18 @@
 
     function enhanceRangeSlider(inputEl) {
         if (!inputEl) return null;
+        if (
+            typeof window !== "undefined" &&
+            window.SpendlyLiquidRangeSlider &&
+            typeof window.SpendlyLiquidRangeSlider.enhanceInput === "function"
+        ) {
+            const liquidCtrl = window.SpendlyLiquidRangeSlider.enhanceInput(inputEl);
+            if (liquidCtrl) {
+                rangeControllers.set(inputEl, liquidCtrl);
+                allRangeControllers.add(liquidCtrl);
+                return liquidCtrl;
+            }
+        }
         const existing = rangeControllers.get(inputEl);
         if (existing) {
             existing.sync();

@@ -1,0 +1,194 @@
+{% extends "base.html" %}
+
+{% block title %}Spendly Dev — iOS 26 Liquid Glass Slider{% endblock %}
+
+{% block content %}
+<section class="dev-liquid-page" aria-labelledby="devLiquidTitle">
+    <header class="dev-liquid-header">
+        <div>
+            <h1 class="dev-liquid-title" id="devLiquidTitle">iOS 26 Liquid Glass Slider</h1>
+            <p class="dev-liquid-sub">
+                Live optical SDF lens displacement, 3-pass R/G/B chromatic dispersion, directional specular rims, and 60fps spring squash-and-stretch.
+            </p>
+        </div>
+        <div class="dev-liquid-badge-row">
+            <span class="dev-liquid-badge" id="devOpticsModeBadge">Mode: Detecting…</span>
+            <span class="dev-liquid-badge" id="devStretchBadge">Stretch: 0.000</span>
+        </div>
+    </header>
+
+    <div class="dev-liquid-stage" id="devLiquidStage">
+        <div class="dev-liquid-stage-grid" aria-hidden="true"></div>
+        <div class="dev-liquid-stage-motif">
+            <div class="dev-liquid-watermark">
+                <span>Night Drive · Optical Lens</span>
+                <span class="dev-liquid-readout" id="devPrimaryReadout">42.0</span>
+            </div>
+
+            <div class="dev-liquid-slider-band">
+                <div class="dev-liquid-stripe-bar" aria-hidden="true"></div>
+                <div id="devPrimaryLiquidSlider"
+                     data-liquid-range="primary"
+                     data-slider-size="showcase"
+                     data-min="0"
+                     data-max="100"
+                     data-step="0.5"
+                     data-value="42"
+                     data-refraction="1.0"
+                     data-chromatic="1.0"
+                     data-stiffness="380"
+                     aria-label="Primary Liquid Glass Showcase Slider"></div>
+            </div>
+
+            <div class="dev-liquid-actions">
+                <button type="button" class="dev-liquid-btn is-active" id="devModeAutoBtn">Auto Detect</button>
+                <button type="button" class="dev-liquid-btn" id="devModeSvgBtn">SVG Displacement (Chrome)</button>
+                <button type="button" class="dev-liquid-btn" id="devModeFallbackBtn">CSS Fallback (Safari/Firefox)</button>
+                <button type="button" class="dev-liquid-btn" id="devJumpLeftBtn">Spring to 18</button>
+                <button type="button" class="dev-liquid-btn" id="devJumpRightBtn">Spring to 84</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="dev-liquid-controls-grid">
+        <div class="dev-liquid-panel">
+            <div class="dev-liquid-panel-top">
+                <label for="devRefractionSlider">Refraction Strength</label>
+                <span class="dev-liquid-panel-val" id="devRefractionVal">1.00x</span>
+            </div>
+            <input type="range" id="devRefractionSlider" min="0.2" max="2.4" step="0.05" value="1.00" aria-label="Refraction Strength">
+        </div>
+
+        <div class="dev-liquid-panel">
+            <div class="dev-liquid-panel-top">
+                <label for="devChromaticSlider">Chromatic Aberration</label>
+                <span class="dev-liquid-panel-val" id="devChromaticVal">1.00x</span>
+            </div>
+            <input type="range" id="devChromaticSlider" min="0" max="2.5" step="0.05" value="1.00" aria-label="Chromatic Aberration">
+        </div>
+
+        <div class="dev-liquid-panel">
+            <div class="dev-liquid-panel-top">
+                <label for="devStiffnessSlider">Spring Stiffness</label>
+                <span class="dev-liquid-panel-val" id="devStiffnessVal">380</span>
+            </div>
+            <input type="range" id="devStiffnessSlider" min="140" max="760" step="10" value="380" aria-label="Spring Stiffness">
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+    "use strict";
+
+    function initShowcase() {
+        const api = window.SpendlyLiquidRangeSlider;
+        const primaryHost = document.getElementById("devPrimaryLiquidSlider");
+        if (!api || !primaryHost) return;
+
+        const readoutEl = document.getElementById("devPrimaryReadout");
+        const modeBadge = document.getElementById("devOpticsModeBadge");
+        const stretchBadge = document.getElementById("devStretchBadge");
+        const refractionSlider = document.getElementById("devRefractionSlider");
+        const chromaticSlider = document.getElementById("devChromaticSlider");
+        const stiffnessSlider = document.getElementById("devStiffnessSlider");
+        const refractionValEl = document.getElementById("devRefractionVal");
+        const chromaticValEl = document.getElementById("devChromaticVal");
+        const stiffnessValEl = document.getElementById("devStiffnessVal");
+
+        const modeButtons = [
+            { btn: document.getElementById("devModeAutoBtn"), force: null },
+            { btn: document.getElementById("devModeSvgBtn"), force: false },
+            { btn: document.getElementById("devModeFallbackBtn"), force: true }
+        ];
+
+        function updateTelemetry(state) {
+            if (!state) return;
+            if (readoutEl) readoutEl.textContent = Number(state.value).toFixed(1);
+            if (modeBadge) {
+                modeBadge.textContent = state.mode === "advanced"
+                    ? "Mode: Advanced SVG SDF"
+                    : "Mode: CSS Prismatic Fallback";
+            }
+            if (stretchBadge) {
+                stretchBadge.textContent = "Stretch: " + Number(state.stretch || 0).toFixed(3);
+            }
+        }
+
+        const primaryCtrl = api.create(primaryHost, {
+            min: 0,
+            max: 100,
+            step: 0.5,
+            value: 42,
+            refractionStrength: 1.0,
+            chromaticAberration: 1.0,
+            springStiffness: 380,
+            onInput: function (_val, st) {
+                updateTelemetry(st);
+            },
+            onChange: function (_val, st) {
+                updateTelemetry(st);
+            }
+        });
+
+        updateTelemetry(primaryCtrl.getState());
+
+        if (refractionSlider) {
+            refractionSlider.addEventListener("input", function () {
+                const v = parseFloat(refractionSlider.value);
+                if (refractionValEl) refractionValEl.textContent = v.toFixed(2) + "x";
+                primaryCtrl.updateOptions({ refractionStrength: v });
+            });
+        }
+        if (chromaticSlider) {
+            chromaticSlider.addEventListener("input", function () {
+                const v = parseFloat(chromaticSlider.value);
+                if (chromaticValEl) chromaticValEl.textContent = v.toFixed(2) + "x";
+                primaryCtrl.updateOptions({ chromaticAberration: v });
+            });
+        }
+        if (stiffnessSlider) {
+            stiffnessSlider.addEventListener("input", function () {
+                const v = parseFloat(stiffnessSlider.value);
+                if (stiffnessValEl) stiffnessValEl.textContent = String(Math.round(v));
+                primaryCtrl.updateOptions({ springStiffness: v });
+            });
+        }
+
+        modeButtons.forEach(function (entry) {
+            if (!entry.btn) return;
+            entry.btn.addEventListener("click", function () {
+                modeButtons.forEach(function (other) {
+                    if (other.btn) other.btn.classList.toggle("is-active", other === entry);
+                });
+                primaryCtrl.updateOptions({ forceFallback: entry.force });
+                updateTelemetry(primaryCtrl.getState());
+            });
+        });
+
+        const jumpLeftBtn = document.getElementById("devJumpLeftBtn");
+        const jumpRightBtn = document.getElementById("devJumpRightBtn");
+        if (jumpLeftBtn) {
+            jumpLeftBtn.addEventListener("click", function () {
+                primaryCtrl.setValue(18, { emit: true, commit: true });
+                updateTelemetry(primaryCtrl.getState());
+            });
+        }
+        if (jumpRightBtn) {
+            jumpRightBtn.addEventListener("click", function () {
+                primaryCtrl.setValue(84, { emit: true, commit: true });
+                updateTelemetry(primaryCtrl.getState());
+            });
+        }
+    }
+
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", initShowcase);
+    } else {
+        initShowcase();
+    }
+})();
+</script>
+{% endblock %}

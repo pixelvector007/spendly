@@ -232,3 +232,17 @@ def register_page_routes(app: Flask) -> None:
         if db_delete_expense(id, user["id"]):
             safe_remove_receipt_file(old_receipt)
         return redirect(url_for("expenses"))
+
+    if not app.config.get("IS_PRODUCTION"):
+
+        @app.route("/dev/liquid-slider", endpoint="dev_liquid_slider")
+        def dev_liquid_slider():
+            """Development-only optical Liquid Glass slider evaluation stage."""
+            user = get_authenticated_user()
+            return render_template(
+                "dev_liquid_slider.html",
+                active_page="",
+                user=user,
+                initials=get_user_initials(user["name"]) if user else "",
+                avatar_url=avatar_url_for(user["profile_picture"]) if user else "",
+            )
