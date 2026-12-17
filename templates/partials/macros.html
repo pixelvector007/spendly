@@ -1,3 +1,17 @@
+{% macro default_avatar_svg(extra_class="") -%}
+<svg class="spendly-default-avatar banknote-avatar{% if extra_class %} {{ extra_class }}{% endif %}" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" focusable="false" aria-hidden="true">
+    <rect class="banknote-cast-shadow" x="6.8" y="14.5" width="36.6" height="22.6" rx="4.9"/>
+    <rect class="banknote-paper" x="5.5" y="12.5" width="37" height="23" rx="4.6"/>
+    <rect class="banknote-sheen" x="6.6" y="13.5" width="35" height="10.6" rx="3.9"/>
+    <rect class="banknote-frame" x="8.9" y="15.7" width="30.2" height="16.6" rx="2.4"/>
+    <circle class="banknote-medallion" cx="24" cy="24" r="5.3"/>
+    <path class="banknote-rupee" d="M21.6 20.3h5.1M21.6 22.55h5.1M22.5 20.3c2.65 0 4.05.95 4.05 2.55 0 1.6-1.4 2.55-4.05 2.55h-1.15l4.6 3.35"/>
+    <circle class="banknote-corner-dot" cx="11.7" cy="18.5" r="1.05"/>
+    <circle class="banknote-corner-dot" cx="36.3" cy="29.5" r="1.05"/>
+    <path class="banknote-detail-line" d="M14.2 29.45h3.2M30.6 18.55h3.2"/>
+</svg>
+{%- endmacro %}
+
 {% macro category_icon(cat_key) -%}
 {% if cat_key == "food" %}
 <svg viewBox="0 0 24 24"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>

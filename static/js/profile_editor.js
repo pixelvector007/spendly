@@ -64,27 +64,34 @@
         return;
     }
 
-    const defaultDollarBillSvgMarkup = '<svg class="default-dollar-bill" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true"><rect x="2.4" y="5.4" width="19.2" height="13.2" rx="2.6"/><circle cx="12" cy="12" r="2.9"/><path d="M12 9.65v4.7"/><path d="M13.35 10.6c-.28-.4-.78-.64-1.35-.64-.8 0-1.4.44-1.4 1.05 0 .62.53.9 1.4 1.1.88.2 1.4.5 1.4 1.1 0 .6-.6 1.04-1.4 1.04-.6 0-1.13-.27-1.4-.7"/><path d="M5.45 8.5h.01M18.55 15.5h.01"/></svg>';
+    const defaultAvatarTemplateEl = document.getElementById("spendlyDefaultAvatarTemplate");
 
-    const defaultDockSvgMarkup = (function () {
-        if (dockProfileIconEl) {
-            const existingSvg = dockProfileIconEl.querySelector(".dock-default-avatar-svg") || dockProfileIconEl.querySelector("svg");
-            if (existingSvg) {
-                return existingSvg.outerHTML;
+    const fallbackDefaultAvatarSvgMarkup = '<svg class="spendly-default-avatar banknote-avatar default-dollar-bill" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" focusable="false" aria-hidden="true"><rect class="banknote-cast-shadow" x="6.8" y="14.5" width="36.6" height="22.6" rx="4.9"/><rect class="banknote-paper" x="5.5" y="12.5" width="37" height="23" rx="4.6"/><rect class="banknote-sheen" x="6.6" y="13.5" width="35" height="10.6" rx="3.9"/><rect class="banknote-frame" x="8.9" y="15.7" width="30.2" height="16.6" rx="2.4"/><circle class="banknote-medallion" cx="24" cy="24" r="5.3"/><path class="banknote-rupee" d="M21.6 20.3h5.1M21.6 22.55h5.1M22.5 20.3c2.65 0 4.05.95 4.05 2.55 0 1.6-1.4 2.55-4.05 2.55h-1.15l4.6 3.35"/><circle class="banknote-corner-dot" cx="11.7" cy="18.5" r="1.05"/><circle class="banknote-corner-dot" cx="36.3" cy="29.5" r="1.05"/><path class="banknote-detail-line" d="M14.2 29.45h3.2M30.6 18.55h3.2"/></svg>';
+
+    function buildDefaultAvatarSvgMarkup(extraClasses) {
+        let svgEl = null;
+        if (defaultAvatarTemplateEl && defaultAvatarTemplateEl.content) {
+            const templateSvg = defaultAvatarTemplateEl.content.querySelector("svg");
+            if (templateSvg) {
+                svgEl = templateSvg.cloneNode(true);
             }
         }
-        return '<svg class="dock-default-avatar-svg" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>';
-    })();
-
-    const defaultDockDollarSvgMarkup = (function () {
-        if (dockProfileIconEl) {
-            const existingSvg = dockProfileIconEl.querySelector(".dock-default-avatar-dollar");
-            if (existingSvg) {
-                return existingSvg.outerHTML;
-            }
+        if (!svgEl) {
+            const wrapper = document.createElement("div");
+            wrapper.innerHTML = fallbackDefaultAvatarSvgMarkup;
+            svgEl = wrapper.firstElementChild;
         }
-        return defaultDollarBillSvgMarkup.replace('class="default-dollar-bill', 'class="dock-default-avatar-dollar default-dollar-bill');
-    })();
+        if (!svgEl) {
+            return fallbackDefaultAvatarSvgMarkup;
+        }
+        (extraClasses || []).forEach(function (className) {
+            svgEl.classList.add(className);
+        });
+        return svgEl.outerHTML;
+    }
+
+    const defaultDollarBillSvgMarkup = buildDefaultAvatarSvgMarkup([]);
+    const defaultDockDollarSvgMarkup = buildDefaultAvatarSvgMarkup(["dock-default-avatar-dollar"]);
 
     const modalController = window.SpendlyMotion && typeof window.SpendlyMotion.createModalController === "function"
         ? window.SpendlyMotion.createModalController(modalEl)
@@ -528,7 +535,7 @@
                 dockImg.className = "dock-user-avatar-img";
                 dockProfileIconEl.appendChild(dockImg);
             } else {
-                dockProfileIconEl.innerHTML = defaultDockSvgMarkup + defaultDockDollarSvgMarkup;
+                dockProfileIconEl.innerHTML = defaultDockDollarSvgMarkup;
             }
         }
         if (window.SpendlyLiquidNav && typeof window.SpendlyLiquidNav.refreshLens === "function") {
@@ -551,7 +558,7 @@
         if (infoFullNameEl) infoFullNameEl.textContent = nextName;
         if (infoEmailEl) infoEmailEl.textContent = nextEmail;
         if (infoPhotoStatusEl) {
-            infoPhotoStatusEl.textContent = nextAvatarUrl ? "Custom photo" : "Initials monogram";
+            infoPhotoStatusEl.textContent = nextAvatarUrl ? "Custom photo" : "Default banknote";
         }
 
         if (nameChanged) {

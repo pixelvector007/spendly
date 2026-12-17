@@ -3,7 +3,7 @@
 /* Security guarantee: NEVER caches /api/*, receipts, or auth HTML     */
 /* ------------------------------------------------------------------ */
 
-const CACHE_VERSION = "spendly-static-v2";
+const CACHE_VERSION = "spendly-static-v3";
 const OFFLINE_URL = "/offline";
 const PRECACHE_URLS = [
     OFFLINE_URL,

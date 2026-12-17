@@ -157,6 +157,19 @@ html[data-resolved-theme="light"] {
     --accent-2: #0A84FF;
     --accent-2-light: rgba(10, 132, 255, 0.10);
 
+    /* Default Banknote Profile Avatar — Light Mode */
+    --avatar-default-bg:
+        radial-gradient(circle at 30% 20%, rgba(255, 255, 255, 0.44) 0%, transparent 48%),
+        linear-gradient(145deg, #0A4FA0 0%, #0A7BE8 56%, #3DA5FF 100%);
+    --avatar-banknote-stop-highlight: #FFFFFF;
+    --avatar-banknote-stop-mid: #E4F6EA;
+    --avatar-banknote-stop-edge: #A4DCC0;
+    --avatar-banknote-border: rgba(9, 74, 57, 0.28);
+    --avatar-banknote-ink: #0B5A45;
+    --avatar-banknote-medallion: rgba(255, 255, 255, 0.52);
+    --avatar-banknote-sheen: rgba(255, 255, 255, 0.42);
+    --avatar-banknote-shadow: rgba(3, 23, 46, 0.38);
+
     /* Restrained Financial Indicators */
     --success: #248A3D;
     --success-text: #1F7A35;
@@ -466,6 +479,19 @@ html[data-resolved-theme="dark"] {
     --accent-border: rgba(10, 132, 255, 0.30);
     --accent-2: #64D2FF;
     --accent-2-light: rgba(100, 210, 255, 0.12);
+
+    /* Default Banknote Profile Avatar — Dark Mode */
+    --avatar-default-bg:
+        radial-gradient(circle at 30% 20%, rgba(255, 255, 255, 0.22) 0%, transparent 46%),
+        linear-gradient(145deg, #06182E 0%, #0A3562 54%, #0A6BC7 100%);
+    --avatar-banknote-stop-highlight: #F4FFFA;
+    --avatar-banknote-stop-mid: #C4F0DF;
+    --avatar-banknote-stop-edge: #74C9AE;
+    --avatar-banknote-border: rgba(224, 255, 243, 0.36);
+    --avatar-banknote-ink: #07483A;
+    --avatar-banknote-medallion: rgba(255, 255, 255, 0.38);
+    --avatar-banknote-sheen: rgba(232, 255, 245, 0.34);
+    --avatar-banknote-shadow: rgba(0, 0, 0, 0.46);
 
     /* Restrained Financial Indicators */
     --success: #30D158;
@@ -1081,7 +1107,7 @@ a {
     border-radius: 50%;
     overflow: hidden;
     flex-shrink: 0;
-    background: var(--accent);
+    background: var(--avatar-default-bg);
     color: var(--on-accent);
     font-family: var(--font-display);
     font-size: 0.64rem;
@@ -1097,6 +1123,7 @@ a {
 }
 
 .nav-user-avatar-initials {
+    display: none;
     line-height: 1;
 }
 
@@ -4234,15 +4261,113 @@ html.has-svg-backdrop-lens .liquid-droplet-refract {
 }
 
 /* ------------------------------------------------------------------ */
-/* Mobile Browser Only: Dock Active State, Touch Magnification &      */
-/* Default Dollar-Bill Profile Picture                                 */
+/* Global Default Profile Picture — Premium Banknote Avatar            */
+/* Shared across desktop, mobile browser, and profile surfaces         */
 /* ------------------------------------------------------------------ */
 
-/* Desktop default stays on initials / person icon; dollar bill is mobile-only */
-.nav-user-avatar-default,
-.dock-default-avatar-dollar {
-    display: none;
+.spendly-default-avatar {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    fill: none;
+    stroke: none;
 }
+
+.banknote-stop-highlight {
+    stop-color: var(--avatar-banknote-stop-highlight);
+}
+
+.banknote-stop-mid {
+    stop-color: var(--avatar-banknote-stop-mid);
+}
+
+.banknote-stop-edge {
+    stop-color: var(--avatar-banknote-stop-edge);
+}
+
+.spendly-default-avatar .banknote-cast-shadow {
+    fill: var(--avatar-banknote-shadow);
+    stroke: none;
+}
+
+.spendly-default-avatar .banknote-paper {
+    fill: url(#spendlyBanknotePaperGradient);
+    stroke: var(--avatar-banknote-border);
+    stroke-width: 0.55;
+}
+
+.spendly-default-avatar .banknote-sheen {
+    fill: var(--avatar-banknote-sheen);
+    stroke: none;
+}
+
+.spendly-default-avatar .banknote-frame {
+    fill: none;
+    stroke: var(--avatar-banknote-ink);
+    stroke-opacity: 0.58;
+    stroke-width: 1.05;
+}
+
+.spendly-default-avatar .banknote-medallion {
+    fill: var(--avatar-banknote-medallion);
+    stroke: var(--avatar-banknote-ink);
+    stroke-opacity: 0.68;
+    stroke-width: 1.05;
+}
+
+.spendly-default-avatar .banknote-rupee {
+    fill: none;
+    stroke: var(--avatar-banknote-ink);
+    stroke-width: 1.35;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.spendly-default-avatar .banknote-corner-dot {
+    fill: var(--avatar-banknote-ink);
+    stroke: none;
+    opacity: 0.55;
+}
+
+.spendly-default-avatar .banknote-detail-line {
+    fill: none;
+    stroke: var(--avatar-banknote-ink);
+    stroke-linecap: round;
+    stroke-width: 1.1;
+    opacity: 0.45;
+}
+
+.nav-user-avatar-default {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    color: var(--on-accent);
+}
+
+.nav-user-avatar-default svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+
+.liquid-dock-icon .dock-default-avatar-dollar,
+.liquid-dock-mini-icon .dock-default-avatar-dollar {
+    display: inline-block;
+    width: 18px;
+    height: 18px;
+}
+
+.liquid-dock-mini-icon .dock-default-avatar-dollar {
+    width: 21px;
+    height: 21px;
+}
+
+/* ------------------------------------------------------------------ */
+/* Mobile Browser Only: Dock Active State & Touch Magnification        */
+/* ------------------------------------------------------------------ */
 
 @media (max-width: 600px) {
     /* Instant active colour handoff: only the slider target can stay blue */
@@ -4274,34 +4399,9 @@ html.has-svg-backdrop-lens .liquid-droplet-refract {
         border-color: var(--border-strong);
     }
 
-    /* Mobile default profile picture: premium dollar-bill glyph */
-    .nav-user-avatar--default .nav-user-avatar-initials {
-        display: none;
-    }
-
-    .nav-user-avatar--default .nav-user-avatar-default {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        width: 100%;
-        height: 100%;
-        color: var(--on-accent);
-    }
-
-    .nav-user-avatar-default svg {
-        width: 15px;
-        height: 15px;
-        display: block;
-    }
-
-    .liquid-dock-icon .dock-default-avatar-svg,
-    .liquid-dock-mini-icon .dock-default-avatar-svg {
-        display: none;
-    }
-
-    .liquid-dock-icon .dock-default-avatar-dollar,
-    .liquid-dock-mini-icon .dock-default-avatar-dollar {
-        display: inline-block;
+    .liquid-dock-icon .dock-default-avatar-dollar {
+        width: 17px;
+        height: 17px;
     }
 }
 

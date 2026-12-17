@@ -263,7 +263,7 @@ def test_avatar_replace_and_delete_remove_obsolete_files_and_restore_default(iso
     assert not (avatar_dir / first_file).exists()
     assert (avatar_dir / second_file).is_file()
 
-    # Delete clears DB column, deletes disk file, and restores monogram fallback
+    # Delete clears DB column, deletes disk file, and restores the default banknote fallback
     deleted = client.delete("/api/profile/avatar")
     assert deleted.status_code == 200
     del_body = deleted.get_json()
@@ -275,7 +275,7 @@ def test_avatar_replace_and_delete_remove_obsolete_files_and_restore_default(iso
     assert user["profile_picture"] is None
 
     profile_html = client.get("/profile").get_data(as_text=True)
-    assert "Initials monogram" in profile_html
+    assert "Default banknote" in profile_html
     assert f"/avatars/{second_file}" not in profile_html
 
 

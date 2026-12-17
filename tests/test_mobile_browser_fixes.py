@@ -322,15 +322,17 @@ def test_mobile_fix_css_is_scoped_and_selector_guards_present():
     assert active_guard in style_css[mobile_style_start:]
     assert ".liquid-dock.has-target-slot .liquid-dock-item.is-active:not(.is-target)" not in style_css[:mobile_style_start]
 
-    # Default dollar-bill avatar is hidden by default and only shown on mobile when no avatar exists.
-    assert ".nav-user-avatar-default,\n.dock-default-avatar-dollar {\n    display: none;\n}" in style_css
-    assert ".nav-user-avatar--default .nav-user-avatar-default" in style_css[mobile_style_start:]
-    assert ".liquid-dock-mini-icon .dock-default-avatar-dollar" in style_css[mobile_style_start:]
-    assert ".profile-avatar-default {\n    display: none;\n}" in profile_css
-    assert ".edit-avatar-preview-default {\n    display: none;\n}" in profile_css
-    mobile_profile_start = profile_css.index("Mobile Browser Only: Default Dollar-Bill Profile Picture")
-    assert ".profile-avatar-default," in profile_css[mobile_profile_start:]
-    assert ".edit-avatar-preview-default" in profile_css[mobile_profile_start:]
+    # Default banknote avatar is global across desktop and mobile, not hidden by a desktop-only rule.
+    assert ".nav-user-avatar-default,\n.dock-default-avatar-dollar {\n    display: none;\n}" not in style_css
+    assert ".nav-user-avatar-default {" in style_css[:mobile_style_start]
+    assert ".nav-user-avatar-default svg" in style_css[:mobile_style_start]
+    assert ".liquid-dock-icon .dock-default-avatar-dollar" in style_css[:mobile_style_start]
+    assert ".liquid-dock-mini-icon .dock-default-avatar-dollar" in style_css[:mobile_style_start]
+    assert ".profile-avatar-default {\n    display: none;\n}" not in profile_css
+    assert ".edit-avatar-preview-default {\n    display: none;\n}" not in profile_css
+    assert ".profile-avatar-default {" in profile_css
+    assert ".edit-avatar-preview-default {" in profile_css
+    assert "Mobile Browser Only: Default Dollar-Bill Profile Picture" not in profile_css
 
     # Mobile duration selector is ultra-translucent: no heavy solid dark overlays, local subtle blur tokens.
     assert "rgba(28, 28, 32, 0.52)" not in dashboard_css
@@ -345,23 +347,30 @@ def test_mobile_fix_css_is_scoped_and_selector_guards_present():
     assert re.findall(r"#[0-9a-fA-F]{3,8}\b", profile_css) == []
 
 
-def test_mobile_default_dollar_avatar_markup_and_uploaded_avatar_override(isolated_client):
-    """Default profile picture shows dollar-bill layers only when no avatar is uploaded."""
+def test_global_default_banknote_avatar_markup_and_uploaded_avatar_override(isolated_client):
+    """Default profile picture shows the premium banknote illustration only when no avatar is uploaded."""
     isolated_client.post("/login", data={"email": "demo@spendly.com", "password": "demo123"})
 
     profile_html = isolated_client.get("/profile").get_data(as_text=True)
     dash_html = isolated_client.get("/dashboard").get_data(as_text=True)
 
-    # Top nav + dock default layers exist and are marked as default state.
+    # Top nav + dock default layers exist globally and are marked as default state.
     assert "nav-user-avatar--default" in profile_html
     assert 'class="nav-user-avatar-default"' in profile_html
     assert 'id="dockProfileIcon"' in profile_html
-    assert "dock-default-avatar-svg" in profile_html
+    assert "dock-default-avatar-svg" not in profile_html
     assert "dock-default-avatar-dollar" in profile_html
+    assert "spendly-default-avatar" in profile_html
+    assert "banknote-avatar" in profile_html
+    assert "banknote-paper" in profile_html
+    assert "banknote-medallion" in profile_html
+    assert "banknote-rupee" in profile_html
+    assert 'id="spendlyDefaultAvatarTemplate"' in profile_html
     assert profile_html.count("default-dollar-bill") >= 4
     assert dash_html.count("default-dollar-bill") >= 2
+    assert "spendly-default-avatar" in dash_html
 
-    # Profile header avatar and edit-modal preview both have mobile-only default layers.
+    # Profile header avatar and edit-modal preview both have global default layers.
     header_default_tag = re.search(r'<span class="profile-avatar-default"[^>]*>', profile_html)
     assert header_default_tag is not None and "hidden" not in header_default_tag.group(0)
     preview_default_tag = re.search(r'<span class="edit-avatar-preview-default"[^>]*>', profile_html)
@@ -386,11 +395,15 @@ def test_mobile_default_dollar_avatar_markup_and_uploaded_avatar_override(isolat
     uploaded_preview_tag = re.search(r'<span class="edit-avatar-preview-default"[^>]*>', uploaded_profile)
     assert uploaded_preview_tag is not None and "hidden" in uploaded_preview_tag.group(0)
 
-    # Profile editor script knows how to rebuild both desktop and mobile defaults after avatar removal.
+    # Profile editor script rebuilds the shared default banknote component after avatar removal.
     editor_js = (ROOT_DIR / "static" / "js" / "profile_editor.js").read_text(encoding="utf-8")
     for token in (
+        "spendlyDefaultAvatarTemplate",
+        "fallbackDefaultAvatarSvgMarkup",
         "defaultDollarBillSvgMarkup",
         "defaultDockDollarSvgMarkup",
+        "spendly-default-avatar",
+        "banknote-rupee",
         "nav-user-avatar--default",
         "nav-user-avatar-default",
         "previewDefault",
