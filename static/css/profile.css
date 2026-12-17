@@ -809,6 +809,9 @@
 .spending-motion-chip {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
+    align-self: center;
+    width: fit-content;
     gap: 0.42rem;
     padding: 0.32rem 0.72rem;
     border-radius: 999px;
@@ -949,7 +952,7 @@
 .spending-card-stage:hover .spending-card-mesh,
 .spending-card-stage.is-pointer-hover .spending-card-mesh,
 .spending-card.spending-visual:hover .spending-card-mesh {
-    --card-mesh-scale: 1.04;
+    --card-mesh-scale: 1.02;
 }
 
 .spending-card.spending-visual.is-tilting .spending-card-mesh {
@@ -1144,10 +1147,11 @@
 .spending-visual-body {
     display: flex;
     align-items: flex-end;
-    justify-content: space-between;
+    justify-content: flex-end;
     gap: 0.9rem;
     min-width: 0;
     width: 100%;
+    margin-top: auto;
 }
 
 .spending-visual-metrics {
@@ -3957,23 +3961,25 @@
 
     .period-segmented {
         display: flex;
-        flex-wrap: nowrap;
+        flex-wrap: wrap;
         width: 100%;
         max-width: 100%;
-        overflow-x: auto;
-        scrollbar-width: none;
-        -webkit-overflow-scrolling: touch;
-        border-radius: 10px;
-    }
-
-    .period-segmented::-webkit-scrollbar {
-        display: none;
+        overflow-x: visible;
+        gap: 4px;
+        border-radius: 20px;
     }
 
     .period-pill {
-        flex-shrink: 0;
-        padding: 0.42rem 0.78rem;
-        font-size: 0.78rem;
+        flex: 1 1 auto;
+        min-width: 0;
+        padding: 0.38rem clamp(0.28rem, 1.7vw, 0.72rem);
+        font-size: clamp(0.68rem, 2.85vw, 0.78rem);
+        text-align: center;
+        justify-content: center;
+    }
+
+    .period-pill:nth-of-type(n+5) {
+        flex: 1 0 calc(33.33% - 4px);
     }
 
     .tx-desc-wrap {
@@ -5591,11 +5597,34 @@ html[data-resolved-theme="light"] .donut-slice.is-highlighted {
         padding: 0.44rem 0.92rem;
     }
 
+    .period-toolbar {
+        width: 100%;
+    }
+
+    .period-segmented {
+        display: flex;
+        flex-wrap: wrap;
+        width: 100%;
+        max-width: 100%;
+        overflow-x: visible;
+        gap: 4px;
+        border-radius: 20px;
+    }
+
     .period-pill {
-        min-height: 44px;
-        padding: 0.42rem 0.88rem;
+        min-height: 42px;
+        flex: 1 1 auto;
+        min-width: 0;
+        padding: 0.38rem clamp(0.28rem, 1.7vw, 0.74rem);
+        font-size: clamp(0.68rem, 2.85vw, 0.78rem);
         display: inline-flex;
         align-items: center;
+        justify-content: center;
+        text-align: center;
+    }
+
+    .period-pill:nth-of-type(n+5) {
+        flex: 1 0 calc(33.33% - 4px);
     }
 
     .spending-legend-pill {

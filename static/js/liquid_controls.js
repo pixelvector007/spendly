@@ -584,7 +584,8 @@
             if (!state.isDragging) {
                 const absX = Math.abs(dx);
                 const absY = Math.abs(dy);
-                if (!state.isMultiRow && absY > 7 && absY > absX * 1.1) {
+                if ((!state.isMultiRow && absY > 7 && absY > absX * 1.1) ||
+                    (state.isMultiRow && !state.insideActive && absY > 7 && absY > absX * 1.3)) {
                     /* Vertical swipe intended for page scroll: abort immediately */
                     unbindWindowTracking();
                     state.gesturePending = false;
@@ -1083,6 +1084,12 @@
     window.addEventListener("load", function () {
         syncAll(true);
     });
+
+    if (typeof document !== "undefined" && document.fonts && document.fonts.ready && typeof document.fonts.ready.then === "function") {
+        document.fonts.ready.then(function () {
+            syncAll(true);
+        });
+    }
 
     window.SpendlyLiquidSlider = {
         attach: attach,

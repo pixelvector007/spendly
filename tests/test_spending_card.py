@@ -82,7 +82,7 @@ def _register_and_login(client, name, email, password="password123"):
 
 
 def test_dashboard_renders_dynamic_spending_card_and_compact_legend(client):
-    """Home page renders the moved Spendly Spending Atmosphere card without duplicating it on Analytics."""
+    """Home page renders the minimalist Spendly card (brand + sculpture only) with legend & Bento totals."""
     client.post("/login", data={"email": "demo@spendly.com", "password": "demo123"})
 
     html = client.get("/dashboard").get_data(as_text=True)
@@ -90,8 +90,14 @@ def test_dashboard_renders_dynamic_spending_card_and_compact_legend(client):
     assert 'id="spendingCardStage"' in html
     assert 'data-dominant-category="shopping"' in html
     assert 'data-empty="false"' in html
+    assert "spending-card-brand" in html
+    assert "spending-visual-sculpture" in html
     assert "Total Spending" in html
-    assert "Shopping · 30.4%" in html
+    assert "Shopping" in html
+    assert "30.4%" in html
+    assert 'id="spendingCardTotal"' not in html
+    assert 'id="spendingCardPeriod"' not in html
+    assert 'id="spendingCardDominant"' not in html
     assert 'id="spendingCardLegend"' in html
     assert "spending_card.js" in html
 
@@ -324,6 +330,9 @@ def test_spending_card_device_motion_shake_and_liquid_glass_integration():
         "configureGyro",
         "getGyroConfig",
         "calibrateGyro",
+        "baselineSettleRate",
+        "stillSettleDelayMs",
+        "motionDeltaDegFloor",
         "triggerShake",
         "requestMotionPermission",
         "getMotionDiagnostics",

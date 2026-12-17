@@ -5,7 +5,7 @@
          id="periodSelector"
          data-liquid-slider="period"
          data-slider-active-class="is-active"
-         data-slider-axis="x">
+         data-slider-axis="auto">
         <span class="period-active-pill liquid-slider-pill" id="periodActivePill" aria-hidden="true"></span>
         <button type="button" class="period-pill liquid-slider-option{% if selected_period == 'all' %} is-active{% endif %}" data-period="all" aria-pressed="{{ 'true' if selected_period == 'all' else 'false' }}">All Time</button>
         <button type="button" class="period-pill liquid-slider-option{% if selected_period == 'today' %} is-active{% endif %}" data-period="today" aria-pressed="{{ 'true' if selected_period == 'today' else 'false' }}">Today</button>

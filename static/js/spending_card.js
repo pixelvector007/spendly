@@ -651,13 +651,13 @@
                 const cx = nx - 0.5;
                 const cy = ny - 0.5;
 
-                nextState.tiltY = cx * 8.4;
-                nextState.tiltX = -cy * 7.2;
-                nextState.shiftX = -cx * 14;
-                nextState.shiftY = -cy * 10;
+                nextState.tiltY = cx * 4.8;
+                nextState.tiltX = -cy * 4.0;
+                nextState.shiftX = -cx * 6;
+                nextState.shiftY = -cy * 4;
                 nextState.lightX = nx * 100;
                 nextState.lightY = ny * 100;
-                nextState.meshScale = 1.04;
+                nextState.meshScale = 1.02;
                 schedulePointerFrame();
             }
 
@@ -716,25 +716,28 @@
         const gyroTarget = gyroWrap || stage;
         const shakeTarget = shakeWrap || card;
         const shakeConfig = {
-            threshold: Number.isFinite(parsedStageThreshold) && parsedStageThreshold > 0 ? parsedStageThreshold : 4.2,
-            impulseThreshold: 7.2,
+            threshold: Number.isFinite(parsedStageThreshold) && parsedStageThreshold > 0 ? parsedStageThreshold : 5.8,
+            impulseThreshold: 8.6,
             requiredPeaks: 2,
-            windowMs: 560,
-            cooldownMs: 320,
+            windowMs: 520,
+            cooldownMs: 360,
             gravityTimeConstSec: 0.55,
-            maxDurationMs: 450
+            maxDurationMs: 420
         };
         const gyroConfig = {
             enabled: true,
-            sensitivity: 1.0,
-            maxTiltXDeg: 11.5,
-            maxTiltYDeg: 13.5,
-            maxRotZDeg: 9.5,
-            maxShiftPx: 11,
-            smoothingRate: 13.5,
-            deadzoneDeg: 1.1,
-            rotRateBlend: 0.018,
-            staleMs: 0
+            sensitivity: 0.9,
+            maxTiltXDeg: 5.0,
+            maxTiltYDeg: 5.8,
+            maxRotZDeg: 2.0,
+            maxShiftPx: 4.5,
+            smoothingRate: 9.5,
+            deadzoneDeg: 1.5,
+            motionDeltaDegFloor: 0.25,
+            stillSettleDelayMs: 140,
+            baselineSettleRate: 2.8,
+            rotRateBlend: 0.01,
+            staleMs: 650
         };
 
         const ua = (typeof navigator !== "undefined" && navigator.userAgent) ? navigator.userAgent : "";
@@ -832,9 +835,15 @@
 
         const gyro = {
             calibrated: false,
+            hasPrevRaw: false,
+            lastRawAlpha: 0,
+            lastRawBeta: 0,
+            lastRawGamma: 0,
             neutralAlpha: 0,
             neutralBeta: 0,
             neutralGamma: 0,
+            lastOrientTs: 0,
+            lastActiveMotionAt: 0,
             lastEventAt: 0,
             lastFrameAt: 0,
             rateAlpha: 0,
@@ -1038,6 +1047,9 @@
 
         function calibrateGyro() {
             gyro.calibrated = false;
+            gyro.hasPrevRaw = false;
+            gyro.lastOrientTs = 0;
+            gyro.lastActiveMotionAt = 0;
             gyro.targetX = 0;
             gyro.targetY = 0;
             gyro.targetTiltX = 0;
@@ -1052,16 +1064,26 @@
                 return;
             }
 
-            if (gyroConfig.staleMs > 0 && gyro.lastEventAt && now - gyro.lastEventAt > gyroConfig.staleMs) {
+            const dt = gyro.lastFrameAt ? clamp((now - gyro.lastFrameAt) / 1000, 0.004, 0.05) : 1 / 60;
+            gyro.lastFrameAt = now;
+
+            const isStale = gyroConfig.staleMs > 0 && gyro.lastEventAt && (now - gyro.lastEventAt > gyroConfig.staleMs);
+            const isStationaryLong = gyro.calibrated && (!gyro.lastActiveMotionAt || (now - gyro.lastActiveMotionAt > gyroConfig.stillSettleDelayMs + 220));
+            if (isStale) {
                 gyro.targetX = 0;
                 gyro.targetY = 0;
                 gyro.targetTiltX = 0;
                 gyro.targetTiltY = 0;
                 gyro.targetRot = 0;
+            } else if (isStationaryLong) {
+                const decayK = 1 - Math.exp(-gyroConfig.baselineSettleRate * dt);
+                gyro.targetX += (0 - gyro.targetX) * decayK;
+                gyro.targetY += (0 - gyro.targetY) * decayK;
+                gyro.targetTiltX += (0 - gyro.targetTiltX) * decayK;
+                gyro.targetTiltY += (0 - gyro.targetTiltY) * decayK;
+                gyro.targetRot += (0 - gyro.targetRot) * decayK;
             }
 
-            const dt = gyro.lastFrameAt ? clamp((now - gyro.lastFrameAt) / 1000, 0.004, 0.05) : 1 / 60;
-            gyro.lastFrameAt = now;
             const k = 1 - Math.exp(-gyroConfig.smoothingRate * dt);
 
             gyro.x += (gyro.targetX - gyro.x) * k;
@@ -1153,11 +1175,44 @@
                 unbindTapPermissionListeners();
             }
 
-            if (!gyro.calibrated) {
+            if (!gyro.calibrated || !gyro.hasPrevRaw) {
                 gyro.neutralAlpha = rawAlpha;
                 gyro.neutralBeta = rawBeta;
                 gyro.neutralGamma = rawGamma;
+                gyro.lastRawAlpha = rawAlpha;
+                gyro.lastRawBeta = rawBeta;
+                gyro.lastRawGamma = rawGamma;
+                gyro.lastOrientTs = now;
+                gyro.lastEventAt = now;
                 gyro.calibrated = true;
+                gyro.hasPrevRaw = true;
+                return;
+            }
+
+            const sampleDt = gyro.lastOrientTs ? clamp((now - gyro.lastOrientTs) / 1000, 0.005, 0.25) : 0.016;
+            gyro.lastOrientTs = now;
+
+            const dSampleGamma = wrapAngle180(rawGamma - gyro.lastRawGamma);
+            const dSampleBeta = wrapAngle180(rawBeta - gyro.lastRawBeta);
+            gyro.lastRawAlpha = rawAlpha;
+            gyro.lastRawBeta = rawBeta;
+            gyro.lastRawGamma = rawGamma;
+
+            const sampleMotion = Math.hypot(dSampleBeta, dSampleGamma);
+            const rotRateSpeed = Math.hypot(gyro.rateBeta || 0, gyro.rateGamma || 0);
+            const isActivelyMoving = sampleMotion >= gyroConfig.motionDeltaDegFloor || rotRateSpeed >= 4.5;
+
+            if (isActivelyMoving) {
+                gyro.lastActiveMotionAt = now;
+                const slowDriftK = 1 - Math.exp(-0.18 * sampleDt);
+                gyro.neutralBeta = wrapAngle180(gyro.neutralBeta + wrapAngle180(rawBeta - gyro.neutralBeta) * slowDriftK);
+                gyro.neutralGamma = wrapAngle180(gyro.neutralGamma + wrapAngle180(rawGamma - gyro.neutralGamma) * slowDriftK);
+                gyro.neutralAlpha = wrapAngle180(gyro.neutralAlpha + wrapAngle180(rawAlpha - gyro.neutralAlpha) * slowDriftK);
+            } else if (!gyro.lastActiveMotionAt || (now - gyro.lastActiveMotionAt > gyroConfig.stillSettleDelayMs)) {
+                const settleK = 1 - Math.exp(-gyroConfig.baselineSettleRate * sampleDt);
+                gyro.neutralBeta = wrapAngle180(gyro.neutralBeta + wrapAngle180(rawBeta - gyro.neutralBeta) * settleK);
+                gyro.neutralGamma = wrapAngle180(gyro.neutralGamma + wrapAngle180(rawGamma - gyro.neutralGamma) * settleK);
+                gyro.neutralAlpha = wrapAngle180(gyro.neutralAlpha + wrapAngle180(rawAlpha - gyro.neutralAlpha) * settleK);
             }
 
             let dGamma = wrapAngle180(rawGamma - gyro.neutralGamma);
@@ -1181,22 +1236,32 @@
             const effGamma = applyDeadzone(dGamma * pitchDampen, gyroConfig.deadzoneDeg);
             const effBeta = applyDeadzone(dBeta, gyroConfig.deadzoneDeg);
             const effAlpha = Number.isFinite(event.alpha)
-                ? applyDeadzone(clamp(dAlpha * 0.32, -26, 26), gyroConfig.deadzoneDeg * 1.5)
+                ? applyDeadzone(clamp(dAlpha * 0.24, -18, 18), gyroConfig.deadzoneDeg * 1.5)
                 : 0;
 
             const sens = gyroConfig.sensitivity;
-            const leadY = clamp(gyro.rateGamma * gyroConfig.rotRateBlend, -3.5, 3.5);
-            const leadX = clamp(gyro.rateBeta * gyroConfig.rotRateBlend, -3.0, 3.0);
+            const leadY = clamp(gyro.rateGamma * gyroConfig.rotRateBlend, -1.6, 1.6);
+            const leadX = clamp(gyro.rateBeta * gyroConfig.rotRateBlend, -1.4, 1.4);
 
             /* Tilt left -> card tilts/rotates left (-tiltY, -rotZ); tilt forward (dBeta < 0) -> top tilts forward (-tiltX) */
-            gyro.targetTiltY = clamp((effGamma / 32) * gyroConfig.maxTiltYDeg * sens + leadY, -gyroConfig.maxTiltYDeg, gyroConfig.maxTiltYDeg);
-            gyro.targetTiltX = clamp((effBeta / 32) * gyroConfig.maxTiltXDeg * sens + leadX, -gyroConfig.maxTiltXDeg, gyroConfig.maxTiltXDeg);
-            gyro.targetRot = clamp(((effGamma * 0.72 + effAlpha * 0.38) / 30) * gyroConfig.maxRotZDeg * sens, -gyroConfig.maxRotZDeg, gyroConfig.maxRotZDeg);
-            gyro.targetX = clamp((effGamma / 35) * gyroConfig.maxShiftPx * sens, -gyroConfig.maxShiftPx, gyroConfig.maxShiftPx);
-            gyro.targetY = clamp((effBeta / 35) * (gyroConfig.maxShiftPx * 0.72) * sens, -gyroConfig.maxShiftPx * 0.72, gyroConfig.maxShiftPx * 0.72);
+            gyro.targetTiltY = clamp((effGamma / 28) * gyroConfig.maxTiltYDeg * sens + leadY, -gyroConfig.maxTiltYDeg, gyroConfig.maxTiltYDeg);
+            gyro.targetTiltX = clamp((effBeta / 28) * gyroConfig.maxTiltXDeg * sens + leadX, -gyroConfig.maxTiltXDeg, gyroConfig.maxTiltXDeg);
+            gyro.targetRot = clamp(((effGamma * 0.65 + effAlpha * 0.35) / 30) * gyroConfig.maxRotZDeg * sens, -gyroConfig.maxRotZDeg, gyroConfig.maxRotZDeg);
+            gyro.targetX = clamp((effGamma / 32) * gyroConfig.maxShiftPx * sens, -gyroConfig.maxShiftPx, gyroConfig.maxShiftPx);
+            gyro.targetY = clamp((effBeta / 32) * (gyroConfig.maxShiftPx * 0.72) * sens, -gyroConfig.maxShiftPx * 0.72, gyroConfig.maxShiftPx * 0.72);
             gyro.lastEventAt = now;
 
-            ensureGyroLoop();
+            const hasTargetDisplacement =
+                Math.abs(gyro.targetTiltX) > 0.04 ||
+                Math.abs(gyro.targetTiltY) > 0.04 ||
+                Math.abs(gyro.targetRot) > 0.04 ||
+                Math.abs(gyro.targetX) > 0.04 ||
+                Math.abs(gyro.targetY) > 0.04 ||
+                gyro.energy > 0.005;
+
+            if (hasTargetDisplacement) {
+                ensureGyroLoop();
+            }
         }
 
         function stepShakeSpring(now) {

@@ -411,7 +411,7 @@
             ? sliderApi.attach(periodSelector, {
                 optionSelector: ".period-pill[data-period]",
                 activeClass: "is-active",
-                axis: "x"
+                axis: "auto"
             })
             : null;
         const txCategorySlider = (sliderApi && txFilterBar)

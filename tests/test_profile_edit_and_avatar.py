@@ -107,9 +107,9 @@ def test_redesigned_profile_and_analytics_layout_separation(isolated_app):
     assert 'id="dynamicSpendingCard"' not in html
     assert ">Username<" not in html
 
-    # /dashboard hosts the moved Spending Atmosphere Apple card (not duplicated on /analytics)
+    # /dashboard hosts the minimalist Spendly Apple card (not duplicated on /analytics)
     dash_html = client.get("/dashboard").get_data(as_text=True)
-    assert "Spending Atmosphere" in dash_html
+    assert "spending-card-brand" in dash_html
     assert 'id="dynamicSpendingCard"' in dash_html
     assert "spending-visual-sculpture" in dash_html
     assert "spending-card-chip" not in dash_html

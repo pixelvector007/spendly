@@ -109,7 +109,7 @@ def test_unified_liquid_glass_dock_and_minimal_top_utility_header(isolated_clien
 
 
 def test_minimalist_wallet_homepage_omits_budgets_and_charts(isolated_client):
-    """Home page renders the moved coloured Apple Spending Atmosphere card, overview, Recent Expenses, and Add Expense."""
+    """Home page renders the minimalist Spendly card, Wallet Bento overview, Recent Expenses, and Add Expense."""
     isolated_client.post("/login", data={"email": "demo@spendly.com", "password": "demo123"})
     dash_html = isolated_client.get("/dashboard").get_data(as_text=True)
 
@@ -124,13 +124,13 @@ def test_minimalist_wallet_homepage_omits_budgets_and_charts(isolated_client):
         "spending-card-frost",
         "spending-card-sheen",
         "spending-card-edge",
-        "Spending Atmosphere",
         "spending-visual-body",
         "spending-visual-sculpture",
         'id="spendingCardLegend"',
         "spending_card.js",
         "Total Spending",
-        "Shopping · 30.4%",
+        "Shopping",
+        "30.4%",
         "₹7,069.00",
         "₹883.62",
         "dash-compact-flows",
@@ -158,6 +158,10 @@ def test_minimalist_wallet_homepage_omits_budgets_and_charts(isolated_client):
         'id="openAddIncomeBtn"',
         'id="txModeSwitch"',
         'id="txTypeFilterBar"',
+        'id="spendingCardTotal"',
+        'id="spendingCardPeriod"',
+        'id="spendingCardDominant"',
+        "Spending Atmosphere",
     ):
         assert removed_or_income_token not in dash_html
 
@@ -206,7 +210,9 @@ def test_minimalist_wallet_homepage_omits_budgets_and_charts(isolated_client):
         data={"email": "rhea.wallet@spendly.com", "password": "password123"},
     )
     rhea_dash = isolated_client.get("/dashboard").get_data(as_text=True)
-    assert "Neutral · Ready" in rhea_dash
+    assert 'data-empty="true"' in rhea_dash
+    assert "Neutral · Ready" not in rhea_dash
+    assert "No expenses yet" in rhea_dash
     assert "₹0.00" in rhea_dash
     assert "₹7,069.00" not in rhea_dash
 
