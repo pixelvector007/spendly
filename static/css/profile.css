@@ -798,8 +798,8 @@
 
 .spending-card.spending-visual.is-shaking {
     box-shadow:
-        var(--card-shake-shadow-x, 0px) var(--card-shake-shadow-y, 26px) 58px rgba(0, 0, 0, calc(0.28 + var(--card-shake-energy, 0) * 0.26)),
-        0 10px 28px var(--card-glow-color);
+        var(--card-shake-shadow-x, 0px) var(--card-shake-shadow-y, 14px) 36px rgba(0, 0, 0, calc(0.18 + var(--card-shake-energy, 0) * 0.14)),
+        0 6px 20px var(--card-glow-color);
     border-color: var(--glass-border-strong);
     transition:
         border-color 140ms var(--ease-out);
@@ -4871,10 +4871,10 @@ html[data-resolved-theme="light"] .spending-card.spending-visual.has-gyro-active
         border-color 260ms var(--ease-out);
 }
 
-.spending-card.spending-visual.is-shaking {
+html[data-resolved-theme="light"] .spending-card.spending-visual.is-shaking {
     box-shadow:
-        var(--card-shake-shadow-x, 0px) var(--card-shake-shadow-y, 24px) 54px rgba(15, 23, 42, calc(0.14 + var(--card-shake-energy, 0) * 0.16)),
-        0 10px 24px var(--card-glow-color);
+        var(--card-shake-shadow-x, 0px) var(--card-shake-shadow-y, 14px) 34px rgba(15, 23, 42, calc(0.12 + var(--card-shake-energy, 0) * 0.1)),
+        0 6px 18px var(--card-glow-color);
 }
 
 html[data-resolved-theme="light"] .spending-card-frost {

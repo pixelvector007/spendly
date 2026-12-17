@@ -580,13 +580,13 @@
         const gyroTarget = gyroWrap || stage;
         const shakeTarget = shakeWrap || card;
         const shakeConfig = {
-            threshold: Number.isFinite(parsedStageThreshold) && parsedStageThreshold > 0 ? parsedStageThreshold : 3.6,
-            impulseThreshold: 6.4,
+            threshold: Number.isFinite(parsedStageThreshold) && parsedStageThreshold > 0 ? parsedStageThreshold : 4.2,
+            impulseThreshold: 7.2,
             requiredPeaks: 2,
             windowMs: 560,
-            cooldownMs: 240,
+            cooldownMs: 320,
             gravityTimeConstSec: 0.55,
-            maxDurationMs: 840
+            maxDurationMs: 450
         };
         const gyroConfig = {
             enabled: true,
@@ -1070,7 +1070,7 @@
             }
 
             const elapsed = Math.max(0, now - spring.startedAt);
-            const durationMs = spring.durationMs || 780;
+            const durationMs = spring.durationMs || 410;
             const u = clamp(elapsed / durationMs, 0, 1);
 
             if (u >= 1) {
@@ -1078,38 +1078,36 @@
                 return;
             }
 
-            /* Fast attack snap into immediate jump + sharp tilt, followed by decaying counter-swings */
-            const attack = 1 - Math.exp(-u / 0.024);
-            const envelope = attack * Math.pow(Math.cos(u * Math.PI * 0.5), 1.28);
-            const oscMain = Math.sin(u * Math.PI * 4.5);
-            const oscTiltY = Math.sin(u * Math.PI * 4.5 + 0.16);
-            const oscTiltX = Math.sin(u * Math.PI * 3.8 + 0.35);
+            /* Gentle spring-damped wobble: subtle lateral swing, vertical settle & natural decay */
+            const attack = 1 - Math.exp(-u / 0.045);
+            const envelope = attack * Math.pow(Math.cos(u * Math.PI * 0.5), 1.45);
+            const oscMain = Math.sin(u * Math.PI * 3.5);
+            const oscTiltY = Math.sin(u * Math.PI * 3.5 + 0.14);
+            const oscTiltX = Math.sin(u * Math.PI * 3.0 + 0.30);
 
             const amp = spring.amp;
-            const scaleBias = Math.min(amp, 1.06);
-            const scaleWave = oscMain >= 0
-                ? (0.041 * oscMain * envelope * scaleBias)
-                : (0.068 * oscMain * envelope * scaleBias);
+            const scaleBias = Math.min(amp, 1.0);
+            const scaleWave = 0.008 * oscMain * envelope * scaleBias;
 
-            /* Blend smoothly from any prior interruption displacement over the first 95ms */
-            const carryFade = elapsed < 95 ? (1 - elapsed / 95) * (1 - elapsed / 95) : 0;
+            /* Blend smoothly from any prior displacement over the first 80ms without jumps */
+            const carryFade = elapsed < 80 ? (1 - elapsed / 80) * (1 - elapsed / 80) : 0;
 
-            const rawX = (spring.dirX * 44.5 * amp * oscMain * envelope) + (spring.carryX * carryFade);
-            const rawY = (-19.5 * amp * oscMain * envelope) + (spring.carryY * carryFade);
-            const rawRot = (spring.dirX * 24.8 * amp * oscMain * envelope) + (spring.carryRot * carryFade);
+            const rawX = (spring.dirX * 11.2 * amp * oscMain * envelope) + (spring.carryX * carryFade);
+            const rawY = (-4.6 * amp * oscMain * envelope) + (spring.carryY * carryFade);
+            const rawRot = (spring.dirX * 5.8 * amp * oscMain * envelope) + (spring.carryRot * carryFade);
             const rawScale = 1 + scaleWave + (spring.carryScaleOffset * carryFade);
-            const rawTiltY = (spring.dirX * 12.8 * amp * oscTiltY * envelope) + (spring.carryTiltY * carryFade);
-            const rawTiltX = (spring.dirY * 12.4 * amp * oscTiltX * envelope) + (spring.carryTiltX * carryFade);
+            const rawTiltY = (spring.dirX * 4.2 * amp * oscTiltY * envelope) + (spring.carryTiltY * carryFade);
+            const rawTiltX = (spring.dirY * 3.6 * amp * oscTiltX * envelope) + (spring.carryTiltX * carryFade);
 
-            spring.x = clamp(rawX, -45, 45);
-            spring.y = clamp(rawY, -20, 20);
-            spring.rot = clamp(rawRot, -25, 25);
-            spring.scale = clamp(rawScale, 0.94, 1.04);
-            spring.tiltY = clamp(rawTiltY, -12, 12);
-            spring.tiltX = clamp(rawTiltX, -12, 12);
+            spring.x = clamp(rawX, -12, 12);
+            spring.y = clamp(rawY, -5, 5);
+            spring.rot = clamp(rawRot, -6, 6);
+            spring.scale = clamp(rawScale, 0.992, 1.008);
+            spring.tiltY = clamp(rawTiltY, -4.5, 4.5);
+            spring.tiltX = clamp(rawTiltX, -4, 4);
 
             const energy = clamp(
-                Math.max(Math.abs(spring.rot) / 18, Math.abs(spring.x) / 34, Math.abs(spring.tiltY) / 10),
+                Math.max(Math.abs(spring.rot) / 5.2, Math.abs(spring.x) / 10.5, Math.abs(spring.tiltY) / 4.0),
                 0,
                 1
             );
@@ -1121,8 +1119,8 @@
             shakeTarget.style.setProperty("--card-shake-scale", spring.scale.toFixed(4));
             shakeTarget.style.setProperty("--card-shake-tilt-x", spring.tiltX.toFixed(2) + "deg");
             shakeTarget.style.setProperty("--card-shake-tilt-y", spring.tiltY.toFixed(2) + "deg");
-            card.style.setProperty("--card-shake-shadow-x", clamp(-spring.x * 0.38, -18, 18).toFixed(1) + "px");
-            card.style.setProperty("--card-shake-shadow-y", clamp(24 - spring.y * 0.45 + energy * 16, 12, 48).toFixed(1) + "px");
+            card.style.setProperty("--card-shake-shadow-x", clamp(-spring.x * 0.35, -5, 5).toFixed(1) + "px");
+            card.style.setProperty("--card-shake-shadow-y", clamp(16 - spring.y * 0.5 + energy * 6, 10, 24).toFixed(1) + "px");
 
             syncCombinedOpticalState();
 
@@ -1142,12 +1140,12 @@
             }
 
             lastShakeAt = now;
-            const rawIntensity = Number.isFinite(opts.intensity) ? opts.intensity : shakeConfig.threshold + 10.5;
+            const rawIntensity = Number.isFinite(opts.intensity) ? opts.intensity : shakeConfig.threshold + 6.5;
 
-            /* Direct intensity response: gentle (~0.62) -> moderate (~1.00) -> hard (1.14) */
+            /* Restraint scaling: gentle (~0.70) -> moderate (~0.98) -> hard (1.12) */
             const computedAmp = opts.subtleAck
                 ? 0.45
-                : clamp(0.58 + (rawIntensity - shakeConfig.threshold) * 0.048, 0.58, 1.14);
+                : clamp(0.68 + (rawIntensity - shakeConfig.threshold) * 0.036, 0.68, 1.12);
 
             const dirX = opts.x && Math.abs(opts.x) > 0.35 ? (opts.x >= 0 ? 1 : -1) : (spring.dirX === 1 ? -1 : 1);
             const dirY = opts.y && Math.abs(opts.y) > 0.35 ? (opts.y >= 0 ? 1 : -1) : -1;
@@ -1159,7 +1157,7 @@
                 spring.carryScaleOffset = spring.scale - 1;
                 spring.carryTiltX = spring.tiltX;
                 spring.carryTiltY = spring.tiltY;
-                spring.amp = clamp(Math.max(spring.amp * 0.94, computedAmp), 0.58, 1.14);
+                spring.amp = clamp(Math.max(spring.amp * 0.92, computedAmp), 0.68, 1.12);
             } else {
                 spring.carryX = 0;
                 spring.carryY = 0;
@@ -1172,7 +1170,7 @@
 
             spring.active = true;
             spring.startedAt = now;
-            spring.durationMs = clamp(680 + spring.amp * 105, 680, shakeConfig.maxDurationMs);
+            spring.durationMs = clamp(360 + spring.amp * 80, 350, shakeConfig.maxDurationMs);
             spring.dirX = dirX;
             spring.dirY = dirY;
 
