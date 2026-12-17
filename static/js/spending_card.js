@@ -308,28 +308,27 @@
                 const secRgb = groups.length > 1
                     ? (DARK_PALETTE[groups[1].key] || DARK_PALETTE.other).primary
                     : domPal.tint;
-                /* Deep titanium charcoal surface with restrained tonal nuance (minimal dark aesthetic) */
                 const darkStart = cardData.is_empty
-                    ? [20, 20, 23]
-                    : mixOverPearl(domPal.primary, 0.03 + topShare * 0.025, [21, 21, 24]);
+                    ? [28, 28, 30]
+                    : mixOverPearl(domPal.primary, 0.14 + topShare * 0.08, [26, 26, 30]);
                 const darkEnd = cardData.is_empty
-                    ? [11, 11, 14]
-                    : mixOverPearl(secRgb, 0.02, [11, 11, 14]);
+                    ? [22, 22, 24]
+                    : mixOverPearl(secRgb, 0.10, [18, 18, 22]);
 
-                stage.style.setProperty("--card-base-start", rgba(darkStart, 0.99));
-                stage.style.setProperty("--card-base-end", rgba(darkEnd, 0.99));
+                stage.style.setProperty("--card-base-start", rgba(darkStart, 0.98));
+                stage.style.setProperty("--card-base-end", rgba(darkEnd, 0.96));
                 stage.style.setProperty(
                     "--card-glow-color",
-                    cardData.is_empty ? "rgba(0, 0, 0, 0.24)" : rgba(domPal.primary, clamp(0.05 + topShare * 0.04, 0.05, 0.09))
+                    cardData.is_empty ? "rgba(142, 142, 147, 0.14)" : rgba(domPal.primary, clamp(0.18 + topShare * 0.16, 0.18, 0.34))
                 );
                 stage.style.setProperty(
                     "--card-dominant-dot",
-                    cardData.is_empty ? "rgba(142, 142, 147, 0.80)" : rgba(domPal.primary, 0.88)
+                    cardData.is_empty ? "rgba(142, 142, 147, 0.85)" : rgba(domPal.primary, 0.98)
                 );
             } else {
                 stage.style.setProperty("--card-base-start", cardData.base_start || "rgba(248, 249, 252, 0.98)");
                 stage.style.setProperty("--card-base-end", cardData.base_end || "rgba(235, 239, 246, 0.96)");
-                stage.style.setProperty("--card-glow-color", cardData.glow_color || "rgba(148, 163, 184, 0.16)");
+                stage.style.setProperty("--card-glow-color", cardData.glow_color || "rgba(148, 163, 184, 0.24)");
                 stage.style.setProperty("--card-dominant-dot", cardData.dominant_dot || "rgba(100, 116, 139, 0.85)");
             }
 
@@ -340,10 +339,10 @@
                 if (dark && rawSlot.alpha > 0) {
                     const slotPal = DARK_PALETTE[rawSlot.key] || DARK_PALETTE.other;
                     const slotRgb = i === 1 || i === 3 ? slotPal.tint : slotPal.primary;
-                    const darkAlpha = clamp(rawSlot.alpha * 0.14, 0.03, 0.095);
+                    const darkAlpha = clamp(rawSlot.alpha * 0.72, 0.16, 0.54);
                     slot = {
                         color: rgba(slotRgb, darkAlpha),
-                        mid: rgba(slotRgb, darkAlpha * 0.40),
+                        mid: rgba(slotRgb, darkAlpha * 0.44),
                         rx: rawSlot.rx,
                         ry: rawSlot.ry,
                         x: rawSlot.x,

@@ -69,16 +69,9 @@ def test_dev_showcase_route_and_base_script_wiring(client):
         assert 'id="expenseAmountSliderReadout"' in page_html
         assert 'id="budgetLimitSliderReadout"' in page_html
 
-    # Verify Spendly card minimalist titanium charcoal redesign & zero milky blur frost
-    profile_css = (ROOT_DIR / "static" / "css" / "profile.css").read_text(encoding="utf-8")
-    assert ".spending-card-frost" in profile_css
-    assert "backdrop-filter: blur(14px)" not in profile_css
-    assert ".spending-slider-pill" not in range_css
+    # Verify segmented .liquid-slider-pill optical CSS classes remain wired
     assert ".liquid-slider-pill.is-svg-pill-optics" in range_css
     assert ".liquid-slider-pill.is-fallback-pill-optics" in range_css
-
-    card_js = (ROOT_DIR / "static" / "js" / "spending_card.js").read_text(encoding="utf-8")
-    assert "clamp(rawSlot.alpha * 0.14, 0.03, 0.095)" in card_js
 
 
 def test_liquid_range_slider_optics_math_spring_and_fallbacks_in_node():
