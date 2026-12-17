@@ -25,6 +25,17 @@
                         <span class="profile-avatar-initials"
                               id="profileHeaderAvatarInitials"
                               {% if avatar_url %}hidden{% endif %}>{{ initials }}</span>
+                        <span class="profile-avatar-default"
+                              id="profileHeaderAvatarDefault"
+                              {% if avatar_url %}hidden{% endif %}>
+                            <svg class="default-dollar-bill" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true">
+                                <rect x="2.4" y="5.4" width="19.2" height="13.2" rx="2.6"/>
+                                <circle cx="12" cy="12" r="2.9"/>
+                                <path d="M12 9.65v4.7"/>
+                                <path d="M13.35 10.6c-.28-.4-.78-.64-1.35-.64-.8 0-1.4.44-1.4 1.05 0 .62.53.9 1.4 1.1.88.2 1.4.5 1.4 1.1 0 .6-.6 1.04-1.4 1.04-.6 0-1.13-.27-1.4-.7"/>
+                                <path d="M5.45 8.5h.01M18.55 15.5h.01"/>
+                            </svg>
+                        </span>
                     </span>
                     <span class="profile-avatar-badge" aria-hidden="true">
                         <svg viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
@@ -228,6 +239,17 @@
                     <span class="edit-avatar-preview-initials"
                           id="editAvatarPreviewInitials"
                           {% if avatar_url %}hidden{% endif %}>{{ initials }}</span>
+                    <span class="edit-avatar-preview-default"
+                          id="editAvatarPreviewDefault"
+                          {% if avatar_url %}hidden{% endif %}>
+                        <svg class="default-dollar-bill" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true">
+                            <rect x="2.4" y="5.4" width="19.2" height="13.2" rx="2.6"/>
+                            <circle cx="12" cy="12" r="2.9"/>
+                            <path d="M12 9.65v4.7"/>
+                            <path d="M13.35 10.6c-.28-.4-.78-.64-1.35-.64-.8 0-1.4.44-1.4 1.05 0 .62.53.9 1.4 1.1.88.2 1.4.5 1.4 1.1 0 .6-.6 1.04-1.4 1.04-.6 0-1.13-.27-1.4-.7"/>
+                            <path d="M5.45 8.5h.01M18.55 15.5h.01"/>
+                        </svg>
+                    </span>
                     <span class="edit-avatar-upload-ring" aria-hidden="true"></span>
                 </div>
                 <div class="edit-avatar-controls">

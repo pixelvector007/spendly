@@ -134,7 +134,12 @@
 }
 
 .profile-avatar-img[hidden],
-.profile-avatar-initials[hidden] {
+.profile-avatar-initials[hidden],
+.profile-avatar-default[hidden] {
+    display: none;
+}
+
+.profile-avatar-default {
     display: none;
 }
 
@@ -2167,7 +2172,12 @@
 }
 
 .edit-avatar-preview-img[hidden],
-.edit-avatar-preview-initials[hidden] {
+.edit-avatar-preview-initials[hidden],
+.edit-avatar-preview-default[hidden] {
+    display: none;
+}
+
+.edit-avatar-preview-default {
     display: none;
 }
 
@@ -6608,5 +6618,43 @@ html[data-resolved-theme="light"] .donut-slice.is-highlighted {
     .spending-legend-pill {
         font-size: 0.73rem;
         padding: 0.3rem 0.58rem;
+    }
+}
+
+/* ------------------------------------------------------------------ */
+/* Mobile Browser Only: Default Dollar-Bill Profile Picture            */
+/* ------------------------------------------------------------------ */
+
+@media (max-width: 600px) {
+    .profile-avatar-initials,
+    .edit-avatar-preview-initials {
+        display: none !important;
+    }
+
+    .profile-avatar-default,
+    .edit-avatar-preview-default {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        height: 100%;
+        color: var(--on-accent);
+    }
+
+    .profile-avatar-default[hidden],
+    .edit-avatar-preview-default[hidden] {
+        display: none;
+    }
+
+    .profile-avatar-default svg {
+        width: 54%;
+        height: 54%;
+        display: block;
+    }
+
+    .edit-avatar-preview-default svg {
+        width: 52%;
+        height: 52%;
+        display: block;
     }
 }

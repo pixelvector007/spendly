@@ -27,6 +27,7 @@
     const displayEmailEl = document.getElementById("profileDisplayEmail");
     const headerAvatarImg = document.getElementById("profileHeaderAvatarImg");
     const headerAvatarInitials = document.getElementById("profileHeaderAvatarInitials");
+    const headerAvatarDefault = document.getElementById("profileHeaderAvatarDefault");
     const infoFullNameEl = document.getElementById("infoFullName");
     const infoEmailEl = document.getElementById("infoEmail");
     const infoPhotoStatusEl = document.getElementById("infoPhotoStatus");
@@ -42,6 +43,7 @@
     const previewWrap = document.getElementById("editAvatarPreview");
     const previewImg = document.getElementById("editAvatarPreviewImg");
     const previewInitials = document.getElementById("editAvatarPreviewInitials");
+    const previewDefault = document.getElementById("editAvatarPreviewDefault");
     const livePreviewCanvas = document.getElementById("editAvatarLiveCanvas");
     const fileInput = document.getElementById("avatarFileInput");
     const chooseAvatarBtn = document.getElementById("chooseAvatarBtn");
@@ -62,14 +64,26 @@
         return;
     }
 
+    const defaultDollarBillSvgMarkup = '<svg class="default-dollar-bill" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true"><rect x="2.4" y="5.4" width="19.2" height="13.2" rx="2.6"/><circle cx="12" cy="12" r="2.9"/><path d="M12 9.65v4.7"/><path d="M13.35 10.6c-.28-.4-.78-.64-1.35-.64-.8 0-1.4.44-1.4 1.05 0 .62.53.9 1.4 1.1.88.2 1.4.5 1.4 1.1 0 .6-.6 1.04-1.4 1.04-.6 0-1.13-.27-1.4-.7"/><path d="M5.45 8.5h.01M18.55 15.5h.01"/></svg>';
+
     const defaultDockSvgMarkup = (function () {
         if (dockProfileIconEl) {
-            const existingSvg = dockProfileIconEl.querySelector("svg");
+            const existingSvg = dockProfileIconEl.querySelector(".dock-default-avatar-svg") || dockProfileIconEl.querySelector("svg");
             if (existingSvg) {
                 return existingSvg.outerHTML;
             }
         }
-        return '<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>';
+        return '<svg class="dock-default-avatar-svg" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>';
+    })();
+
+    const defaultDockDollarSvgMarkup = (function () {
+        if (dockProfileIconEl) {
+            const existingSvg = dockProfileIconEl.querySelector(".dock-default-avatar-dollar");
+            if (existingSvg) {
+                return existingSvg.outerHTML;
+            }
+        }
+        return defaultDollarBillSvgMarkup.replace('class="default-dollar-bill', 'class="dock-default-avatar-dollar default-dollar-bill');
     })();
 
     const modalController = window.SpendlyMotion && typeof window.SpendlyMotion.createModalController === "function"
@@ -211,6 +225,9 @@
                 previewImg.hidden = true;
                 previewInitials.hidden = false;
             }
+        }
+        if (previewDefault) {
+            previewDefault.hidden = Boolean(srcUrl);
         }
         if (removeAvatarBtn) {
             removeAvatarBtn.hidden = !srcUrl;
@@ -482,6 +499,7 @@
             while (navUserAvatarEl.firstChild) {
                 navUserAvatarEl.removeChild(navUserAvatarEl.firstChild);
             }
+            navUserAvatarEl.classList.toggle("nav-user-avatar--default", !avatarUrl);
             if (avatarUrl) {
                 const img = document.createElement("img");
                 img.src = avatarUrl;
@@ -493,6 +511,10 @@
                 span.className = "nav-user-avatar-initials";
                 span.textContent = initials;
                 navUserAvatarEl.appendChild(span);
+                const defaultIcon = document.createElement("span");
+                defaultIcon.className = "nav-user-avatar-default";
+                defaultIcon.innerHTML = defaultDollarBillSvgMarkup;
+                navUserAvatarEl.appendChild(defaultIcon);
             }
         }
         if (dockProfileIconEl) {
@@ -506,7 +528,7 @@
                 dockImg.className = "dock-user-avatar-img";
                 dockProfileIconEl.appendChild(dockImg);
             } else {
-                dockProfileIconEl.innerHTML = defaultDockSvgMarkup;
+                dockProfileIconEl.innerHTML = defaultDockSvgMarkup + defaultDockDollarSvgMarkup;
             }
         }
         if (window.SpendlyLiquidNav && typeof window.SpendlyLiquidNav.refreshLens === "function") {
@@ -558,6 +580,9 @@
                 headerAvatarImg.hidden = true;
                 headerAvatarInitials.hidden = false;
             }
+        }
+        if (headerAvatarDefault) {
+            headerAvatarDefault.hidden = Boolean(nextAvatarUrl);
         }
 
         updateNavAvatar(nextAvatarUrl, nextName, nextInitials, nextEmail);

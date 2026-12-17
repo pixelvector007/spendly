@@ -164,6 +164,9 @@
             rafId: null,
             lastTs: 0,
             pointerId: null,
+            gestureMode: null,
+            activeInputKind: null,
+            lastPointerEventTs: 0,
             startClientX: 0,
             startClientY: 0,
             grabOffset: 0,
@@ -171,10 +174,47 @@
             pressedIdx: activeIdx,
             suppressClickUntil: 0,
             navTimer: null,
+            navCommitTimer: null,
             expandMeasureTimer: null,
             ignoreScrollUntil: 0,
             lastHandledEvent: null
         };
+
+        function isTouchPointerEvent(event) {
+            if (!event) return false;
+            if (event.pointerType === "touch" || event.pointerType === "pen") return true;
+            return Boolean(event.type && event.type.indexOf("touch") === 0);
+        }
+
+        function isMobileDockContext() {
+            if (window.matchMedia) {
+                if (
+                    window.matchMedia("(pointer: coarse)").matches ||
+                    window.matchMedia("(hover: none)").matches ||
+                    window.matchMedia("(max-width: 600px)").matches
+                ) {
+                    return true;
+                }
+            }
+            return typeof window.innerWidth === "number" && window.innerWidth > 0 && window.innerWidth <= 600;
+        }
+
+        function cancelPendingNavigation() {
+            if (state.navTimer) {
+                window.clearTimeout(state.navTimer);
+                state.navTimer = null;
+            }
+            if (state.navCommitTimer) {
+                window.clearTimeout(state.navCommitTimer);
+                state.navCommitTimer = null;
+            }
+            if (typeof document !== "undefined" && typeof document.querySelector === "function") {
+                const mainContent = document.querySelector(".main-content");
+                if (mainContent) {
+                    mainContent.classList.remove("is-leaving");
+                }
+            }
+        }
 
         /* Measure unscaled layout offsets directly so transforms never cause feedback jitter */
         function syncMagSlots() {
@@ -203,8 +243,16 @@
             );
         }
 
+        function canMagnifyMode(mode) {
+            if (prefersReducedMotion() || state.isMinimized) return false;
+            if (mode === "touch") return true;
+            if (mode === "mouse") return canHoverMagnify();
+            return false;
+        }
+
         const hoverState = {
             active: false,
+            mode: null,
             items: [],
             dropletVal: 0,
             dropletVel: 0,
@@ -267,7 +315,7 @@
         }
 
         function stepHoverPhysics(ts) {
-            if (!canHoverMagnify() || state.isMinimized) {
+            if (!canMagnifyMode(hoverState.mode)) {
                 resetHoverImmediate();
                 return;
             }
@@ -278,11 +326,12 @@
 
             syncMagSlots();
 
-            /* Sub-stepped macOS Dock spring (stiffness 340, damping 30) for silky rapid sweeps */
+            /* Sub-stepped macOS Dock spring (stiffness 340/30 desktop hover, crisp 2800/106 touch pop) */
+            const isTouchSpring = hoverState.mode === "touch";
             const steps = Math.max(1, Math.ceil(rawDt / 0.004));
             const subDt = rawDt / steps;
-            const stiffness = 340;
-            const damping = 30;
+            const stiffness = isTouchSpring ? 2800 : 340;
+            const damping = isTouchSpring ? 106 : 30;
 
             for (let i = 0; i < hoverState.items.length; i += 1) {
                 const m = hoverState.items[i];
@@ -338,6 +387,9 @@
                 }
                 hoverState.dropletVal = hoverState.dropletTarget;
                 hoverState.dropletVel = 0;
+                if (!hoverState.active) {
+                    hoverState.mode = null;
+                }
                 applyHoverVisuals(false);
                 hoverState.rafId = null;
                 hoverState.lastTs = 0;
@@ -355,6 +407,7 @@
         }
 
         function clearHoverTargets() {
+            const activeMode = hoverState.mode;
             hoverState.active = false;
             hoverState.lastClientX = null;
             hoverState.lastClientY = null;
@@ -364,7 +417,7 @@
                 hoverState.items[i].targetShift = 0;
             }
             hoverState.dropletTarget = 0;
-            if (canHoverMagnify() && !state.isMinimized) {
+            if (canMagnifyMode(activeMode)) {
                 ensureHoverLoop();
             } else {
                 resetHoverImmediate();
@@ -373,6 +426,7 @@
 
         function resetHoverImmediate() {
             hoverState.active = false;
+            hoverState.mode = null;
             hoverState.lastClientX = null;
             hoverState.lastClientY = null;
             if (hoverState.rafId) {
@@ -397,8 +451,9 @@
             dock.classList.remove("is-hover-magnify");
         }
 
-        function updateHoverTargets(clientX, clientY) {
-            if (!canHoverMagnify() || state.isMinimized) {
+        function updateHoverTargets(clientX, clientY, mode) {
+            const effectiveMode = mode || hoverState.mode || "mouse";
+            if (!canMagnifyMode(effectiveMode)) {
                 resetHoverImmediate();
                 return;
             }
@@ -413,17 +468,23 @@
             if (dock.clientWidth > 0 && dock.clientWidth < trackW * 0.85) {
                 return;
             }
+
+            const isTouch = effectiveMode === "touch";
+            const padX = isTouch ? 24 : 18;
+            const padTop = isTouch ? 48 : 22;
+            const padBottom = isTouch ? 44 : 22;
             if (
-                clientX < trackRect.left - 18 ||
-                clientX > trackRect.right + 18 ||
-                clientY < trackRect.top - 22 ||
-                clientY > trackRect.bottom + 22
+                clientX < trackRect.left - padX ||
+                clientX > trackRect.right + padX ||
+                clientY < trackRect.top - padTop ||
+                clientY > trackRect.bottom + padBottom
             ) {
                 clearHoverTargets();
                 return;
             }
 
             hoverState.active = true;
+            hoverState.mode = effectiveMode;
             hoverState.lastClientX = clientX;
             hoverState.lastClientY = clientY;
             syncMagSlots();
@@ -436,10 +497,13 @@
             const radius = Math.max(48, slotStep * 1.85);
 
             let yFactor = 1;
-            if (clientY < trackRect.top - 4) {
-                yFactor = clamp(1 - (trackRect.top - 4 - clientY) / 18, 0, 1);
-            } else if (clientY > trackRect.bottom + 4) {
-                yFactor = clamp(1 - (clientY - (trackRect.bottom + 4)) / 18, 0, 1);
+            const yGraceTop = isTouch ? 24 : 4;
+            const yGraceBottom = isTouch ? 20 : 4;
+            const yFadeRange = isTouch ? 24 : 18;
+            if (clientY < trackRect.top - yGraceTop) {
+                yFactor = clamp(1 - (trackRect.top - yGraceTop - clientY) / yFadeRange, 0, 1);
+            } else if (clientY > trackRect.bottom + yGraceBottom) {
+                yFactor = clamp(1 - (clientY - (trackRect.bottom + yGraceBottom)) / yFadeRange, 0, 1);
             }
 
             for (let i = 0; i < slots.length; i += 1) {
@@ -459,8 +523,11 @@
                 hoverState.items[i].targetShift = shiftT;
             }
 
-            hoverState.dropletTarget = (activeIdx >= 0 && hoverState.items[activeIdx])
-                ? hoverState.items[activeIdx].targetMag
+            const dropletFocusIdx = (state.isDragging && state.hoverIdx !== null && state.hoverIdx >= 0)
+                ? state.hoverIdx
+                : activeIdx;
+            hoverState.dropletTarget = (dropletFocusIdx >= 0 && hoverState.items[dropletFocusIdx])
+                ? hoverState.items[dropletFocusIdx].targetMag
                 : 0;
 
             ensureHoverLoop();
@@ -540,6 +607,12 @@
             const tx = dropletW / 2 - state.x;
             lensStrip.style.transform =
                 "translate3d(" + tx.toFixed(2) + "px, 0px, 0)";
+
+            const hasActiveTarget = Boolean(state.isDragging && state.hoverIdx !== null && state.hoverIdx >= 0);
+            const suppressPreviousActive = Boolean(
+                hasActiveTarget && (state.gestureMode === "touch" || isMobileDockContext())
+            );
+            dock.classList.toggle("has-target-slot", suppressPreviousActive);
 
             slots.forEach(function (slot, idx) {
                 slot.el.classList.toggle("is-target", state.isDragging && state.hoverIdx === idx);
@@ -646,16 +719,13 @@
                 state.targetX = slots[idx].centerX;
             }
 
-            if (state.navTimer) {
-                window.clearTimeout(state.navTimer);
-                state.navTimer = null;
-            }
+            cancelPendingNavigation();
 
-            if (targetPath === currentPath) {
+            if (normalizePath(targetPath) === normalizePath(currentPath)) {
                 state.ignoreScrollUntil = performance.now() + 850;
                 setMinimized(false, "navigate");
-                if (hoverState.active && hoverState.lastClientX !== null) {
-                    updateHoverTargets(hoverState.lastClientX, hoverState.lastClientY);
+                if (hoverState.active && hoverState.mode === "mouse" && hoverState.lastClientX !== null) {
+                    updateHoverTargets(hoverState.lastClientX, hoverState.lastClientY, "mouse");
                 }
 
                 if (targetHash) {
@@ -693,10 +763,12 @@
             }
 
             state.navTimer = window.setTimeout(function () {
+                state.navTimer = null;
                 if (mainContent) {
                     mainContent.classList.add("is-leaving");
                 }
-                window.setTimeout(function () {
+                state.navCommitTimer = window.setTimeout(function () {
+                    state.navCommitTimer = null;
                     window.location.href = targetHref;
                 }, 100);
             }, delay);
@@ -722,6 +794,8 @@
             window.removeEventListener("pointerup", onDockWindowPointerUp);
             window.removeEventListener("pointercancel", onDockWindowPointerCancel);
             window.removeEventListener("touchmove", onDockTouchMove);
+            window.removeEventListener("touchend", onDockWindowTouchEnd);
+            window.removeEventListener("touchcancel", onDockWindowTouchCancel);
         }
 
         function bindDockWindowTracking() {
@@ -731,12 +805,30 @@
             window.addEventListener("pointerup", onDockWindowPointerUp);
             window.addEventListener("pointercancel", onDockWindowPointerCancel);
             window.addEventListener("touchmove", onDockTouchMove, { passive: false });
+            window.addEventListener("touchend", onDockWindowTouchEnd);
+            window.addEventListener("touchcancel", onDockWindowTouchCancel);
         }
 
         function onDockTouchMove(event) {
             if (state.isDragging && state.hasMoved && event && event.cancelable && typeof event.preventDefault === "function") {
                 event.preventDefault();
             }
+            if (state.activeInputKind === "touch") {
+                const synth = toSyntheticTouchEvent(event);
+                if (synth) onPointerMove(synth);
+            }
+        }
+
+        function onDockWindowTouchEnd(event) {
+            if (state.activeInputKind !== "touch") return;
+            const synth = toSyntheticTouchEvent(event);
+            if (synth) finishPointerGesture(synth, false);
+        }
+
+        function onDockWindowTouchCancel(event) {
+            if (state.activeInputKind !== "touch") return;
+            const synth = toSyntheticTouchEvent(event);
+            if (synth) finishPointerGesture(synth, true);
         }
 
         function onDockWindowPointerUp(event) {
@@ -750,15 +842,18 @@
         function onPointerDown(event) {
             if (event.button !== undefined && event.button !== 0) return;
             if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+            if (state.isDragging) {
+                if (state.pointerId !== null && event.pointerId !== undefined && event.pointerId !== state.pointerId) {
+                    return;
+                }
+                finishPointerGesture(null, true);
+            }
             if (state.isMinimized) {
                 state.suppressClickUntil = performance.now() + 360;
                 setMinimized(false, "tap");
                 return;
             }
-            if (state.navTimer) {
-                window.clearTimeout(state.navTimer);
-                state.navTimer = null;
-            }
+            cancelPendingNavigation();
 
             if (!slots.length) {
                 measureGeometry(false);
@@ -770,10 +865,12 @@
             const localX = (event.clientX - rect.left) * scaleRatio;
             const dropletHalf = dropletW / 2;
             const hitDroplet = localX >= state.x - dropletHalf - 4 && localX <= state.x + dropletHalf + 4;
+            const touchGesture = isTouchPointerEvent(event);
 
             state.isDragging = true;
             state.hasMoved = false;
-            state.pointerId = event.pointerId;
+            state.pointerId = event.pointerId !== undefined ? event.pointerId : null;
+            state.gestureMode = touchGesture ? "touch" : (isMobileDockContext() ? "mobile-mouse" : "mouse");
             state.startClientX = event.clientX;
             state.startClientY = event.clientY;
             state.pressedOnDroplet = hitDroplet;
@@ -785,6 +882,9 @@
 
             setMinimized(false, "interact");
             dock.classList.add("is-grabbed");
+            if (touchGesture) {
+                dock.classList.add("is-mobile-touch");
+            }
             droplet.classList.add("is-grabbing");
 
             if (typeof dock.setPointerCapture === "function" && event.pointerId !== undefined) {
@@ -796,12 +896,19 @@
             }
             bindDockWindowTracking();
 
+            renderFrame();
+            if (touchGesture) {
+                updateHoverTargets(event.clientX, event.clientY, "touch");
+            } else if (isMobileDockContext()) {
+                updateHoverTargets(event.clientX, event.clientY, "mouse");
+            }
             ensurePhysicsLoop();
         }
 
         function onPointerMove(event) {
-            if (event && event === state.lastHandledEvent) return;
-            state.lastHandledEvent = event || null;
+            const eventKey = (event && event._rawEvent) || event;
+            if (eventKey && eventKey === state.lastHandledEvent) return;
+            state.lastHandledEvent = eventKey || null;
             if (!state.isDragging || (state.pointerId !== null && event.pointerId !== state.pointerId)) {
                 return;
             }
@@ -814,6 +921,10 @@
             const dy = event.clientY - state.startClientY;
             if (!state.hasMoved && (Math.abs(dx) > 4 || Math.abs(dy) > 4)) {
                 state.hasMoved = true;
+            }
+
+            if (state.gestureMode === "touch") {
+                updateHoverTargets(event.clientX, event.clientY, "touch");
             }
 
             if (!state.hasMoved) return;
@@ -839,12 +950,14 @@
                 ? findNearestSlotIndex(clamp(localX, minCenter, maxCenter))
                 : null;
 
+            renderFrame();
             ensurePhysicsLoop();
         }
 
         function finishPointerGesture(event, cancelled) {
-            if (event && event === state.lastHandledEvent) return;
-            if (event) state.lastHandledEvent = event;
+            const eventKey = (event && event._rawEvent) || event;
+            if (eventKey && eventKey === state.lastHandledEvent) return;
+            if (eventKey) state.lastHandledEvent = eventKey;
             if (!state.isDragging) return;
             if (event && state.pointerId !== null && event.pointerId !== undefined && event.pointerId !== state.pointerId) {
                 return;
@@ -862,6 +975,7 @@
             unbindDockWindowTracking();
 
             const wasMoved = state.hasMoved;
+            const prevGestureMode = state.gestureMode;
             const hasCoords = event && typeof event.clientX === "number" && typeof event.clientY === "number";
             const validDrop = !cancelled && (!hasCoords || isInsideDropZone(event.clientX, event.clientY));
             const rect = getTrackRect();
@@ -875,12 +989,20 @@
             state.isDragging = false;
             state.hasMoved = false;
             state.pointerId = null;
+            state.gestureMode = null;
+            state.activeInputKind = null;
             state.targetScale = 1;
             state.hoverIdx = null;
             state.suppressClickUntil = performance.now() + 340;
 
             dock.classList.remove("is-grabbed");
+            dock.classList.remove("has-target-slot");
             droplet.classList.remove("is-grabbing");
+            renderFrame();
+
+            if (prevGestureMode === "touch" || isTouchPointerEvent(event) || isMobileDockContext()) {
+                clearHoverTargets();
+            }
 
             if (!validDrop) {
                 if (activeIdx >= 0 && slots[activeIdx]) {
@@ -895,9 +1017,43 @@
             navigateToItem(destIdx, true);
         }
 
-        dock.addEventListener("pointerdown", onPointerDown);
+        function toSyntheticTouchEvent(touchEvent) {
+            const touchList = (touchEvent && (touchEvent.changedTouches || touchEvent.touches)) || null;
+            const touch = touchList && touchList[0];
+            if (!touch) return null;
+            return {
+                _rawEvent: touchEvent,
+                type: touchEvent.type,
+                button: 0,
+                pointerId: touch.identifier !== undefined ? touch.identifier : 1,
+                pointerType: "touch",
+                clientX: touch.clientX,
+                clientY: touch.clientY,
+                cancelable: Boolean(touchEvent.cancelable),
+                preventDefault: typeof touchEvent.preventDefault === "function"
+                    ? function () { touchEvent.preventDefault(); }
+                    : undefined
+            };
+        }
+
+        dock.addEventListener("pointerdown", function (event) {
+            state.lastPointerEventTs = performance.now();
+            state.activeInputKind = "pointer";
+            onPointerDown(event);
+        });
         dock.addEventListener("pointermove", onPointerMove);
+        dock.addEventListener("touchstart", function (event) {
+            if (state.activeInputKind === "pointer" || performance.now() - state.lastPointerEventTs < 80) {
+                return;
+            }
+            const synth = toSyntheticTouchEvent(event);
+            if (!synth) return;
+            state.activeInputKind = "touch";
+            onPointerDown(synth);
+        }, { passive: true });
         dock.addEventListener("touchmove", onDockTouchMove, { passive: false });
+        dock.addEventListener("touchend", onDockWindowTouchEnd);
+        dock.addEventListener("touchcancel", onDockWindowTouchCancel);
         dock.addEventListener("pointerup", function (event) {
             finishPointerGesture(event, false);
         });
@@ -925,6 +1081,16 @@
             }
             clearHoverTargets();
         });
+        if (typeof document !== "undefined" && typeof document.addEventListener === "function") {
+            document.addEventListener("visibilitychange", function () {
+                if (document.hidden) {
+                    if (state.isDragging) {
+                        finishPointerGesture(null, true);
+                    }
+                    clearHoverTargets();
+                }
+            });
+        }
 
         function isDesktopHoverPointer(event) {
             if (!event) return false;
@@ -937,14 +1103,17 @@
                 return;
             }
             if (isDesktopHoverPointer(event) && typeof event.clientX === "number" && typeof event.clientY === "number") {
-                updateHoverTargets(event.clientX, event.clientY);
+                updateHoverTargets(event.clientX, event.clientY, "mouse");
             }
         });
 
         dock.addEventListener("pointermove", function (event) {
             if (!isDesktopHoverPointer(event)) return;
+            if (!isMobileDockContext()) {
+                dock.classList.remove("is-mobile-touch");
+            }
             if (typeof event.clientX === "number" && typeof event.clientY === "number") {
-                updateHoverTargets(event.clientX, event.clientY);
+                updateHoverTargets(event.clientX, event.clientY, "mouse");
             }
         });
 
@@ -1173,22 +1342,17 @@
         });
 
         window.addEventListener("pageshow", function () {
-            if (state.navTimer) {
-                window.clearTimeout(state.navTimer);
-                state.navTimer = null;
-            }
+            cancelPendingNavigation();
             state.isDragging = false;
             state.hasMoved = false;
             state.pointerId = null;
+            state.gestureMode = null;
+            state.activeInputKind = null;
             state.hoverIdx = null;
             dock.classList.remove("is-grabbed");
+            dock.classList.remove("has-target-slot");
             droplet.classList.remove("is-grabbing");
             resetHoverImmediate();
-
-            const mainContent = document.querySelector(".main-content");
-            if (mainContent) {
-                mainContent.classList.remove("is-leaving");
-            }
 
             const nextIdx = resolveInitialActiveIndex();
             syncActiveClasses(nextIdx);

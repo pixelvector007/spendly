@@ -4234,6 +4234,78 @@ html.has-svg-backdrop-lens .liquid-droplet-refract {
 }
 
 /* ------------------------------------------------------------------ */
+/* Mobile Browser Only: Dock Active State, Touch Magnification &      */
+/* Default Dollar-Bill Profile Picture                                 */
+/* ------------------------------------------------------------------ */
+
+/* Desktop default stays on initials / person icon; dollar bill is mobile-only */
+.nav-user-avatar-default,
+.dock-default-avatar-dollar {
+    display: none;
+}
+
+@media (max-width: 600px) {
+    /* Instant active colour handoff: only the slider target can stay blue */
+    .liquid-dock-item {
+        transition: transform 150ms var(--ease-spring);
+    }
+
+    .liquid-dock.is-hover-magnify .liquid-dock-icon,
+    .liquid-dock.is-hover-magnify .liquid-dock-label {
+        will-change: transform;
+    }
+
+    .liquid-dock.has-target-slot .liquid-dock-item.is-active:not(.is-target) {
+        color: var(--ink-muted);
+        font-weight: 400;
+        background: transparent;
+        box-shadow: none;
+    }
+
+    .liquid-dock.has-target-slot .liquid-dock-item.is-active:not(.is-target)::before {
+        opacity: 0;
+    }
+
+    .liquid-dock.has-target-slot .liquid-dock-item.is-active:not(.is-target) .liquid-dock-icon svg {
+        stroke-width: 1.75;
+    }
+
+    .liquid-dock.has-target-slot .liquid-dock-item.is-active:not(.is-target) .dock-user-avatar-img {
+        border-color: var(--border-strong);
+    }
+
+    /* Mobile default profile picture: premium dollar-bill glyph */
+    .nav-user-avatar--default .nav-user-avatar-initials {
+        display: none;
+    }
+
+    .nav-user-avatar--default .nav-user-avatar-default {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        height: 100%;
+        color: var(--on-accent);
+    }
+
+    .nav-user-avatar-default svg {
+        width: 15px;
+        height: 15px;
+        display: block;
+    }
+
+    .liquid-dock-icon .dock-default-avatar-svg,
+    .liquid-dock-mini-icon .dock-default-avatar-svg {
+        display: none;
+    }
+
+    .liquid-dock-icon .dock-default-avatar-dollar,
+    .liquid-dock-mini-icon .dock-default-avatar-dollar {
+        display: inline-block;
+    }
+}
+
+/* ------------------------------------------------------------------ */
 /* Reduced Motion Accessibility                                        */
 /* ------------------------------------------------------------------ */
 
