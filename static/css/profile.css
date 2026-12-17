@@ -861,6 +861,15 @@
     box-shadow: var(--focus-ring), var(--shadow-md);
 }
 
+.spending-card-backdrop {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    border-radius: inherit;
+    overflow: hidden;
+    pointer-events: none;
+}
+
 .spending-card-mesh {
     position: absolute;
     inset: -12%;

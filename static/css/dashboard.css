@@ -78,6 +78,11 @@
     color: var(--ink-muted);
 }
 
+/* Mobile-only spending card duration dropdown (hidden on desktop) */
+.card-period-dropdown {
+    display: none;
+}
+
 /* Compact Wallet Bento Grid */
 .dash-compact-flows {
     width: 100%;
@@ -915,13 +920,333 @@
 }
 
 /* ------------------------------------------------------------------ */
+/* Mobile-Only Dashboard Compact Header Removal & Card Period Selector */
+/* ------------------------------------------------------------------ */
+
+@media (max-width: 600px) {
+    .profile-section.financial-page.dash-minimal-page {
+        padding-top: 0.55rem;
+    }
+
+    .dash-minimal-page .dash-minimal-top {
+        display: none;
+    }
+
+    .dash-minimal-container {
+        gap: 0.9rem;
+    }
+
+    .dash-minimal-page .spending-card-showcase {
+        gap: 0.58rem;
+        padding: 0;
+    }
+
+    .dash-minimal-page .period-segmented {
+        display: none;
+    }
+
+    .dash-minimal-page:not([data-active-period="custom"]) > .dash-minimal-container > .period-toolbar {
+        display: none;
+    }
+
+    .dash-minimal-page[data-active-period="custom"] .profile-status-toast {
+        order: 0;
+    }
+
+    .dash-minimal-page[data-active-period="custom"] .spending-card-showcase {
+        order: 1;
+    }
+
+    .dash-minimal-page[data-active-period="custom"] .period-toolbar {
+        order: 2;
+        display: flex;
+    }
+
+    .dash-minimal-page[data-active-period="custom"] .dash-compact-flows {
+        order: 3;
+    }
+
+    .dash-minimal-page[data-active-period="custom"] .dash-recent-section {
+        order: 4;
+    }
+
+    .dash-minimal-page[data-active-period="custom"] .dash-quick-bar {
+        order: 5;
+    }
+
+    .dash-minimal-page .spending-card-backdrop {
+        clip-path: inset(0 round var(--radius-xl));
+        -webkit-clip-path: inset(0 round var(--radius-xl));
+    }
+
+    .dash-minimal-page .spending-card.spending-visual {
+        overflow: visible;
+    }
+
+    .dash-minimal-page .spending-card-showcase.has-period-dropdown-open {
+        position: relative;
+        z-index: 45;
+        clip-path: none !important;
+        overflow: visible !important;
+    }
+
+    .dash-minimal-page .spending-card-stage.has-period-dropdown-open,
+    .dash-minimal-page .spending-card.spending-visual.has-period-dropdown-open {
+        z-index: 45;
+    }
+
+    .dash-minimal-page .spending-card.spending-visual.has-period-dropdown-open .spending-visual-content {
+        z-index: 12;
+    }
+
+    .dash-minimal-page .spending-visual-top {
+        flex-wrap: nowrap;
+        align-items: center;
+        gap: 0.65rem;
+    }
+
+    .dash-minimal-page .card-period-dropdown {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        justify-content: flex-end;
+        flex-shrink: 0;
+        min-width: 0;
+        max-width: 100%;
+        margin-left: auto;
+    }
+
+    .dash-minimal-page .card-period-trigger {
+        position: relative;
+        appearance: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.34rem;
+        min-height: 30px;
+        max-width: 100%;
+        padding: 0.28rem 0.62rem 0.28rem 0.72rem;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        background: rgba(28, 28, 32, 0.52);
+        box-shadow:
+            inset 0 1px 0 rgba(255, 255, 255, 0.20),
+            0 3px 10px rgba(0, 0, 0, 0.24);
+        color: var(--ink);
+        font-family: var(--font-body);
+        font-size: 0.75rem;
+        font-weight: 600;
+        letter-spacing: -0.012em;
+        line-height: 1.1;
+        white-space: nowrap;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+        transition:
+            background-color var(--dur-fast) var(--ease-out),
+            border-color var(--dur-fast) var(--ease-out),
+            transform 160ms var(--ease-spring),
+            box-shadow var(--dur-fast) var(--ease-out);
+    }
+
+    .dash-minimal-page .card-period-trigger::after {
+        content: "";
+        position: absolute;
+        inset: -7px -4px;
+    }
+
+    html[data-resolved-theme="light"] .dash-minimal-page .card-period-trigger {
+        background: rgba(255, 255, 255, 0.48);
+        border-color: rgba(255, 255, 255, 0.76);
+        box-shadow:
+            inset 0 1px 0 rgba(255, 255, 255, 0.88),
+            0 2px 8px rgba(15, 23, 42, 0.06);
+        color: var(--ink);
+    }
+
+    .dash-minimal-page .card-period-dropdown.is-open .card-period-trigger {
+        background: rgba(38, 38, 44, 0.74);
+        border-color: rgba(255, 255, 255, 0.30);
+    }
+
+    html[data-resolved-theme="light"] .dash-minimal-page .card-period-dropdown.is-open .card-period-trigger {
+        background: rgba(255, 255, 255, 0.74);
+        border-color: rgba(255, 255, 255, 0.94);
+    }
+
+    .dash-minimal-page .card-period-trigger:active {
+        transform: scale(0.95);
+    }
+
+    .dash-minimal-page .card-period-trigger:focus-visible {
+        outline: none;
+        box-shadow: var(--focus-ring);
+    }
+
+    .dash-minimal-page .card-period-trigger-label {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .dash-minimal-page .card-period-chevron {
+        flex-shrink: 0;
+        opacity: 0.78;
+        transition:
+            transform 220ms var(--ease-apple-spring, var(--ease-spring)),
+            opacity var(--dur-fast) var(--ease-out);
+    }
+
+    .dash-minimal-page .card-period-dropdown.is-open .card-period-chevron {
+        transform: rotate(180deg);
+        opacity: 1;
+    }
+
+    .dash-minimal-page .card-period-menu {
+        position: absolute;
+        top: calc(100% + 8px);
+        right: 0;
+        min-width: 184px;
+        max-width: calc(100vw - 2.5rem);
+        max-height: min(370px, calc(100dvh - 10rem));
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        padding: 0.36rem;
+        border-radius: var(--radius-md);
+        border: 1px solid var(--glass-border-strong);
+        background: var(--glass-tint-elevated);
+        box-shadow: var(--glass-highlight), var(--glass-shadow-elevated);
+        z-index: 45;
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+        transform: translate3d(0, -6px, 0) scale(0.92);
+        transform-origin: top right;
+        transition:
+            opacity 170ms var(--ease-out),
+            transform 260ms var(--ease-apple-spring, var(--ease-spring)),
+            visibility 170ms var(--ease-out);
+    }
+
+    .dash-minimal-page .card-period-dropdown.is-open .card-period-menu {
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+        transform: translate3d(0, 0, 0) scale(1);
+    }
+
+    .dash-minimal-page .card-period-divider {
+        height: 1px;
+        margin: 0.24rem 0.45rem;
+        background: var(--border-soft);
+        pointer-events: none;
+    }
+
+    .dash-minimal-page .card-period-option {
+        width: 100%;
+        min-height: 44px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        padding: 0.56rem 0.74rem;
+        border: none;
+        border-radius: var(--radius-sm);
+        background: transparent;
+        color: var(--ink-soft);
+        font-family: var(--font-body);
+        font-size: 0.86rem;
+        font-weight: 500;
+        letter-spacing: -0.012em;
+        text-align: left;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+        transition:
+            background-color var(--dur-fast) var(--ease-out),
+            color var(--dur-fast) var(--ease-out),
+            transform 140ms var(--ease-spring);
+    }
+
+    .dash-minimal-page .card-period-option:active {
+        background: var(--surface-hover);
+        transform: scale(0.985);
+    }
+
+    .dash-minimal-page .card-period-option:focus-visible {
+        outline: none;
+        box-shadow: var(--focus-ring);
+    }
+
+    .dash-minimal-page .card-period-option.is-selected {
+        background: var(--theme-accent-soft);
+        color: var(--theme-accent-text);
+        font-weight: 600;
+    }
+
+    .dash-minimal-page .card-period-option-label {
+        white-space: nowrap;
+    }
+
+    .dash-minimal-page .card-period-option-check {
+        flex-shrink: 0;
+        opacity: 0;
+        transform: scale(0.72);
+        transition:
+            opacity 160ms var(--ease-out),
+            transform 200ms var(--ease-spring);
+    }
+
+    .dash-minimal-page .card-period-option.is-selected .card-period-option-check {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    @media (max-width: 600px) {
+        .dash-minimal-page .card-period-trigger {
+            backdrop-filter: var(--glass-blur-subtle);
+            -webkit-backdrop-filter: var(--glass-blur-subtle);
+        }
+
+        .dash-minimal-page .card-period-menu {
+            backdrop-filter: var(--glass-blur-elevated);
+            -webkit-backdrop-filter: var(--glass-blur-elevated);
+        }
+    }
+}
+
+@media (max-width: 600px) and (hover: hover) {
+    .dash-minimal-page .card-period-option:hover:not(.is-selected) {
+        background: var(--surface-hover);
+        color: var(--ink);
+    }
+}
+
+@media (max-width: 359px) {
+    .dash-minimal-page .card-period-trigger {
+        padding: 0.26rem 0.54rem 0.26rem 0.64rem;
+        font-size: 0.72rem;
+    }
+
+    .dash-minimal-page .card-period-menu {
+        min-width: 170px;
+    }
+}
+
+/* ------------------------------------------------------------------ */
 /* Reduced Motion                                                      */
 /* ------------------------------------------------------------------ */
 
 @media (prefers-reduced-motion: reduce) {
     .dash-action-btn,
     .dash-flow-cell,
-    .tx-row--native {
+    .tx-row--native,
+    .card-period-trigger,
+    .card-period-chevron,
+    .card-period-menu,
+    .card-period-option,
+    .card-period-option-check {
         transition-duration: 0.01ms !important;
     }
 

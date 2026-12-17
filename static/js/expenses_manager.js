@@ -237,6 +237,15 @@
         const periodSelector = document.getElementById("periodSelector");
         const periodActivePill = document.getElementById("periodActivePill");
         const periodPills = periodSelector ? Array.from(periodSelector.querySelectorAll(".period-pill[data-period]")) : [];
+        const mobilePeriodDropdown = document.getElementById("mobileCardPeriodDropdown");
+        const mobilePeriodTrigger = document.getElementById("mobileCardPeriodTrigger");
+        const mobilePeriodLabel = document.getElementById("mobileCardPeriodLabel");
+        const mobilePeriodMenu = document.getElementById("mobileCardPeriodMenu");
+        const mobilePeriodOptions = mobilePeriodMenu
+            ? Array.from(mobilePeriodMenu.querySelectorAll(".card-period-option[data-period]"))
+            : [];
+        const spendingCardShowcase = document.getElementById("spendingCardSection");
+        const dynamicSpendingCard = document.getElementById("dynamicSpendingCard");
         const customRangeBox = document.getElementById("customPeriodForm");
         const startInput = document.getElementById("periodStartInput");
         const endInput = document.getElementById("periodEndInput");
@@ -405,6 +414,15 @@
         const RECEIPT_MAX_BYTES = 5 * 1024 * 1024;
         const RECEIPT_ALLOWED_TYPES = ["image/png", "image/jpeg", "image/jpg", "image/webp"];
         const RECEIPT_ALLOWED_EXT_RE = /\.(png|jpe?g|webp)$/i;
+        const PERIOD_UI_LABELS = {
+            "all": "All Time",
+            "today": "Today",
+            "this-week": "This Week",
+            "this-month": "This Month",
+            "last-month": "Last Month",
+            "this-year": "This Year",
+            "custom": "Custom Range"
+        };
 
         /* -------------------------------------------------------------- */
         /* Sliding Liquid Glass Segmented Controls                        */
@@ -1939,6 +1957,13 @@
 
         function renderOverview(data) {
             if (!data) return;
+            if (data.period) {
+                activePeriod = data.period;
+                if (dashboardSection) {
+                    dashboardSection.setAttribute("data-active-period", activePeriod);
+                }
+                syncPeriodSelectorsUI(activePeriod);
+            }
             currentPeriodStart = data.start_date || "";
             currentPeriodEnd = data.end_date || "";
             currentPeriodLabel = data.period_label || "All time";
@@ -2542,35 +2567,178 @@
             });
         }
 
+        function setMobilePeriodDropdownOpen(isOpen) {
+            if (!mobilePeriodDropdown || !mobilePeriodTrigger) return;
+            const nextOpen = Boolean(isOpen);
+            mobilePeriodDropdown.classList.toggle("is-open", nextOpen);
+            mobilePeriodTrigger.setAttribute("aria-expanded", nextOpen ? "true" : "false");
+            if (spendingCardShowcase) spendingCardShowcase.classList.toggle("has-period-dropdown-open", nextOpen);
+            if (spendingCardStage) spendingCardStage.classList.toggle("has-period-dropdown-open", nextOpen);
+            if (dynamicSpendingCard) dynamicSpendingCard.classList.toggle("has-period-dropdown-open", nextOpen);
+        }
+
+        function syncPeriodSelectorsUI(period) {
+            const normalized = period || "all";
+            periodPills.forEach(function (btn) {
+                const active = (btn.getAttribute("data-period") || "all") === normalized;
+                btn.classList.toggle("is-active", active);
+                btn.setAttribute("aria-pressed", active ? "true" : "false");
+            });
+            positionPeriodIndicator(false);
+
+            if (mobilePeriodDropdown) {
+                const label = PERIOD_UI_LABELS[normalized] || "All Time";
+                if (mobilePeriodLabel) {
+                    mobilePeriodLabel.textContent = label;
+                }
+                if (mobilePeriodTrigger) {
+                    mobilePeriodTrigger.setAttribute("aria-label", "Filter duration: " + label);
+                }
+                mobilePeriodOptions.forEach(function (opt) {
+                    const selected = (opt.getAttribute("data-period") || "all") === normalized;
+                    opt.classList.toggle("is-selected", selected);
+                    opt.setAttribute("aria-selected", selected ? "true" : "false");
+                });
+            }
+        }
+
+        function selectPeriod(period) {
+            const nextPeriod = period || "all";
+            activeExactDate = "";
+            activeExactDateLabel = "";
+            syncDayFilterPill();
+            syncPeriodSelectorsUI(nextPeriod);
+
+            if (customRangeBox) {
+                const isCustom = nextPeriod === "custom";
+                customRangeBox.hidden = !isCustom;
+                customRangeBox.classList.toggle("is-open", isCustom);
+            }
+
+            if (nextPeriod === "custom") {
+                activePeriod = "custom";
+                if (dashboardSection) {
+                    dashboardSection.setAttribute("data-active-period", "custom");
+                }
+                if (startInput && endInput && (startInput.value || endInput.value)) {
+                    loadPeriodOverview("custom", startInput.value, endInput.value, { useSkeleton: true });
+                }
+                return;
+            }
+
+            loadPeriodOverview(nextPeriod, "", "", { useSkeleton: true });
+        }
+
         periodPills.forEach(function (pill) {
             pill.addEventListener("click", function () {
                 const period = pill.getAttribute("data-period") || "all";
-                activeExactDate = "";
-                activeExactDateLabel = "";
-                syncDayFilterPill();
-                periodPills.forEach(function (btn) {
-                    const active = btn === pill;
-                    btn.classList.toggle("is-active", active);
-                    btn.setAttribute("aria-pressed", active ? "true" : "false");
-                });
-                positionPeriodIndicator(false);
-
-                if (customRangeBox) {
-                    const isCustom = period === "custom";
-                    customRangeBox.hidden = !isCustom;
-                    customRangeBox.classList.toggle("is-open", isCustom);
-                }
-
-                if (period === "custom") {
-                    if (startInput && endInput && (startInput.value || endInput.value)) {
-                        loadPeriodOverview("custom", startInput.value, endInput.value, { useSkeleton: true });
-                    }
-                    return;
-                }
-
-                loadPeriodOverview(period, "", "", { useSkeleton: true });
+                setMobilePeriodDropdownOpen(false);
+                selectPeriod(period);
             });
         });
+
+        if (mobilePeriodTrigger && mobilePeriodDropdown) {
+            mobilePeriodDropdown.addEventListener("pointerdown", function (event) {
+                event.stopPropagation();
+            });
+
+            mobilePeriodDropdown.addEventListener("click", function (event) {
+                event.stopPropagation();
+            });
+
+            mobilePeriodTrigger.addEventListener("click", function (event) {
+                event.stopPropagation();
+                const willOpen = !mobilePeriodDropdown.classList.contains("is-open");
+                setMobilePeriodDropdownOpen(willOpen);
+                if (willOpen && event.detail === 0) {
+                    const selectedOpt = mobilePeriodOptions.find(function (o) {
+                        return o.classList.contains("is-selected");
+                    }) || mobilePeriodOptions[0];
+                    if (selectedOpt) {
+                        window.requestAnimationFrame(function () { selectedOpt.focus(); });
+                    }
+                }
+            });
+
+            mobilePeriodTrigger.addEventListener("keydown", function (event) {
+                if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+                    event.preventDefault();
+                    setMobilePeriodDropdownOpen(true);
+                    const targetOpt = event.key === "ArrowUp"
+                        ? mobilePeriodOptions[mobilePeriodOptions.length - 1]
+                        : mobilePeriodOptions[0];
+                    if (targetOpt) targetOpt.focus();
+                } else if (event.key === "Escape" && mobilePeriodDropdown.classList.contains("is-open")) {
+                    event.preventDefault();
+                    setMobilePeriodDropdownOpen(false);
+                }
+            });
+
+            mobilePeriodOptions.forEach(function (option, idx) {
+                option.addEventListener("click", function (event) {
+                    event.stopPropagation();
+                    const period = option.getAttribute("data-period") || "all";
+                    setMobilePeriodDropdownOpen(false);
+                    if (period === activePeriod && period !== "custom" && !activeExactDate) {
+                        return;
+                    }
+                    selectPeriod(period);
+                });
+
+                option.addEventListener("keydown", function (event) {
+                    if (event.key === "ArrowDown") {
+                        event.preventDefault();
+                        mobilePeriodOptions[(idx + 1) % mobilePeriodOptions.length].focus();
+                    } else if (event.key === "ArrowUp") {
+                        event.preventDefault();
+                        mobilePeriodOptions[(idx - 1 + mobilePeriodOptions.length) % mobilePeriodOptions.length].focus();
+                    } else if (event.key === "Home") {
+                        event.preventDefault();
+                        mobilePeriodOptions[0].focus();
+                    } else if (event.key === "End") {
+                        event.preventDefault();
+                        mobilePeriodOptions[mobilePeriodOptions.length - 1].focus();
+                    } else if (event.key === "Escape") {
+                        event.preventDefault();
+                        setMobilePeriodDropdownOpen(false);
+                        mobilePeriodTrigger.focus();
+                    }
+                });
+            });
+
+            document.addEventListener("pointerdown", function (event) {
+                if (mobilePeriodDropdown.classList.contains("is-open") && !mobilePeriodDropdown.contains(event.target)) {
+                    setMobilePeriodDropdownOpen(false);
+                }
+            });
+
+            document.addEventListener("click", function (event) {
+                if (mobilePeriodDropdown.classList.contains("is-open") && !mobilePeriodDropdown.contains(event.target)) {
+                    setMobilePeriodDropdownOpen(false);
+                }
+            });
+
+            document.addEventListener("keydown", function (event) {
+                if (event.key === "Escape" && mobilePeriodDropdown.classList.contains("is-open")) {
+                    setMobilePeriodDropdownOpen(false);
+                    mobilePeriodTrigger.focus();
+                }
+            });
+
+            if (window.matchMedia) {
+                const desktopMq = window.matchMedia("(min-width: 601px)");
+                const closeOnDesktop = function (e) {
+                    if (e && e.matches) {
+                        setMobilePeriodDropdownOpen(false);
+                    }
+                };
+                if (typeof desktopMq.addEventListener === "function") {
+                    desktopMq.addEventListener("change", closeOnDesktop);
+                } else if (typeof desktopMq.addListener === "function") {
+                    desktopMq.addListener(closeOnDesktop);
+                }
+            }
+        }
 
         if (applyCustomBtn) {
             applyCustomBtn.addEventListener("click", function () {
