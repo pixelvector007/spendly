@@ -600,7 +600,7 @@
                     rafId = null;
                     return;
                 }
-                if (!isPointerInside && (spring.active || gyro.hasStream)) {
+                if (!isPointerInside && (spring.active || !gyro.isResting)) {
                     card.classList.remove("is-tilting");
                     card.style.removeProperty("--card-mesh-scale");
                     rafId = null;
@@ -726,18 +726,20 @@
         };
         const gyroConfig = {
             enabled: true,
-            sensitivity: 0.9,
-            maxTiltXDeg: 5.0,
-            maxTiltYDeg: 5.8,
-            maxRotZDeg: 2.0,
-            maxShiftPx: 4.5,
-            smoothingRate: 9.5,
-            deadzoneDeg: 1.5,
-            motionDeltaDegFloor: 0.25,
-            stillSettleDelayMs: 140,
-            baselineSettleRate: 2.8,
-            rotRateBlend: 0.01,
-            staleMs: 650
+            sensitivity: 0.88,
+            maxTiltXDeg: 4.5,
+            maxTiltYDeg: 5.2,
+            maxRotZDeg: 1.6,
+            maxShiftPx: 4.0,
+            smoothingRate: 8.5,
+            deadzoneDeg: 1.8,
+            motionDeltaDegFloor: 0.45,
+            stillSettleDelayMs: 160,
+            baselineSettleRate: 4.2,
+            rotRateBlend: 0.008,
+            rotRateNoiseFloor: 6.5,
+            warmupSamples: 4,
+            staleMs: 600
         };
 
         const ua = (typeof navigator !== "undefined" && navigator.userAgent) ? navigator.userAgent : "";
@@ -836,9 +838,15 @@
         const gyro = {
             calibrated: false,
             hasPrevRaw: false,
+            warmupCount: 0,
+            isResting: true,
             lastRawAlpha: 0,
             lastRawBeta: 0,
             lastRawGamma: 0,
+            windowBeta: 0,
+            windowGamma: 0,
+            windowTs: 0,
+            windowMotion: 0,
             neutralAlpha: 0,
             neutralBeta: 0,
             neutralGamma: 0,
@@ -1048,6 +1056,10 @@
         function calibrateGyro() {
             gyro.calibrated = false;
             gyro.hasPrevRaw = false;
+            gyro.warmupCount = 0;
+            gyro.isResting = true;
+            gyro.windowTs = 0;
+            gyro.windowMotion = 0;
             gyro.lastOrientTs = 0;
             gyro.lastActiveMotionAt = 0;
             gyro.targetX = 0;
@@ -1068,20 +1080,25 @@
             gyro.lastFrameAt = now;
 
             const isStale = gyroConfig.staleMs > 0 && gyro.lastEventAt && (now - gyro.lastEventAt > gyroConfig.staleMs);
-            const isStationaryLong = gyro.calibrated && (!gyro.lastActiveMotionAt || (now - gyro.lastActiveMotionAt > gyroConfig.stillSettleDelayMs + 220));
+            const isStationary = gyro.isResting || (gyro.calibrated && (!gyro.lastActiveMotionAt || (now - gyro.lastActiveMotionAt > gyroConfig.stillSettleDelayMs)));
             if (isStale) {
                 gyro.targetX = 0;
                 gyro.targetY = 0;
                 gyro.targetTiltX = 0;
                 gyro.targetTiltY = 0;
                 gyro.targetRot = 0;
-            } else if (isStationaryLong) {
-                const decayK = 1 - Math.exp(-gyroConfig.baselineSettleRate * dt);
+            } else if (isStationary) {
+                const decayK = 1 - Math.exp(-gyroConfig.baselineSettleRate * 1.4 * dt);
                 gyro.targetX += (0 - gyro.targetX) * decayK;
                 gyro.targetY += (0 - gyro.targetY) * decayK;
                 gyro.targetTiltX += (0 - gyro.targetTiltX) * decayK;
                 gyro.targetTiltY += (0 - gyro.targetTiltY) * decayK;
                 gyro.targetRot += (0 - gyro.targetRot) * decayK;
+                if (Math.abs(gyro.targetX) < 0.015) gyro.targetX = 0;
+                if (Math.abs(gyro.targetY) < 0.015) gyro.targetY = 0;
+                if (Math.abs(gyro.targetTiltX) < 0.015) gyro.targetTiltX = 0;
+                if (Math.abs(gyro.targetTiltY) < 0.015) gyro.targetTiltY = 0;
+                if (Math.abs(gyro.targetRot) < 0.015) gyro.targetRot = 0;
             }
 
             const k = 1 - Math.exp(-gyroConfig.smoothingRate * dt);
@@ -1102,22 +1119,18 @@
                 1
             );
 
-            const isMoving =
-                Math.abs(gyro.targetX - gyro.x) > 0.02 ||
-                Math.abs(gyro.targetY - gyro.y) > 0.02 ||
-                Math.abs(gyro.targetTiltX - gyro.tiltX) > 0.02 ||
-                Math.abs(gyro.targetTiltY - gyro.tiltY) > 0.02 ||
-                Math.abs(gyro.targetRot - gyro.rot) > 0.02;
-
             const isNeutralRest =
-                gyro.energy < 0.01 &&
-                Math.abs(gyro.x) < 0.04 &&
-                Math.abs(gyro.y) < 0.04 &&
-                Math.abs(gyro.tiltX) < 0.04 &&
-                Math.abs(gyro.tiltY) < 0.04 &&
-                Math.abs(gyro.rot) < 0.04;
+                gyro.energy < 0.008 &&
+                Math.abs(gyro.x) < 0.03 &&
+                Math.abs(gyro.y) < 0.03 &&
+                Math.abs(gyro.tiltX) < 0.03 &&
+                Math.abs(gyro.tiltY) < 0.03 &&
+                Math.abs(gyro.rot) < 0.03 &&
+                Math.abs(gyro.targetTiltX) < 0.02 &&
+                Math.abs(gyro.targetTiltY) < 0.02 &&
+                Math.abs(gyro.targetRot) < 0.02;
 
-            if (!isMoving && isNeutralRest) {
+            if (isNeutralRest) {
                 resetGyroVisuals();
                 return;
             }
@@ -1135,13 +1148,7 @@
             card.style.setProperty("--card-gyro-shadow-y", clamp(14 - gyro.tiltX * 0.9, 6, 26).toFixed(1) + "px");
 
             syncCombinedOpticalState();
-
-            if (isMoving) {
-                gyroRafId = window.requestAnimationFrame(stepGyroFrame);
-            } else {
-                gyroRafId = null;
-                gyro.lastFrameAt = 0;
-            }
+            gyroRafId = window.requestAnimationFrame(stepGyroFrame);
         }
 
         function ensureGyroLoop() {
@@ -1182,8 +1189,14 @@
                 gyro.lastRawAlpha = rawAlpha;
                 gyro.lastRawBeta = rawBeta;
                 gyro.lastRawGamma = rawGamma;
+                gyro.windowBeta = rawBeta;
+                gyro.windowGamma = rawGamma;
+                gyro.windowTs = now;
+                gyro.windowMotion = 0;
                 gyro.lastOrientTs = now;
                 gyro.lastEventAt = now;
+                gyro.warmupCount = 1;
+                gyro.isResting = true;
                 gyro.calibrated = true;
                 gyro.hasPrevRaw = true;
                 return;
@@ -1198,21 +1211,65 @@
             gyro.lastRawBeta = rawBeta;
             gyro.lastRawGamma = rawGamma;
 
-            const sampleMotion = Math.hypot(dSampleBeta, dSampleGamma);
             const rotRateSpeed = Math.hypot(gyro.rateBeta || 0, gyro.rateGamma || 0);
-            const isActivelyMoving = sampleMotion >= gyroConfig.motionDeltaDegFloor || rotRateSpeed >= 4.5;
+
+            if (gyro.warmupCount < gyroConfig.warmupSamples) {
+                gyro.warmupCount += 1;
+                gyro.neutralAlpha = rawAlpha;
+                gyro.neutralBeta = rawBeta;
+                gyro.neutralGamma = rawGamma;
+                gyro.windowBeta = rawBeta;
+                gyro.windowGamma = rawGamma;
+                gyro.windowTs = now;
+                gyro.windowMotion = 0;
+                gyro.lastEventAt = now;
+                gyro.isResting = true;
+                return;
+            }
+
+            if (!gyro.windowTs || (now - gyro.windowTs >= 90)) {
+                gyro.windowMotion = Math.hypot(
+                    wrapAngle180(rawBeta - gyro.windowBeta),
+                    wrapAngle180(rawGamma - gyro.windowGamma)
+                );
+                gyro.windowBeta = rawBeta;
+                gyro.windowGamma = rawGamma;
+                gyro.windowTs = now;
+            }
+
+            const sampleMotion = Math.hypot(dSampleBeta, dSampleGamma);
+            const isActivelyMoving =
+                sampleMotion >= gyroConfig.motionDeltaDegFloor ||
+                gyro.windowMotion >= gyroConfig.motionDeltaDegFloor * 1.35 ||
+                rotRateSpeed >= gyroConfig.rotRateNoiseFloor;
 
             if (isActivelyMoving) {
                 gyro.lastActiveMotionAt = now;
-                const slowDriftK = 1 - Math.exp(-0.18 * sampleDt);
+                gyro.isResting = false;
+                const slowDriftK = 1 - Math.exp(-0.16 * sampleDt);
                 gyro.neutralBeta = wrapAngle180(gyro.neutralBeta + wrapAngle180(rawBeta - gyro.neutralBeta) * slowDriftK);
                 gyro.neutralGamma = wrapAngle180(gyro.neutralGamma + wrapAngle180(rawGamma - gyro.neutralGamma) * slowDriftK);
                 gyro.neutralAlpha = wrapAngle180(gyro.neutralAlpha + wrapAngle180(rawAlpha - gyro.neutralAlpha) * slowDriftK);
             } else if (!gyro.lastActiveMotionAt || (now - gyro.lastActiveMotionAt > gyroConfig.stillSettleDelayMs)) {
+                gyro.isResting = true;
                 const settleK = 1 - Math.exp(-gyroConfig.baselineSettleRate * sampleDt);
                 gyro.neutralBeta = wrapAngle180(gyro.neutralBeta + wrapAngle180(rawBeta - gyro.neutralBeta) * settleK);
                 gyro.neutralGamma = wrapAngle180(gyro.neutralGamma + wrapAngle180(rawGamma - gyro.neutralGamma) * settleK);
                 gyro.neutralAlpha = wrapAngle180(gyro.neutralAlpha + wrapAngle180(rawAlpha - gyro.neutralAlpha) * settleK);
+            }
+
+            gyro.lastEventAt = now;
+
+            if (gyro.isResting) {
+                if (
+                    gyro.energy > 0.008 ||
+                    Math.abs(gyro.tiltX) > 0.03 ||
+                    Math.abs(gyro.tiltY) > 0.03 ||
+                    Math.abs(gyro.rot) > 0.03
+                ) {
+                    ensureGyroLoop();
+                }
+                return;
             }
 
             let dGamma = wrapAngle180(rawGamma - gyro.neutralGamma);
@@ -1240,8 +1297,9 @@
                 : 0;
 
             const sens = gyroConfig.sensitivity;
-            const leadY = clamp(gyro.rateGamma * gyroConfig.rotRateBlend, -1.6, 1.6);
-            const leadX = clamp(gyro.rateBeta * gyroConfig.rotRateBlend, -1.4, 1.4);
+            const useRotLead = rotRateSpeed >= gyroConfig.rotRateNoiseFloor;
+            const leadY = useRotLead ? clamp(gyro.rateGamma * gyroConfig.rotRateBlend, -1.3, 1.3) : 0;
+            const leadX = useRotLead ? clamp(gyro.rateBeta * gyroConfig.rotRateBlend, -1.1, 1.1) : 0;
 
             /* Tilt left -> card tilts/rotates left (-tiltY, -rotZ); tilt forward (dBeta < 0) -> top tilts forward (-tiltX) */
             gyro.targetTiltY = clamp((effGamma / 28) * gyroConfig.maxTiltYDeg * sens + leadY, -gyroConfig.maxTiltYDeg, gyroConfig.maxTiltYDeg);
@@ -1249,7 +1307,6 @@
             gyro.targetRot = clamp(((effGamma * 0.65 + effAlpha * 0.35) / 30) * gyroConfig.maxRotZDeg * sens, -gyroConfig.maxRotZDeg, gyroConfig.maxRotZDeg);
             gyro.targetX = clamp((effGamma / 32) * gyroConfig.maxShiftPx * sens, -gyroConfig.maxShiftPx, gyroConfig.maxShiftPx);
             gyro.targetY = clamp((effBeta / 32) * (gyroConfig.maxShiftPx * 0.72) * sens, -gyroConfig.maxShiftPx * 0.72, gyroConfig.maxShiftPx * 0.72);
-            gyro.lastEventAt = now;
 
             const hasTargetDisplacement =
                 Math.abs(gyro.targetTiltX) > 0.04 ||
@@ -1257,7 +1314,7 @@
                 Math.abs(gyro.targetRot) > 0.04 ||
                 Math.abs(gyro.targetX) > 0.04 ||
                 Math.abs(gyro.targetY) > 0.04 ||
-                gyro.energy > 0.005;
+                gyro.energy > 0.008;
 
             if (hasTargetDisplacement) {
                 ensureGyroLoop();
@@ -1668,7 +1725,54 @@
             requestMotionPermissionSync(true);
         }
 
+        /* ------------------------------------------------------------------ */
+        /* Falling Currency Notes Lifecycle & Visibility Pausing              */
+        /* ------------------------------------------------------------------ */
+
+        const CURRENCY_NOTE_COUNT = 5;
+        const CURRENCY_STAGGER_MS = 1500;
+        const CURRENCY_CYCLE_MS = CURRENCY_NOTE_COUNT * CURRENCY_STAGGER_MS;
+        const currencyLayer = document.getElementById("spendingCardCurrencyLayer");
+        const currencyNotes = currencyLayer ? Array.from(currencyLayer.querySelectorAll(".spending-note")) : [];
+        const LANE_OFFSETS_CQW = [0, 2.2, -2.4, 1.4, -1.8, 2.8, -1.2];
+        const notePassCounts = currencyNotes.map(function () { return 0; });
+        let currencyObserver = null;
+        let isCurrencyOffscreen = false;
+
+        function syncCurrencyPlayState() {
+            const shouldPause = destroyed || isCurrencyOffscreen || document.visibilityState === "hidden" || isReducedMotion();
+            stage.classList.toggle("is-currency-paused", shouldPause);
+        }
+
+        function onNoteFallIteration(event) {
+            if (!event || !event.target || !event.target.classList || !event.target.classList.contains("spending-note")) {
+                return;
+            }
+            const noteEl = event.target;
+            const idx = Number(noteEl.getAttribute("data-note-index") || 0);
+            const pass = (notePassCounts[idx] || 0) + 1;
+            notePassCounts[idx] = pass;
+            const offset = LANE_OFFSETS_CQW[(pass + idx * 2) % LANE_OFFSETS_CQW.length] || 0;
+            noteEl.style.setProperty("--note-lane-offset", offset.toFixed(2) + "cqw");
+        }
+
+        if (currencyNotes.length > 0) {
+            currencyNotes.forEach(function (noteEl) {
+                noteEl.addEventListener("animationiteration", onNoteFallIteration);
+            });
+            if (typeof IntersectionObserver !== "undefined") {
+                currencyObserver = new IntersectionObserver(function (entries) {
+                    if (!entries || !entries.length) return;
+                    isCurrencyOffscreen = !entries[0].isIntersecting;
+                    syncCurrencyPlayState();
+                }, { threshold: 0.02 });
+                currencyObserver.observe(stage);
+            }
+            syncCurrencyPlayState();
+        }
+
         function onVisibilityChange() {
+            syncCurrencyPlayState();
             if (document.visibilityState === "hidden") {
                 resetShakeVisuals();
                 resetGyroVisuals();
@@ -1692,7 +1796,18 @@
                 domObserver.disconnect();
                 domObserver = null;
             }
+            if (currencyObserver) {
+                currencyObserver.disconnect();
+                currencyObserver = null;
+            }
+            currencyNotes.forEach(function (noteEl) {
+                noteEl.removeEventListener("animationiteration", onNoteFallIteration);
+            });
+            syncCurrencyPlayState();
         }
+
+        document.addEventListener("visibilitychange", onVisibilityChange);
+        window.addEventListener("pagehide", destroyMotion);
 
         if (reducedMotion) {
             diagnostics.permissionStatus = "reduced-motion";
@@ -1741,9 +1856,6 @@
                 card.addEventListener("click", onUserActivationClick, { passive: true });
             }
 
-            document.addEventListener("visibilitychange", onVisibilityChange);
-            window.addEventListener("pagehide", destroyMotion);
-
             if (stage.parentNode && typeof MutationObserver !== "undefined") {
                 domObserver = new MutationObserver(function () {
                     if (!card.isConnected) {
@@ -1759,6 +1871,18 @@
             updateFromCategories: updateFromCategories,
             computeComposition: computeComposition,
             syncActiveFilter: syncActiveFilter,
+            getCurrencyState: function () {
+                return {
+                    noteCount: currencyNotes.length,
+                    expectedNoteCount: CURRENCY_NOTE_COUNT,
+                    staggerMs: CURRENCY_STAGGER_MS,
+                    cycleMs: CURRENCY_CYCLE_MS,
+                    paused: stage.classList.contains("is-currency-paused"),
+                    offscreen: isCurrencyOffscreen,
+                    reducedMotion: isReducedMotion(),
+                    passCounts: notePassCounts.slice()
+                };
+            },
             configureShake: function (opts) {
                 if (!opts || typeof opts !== "object") return Object.assign({}, shakeConfig);
                 if (Number.isFinite(opts.threshold) && opts.threshold > 0) {

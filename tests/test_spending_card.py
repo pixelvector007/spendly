@@ -342,3 +342,545 @@ def test_spending_card_device_motion_shake_and_liquid_glass_integration():
         "visibilitychange",
     ):
         assert js_symbol in card_js, f"Missing {js_symbol} in spending_card.js"
+
+
+def _currency_login_client(tmp_path, monkeypatch):
+    """Create an isolated Flask test client logged in as the demo user."""
+    import sys
+
+    root_dir = Path(__file__).resolve().parent.parent
+    if str(root_dir) not in sys.path:
+        sys.path.insert(0, str(root_dir))
+
+    import app as spendly_app
+    from database import db
+
+    test_db = tmp_path / "test_currency_card.db"
+    monkeypatch.setattr(db, "DB_PATH", str(test_db))
+    with spendly_app.app.app_context():
+        db.init_db()
+        db.seed_db()
+
+    spendly_app.app.config["TESTING"] = True
+    client = spendly_app.app.test_client()
+    login_resp = client.post(
+        "/login",
+        data={"email": "demo@spendly.com", "password": "demo123"},
+        follow_redirects=False,
+    )
+    assert login_resp.status_code == 302
+    return client
+
+
+def test_dashboard_renders_five_falling_currency_notes_and_serves_banknote_webp(tmp_path, monkeypatch):
+    """Spendly card renders 5 reusable 3D banknote elements cleanly and serves all 6 WebP textures."""
+    client = _currency_login_client(tmp_path, monkeypatch)
+    resp = client.get("/dashboard")
+    assert resp.status_code == 200
+    html = resp.get_data(as_text=True)
+
+    # Global zero inline style rule check on dashboard response
+    assert "style=" not in html, "Dashboard HTML must not use inline style= attributes"
+
+    # Extract just the hero card markup up to the legend below it
+    card_start = html.find('id="dynamicSpendingCard"')
+    legend_start = html.find('id="spendingCardLegend"')
+    assert card_start != -1 and legend_start != -1 and legend_start > card_start
+    card_html = html[card_start:legend_start]
+
+    # Minimalist card branding & orb preserved; financial headings/amounts removed from card
+    assert "Spendly" in card_html
+    assert "spending-visual-sculpture" in card_html
+    assert "Total Spending" not in card_html
+    assert "All-Time" not in card_html
+    assert 'id="spendingCardTotal"' not in card_html
+    assert 'id="spendingCardPeriod"' not in card_html
+    assert 'id="spendingCardDominant"' not in card_html
+
+    # Currency layer renders before content inside card and contains strictly 5 notes
+    assert 'id="spendingCardCurrencyLayer"' in card_html
+    assert card_html.index('id="spendingCardCurrencyLayer"') < card_html.index("spending-visual-content")
+    note_elements = re.findall(r'<div class="spending-note spending-note--[1-5]"', card_html)
+    assert len(note_elements) == 5, f"Expected exactly 5 .spending-note elements, found {len(note_elements)}"
+
+    # Front + back textures across the 5 double-sided banknotes
+    front_imgs = re.findall(
+        r'class="spending-note-face spending-note-face--front"[\s\S]*?<img[^>]*src="(/static/img/banknotes/note_[^"]+\.webp)"',
+        card_html,
+    )
+    back_imgs = re.findall(
+        r'class="spending-note-face spending-note-face--back"[\s\S]*?<img[^>]*src="(/static/img/banknotes/note_[^"]+\.webp)"',
+        card_html,
+    )
+    assert len(front_imgs) == 5
+    assert len(back_imgs) == 5
+
+    # Every referenced banknote texture + all 6 textures in static/img/banknotes/ serve cleanly
+    expected_assets = {
+        "/static/img/banknotes/note_20_front.webp",
+        "/static/img/banknotes/note_20_back.webp",
+        "/static/img/banknotes/note_50_front.webp",
+        "/static/img/banknotes/note_50_back.webp",
+        "/static/img/banknotes/note_100_front.webp",
+        "/static/img/banknotes/note_100_back.webp",
+    }
+    assert expected_assets.issubset(set(front_imgs) | set(back_imgs))
+    for asset_url in sorted(expected_assets):
+        asset_resp = client.get(asset_url)
+        assert asset_resp.status_code == 200, f"Failed to serve {asset_url}"
+        assert len(asset_resp.data) > 10000
+        asset_resp.close()
+
+
+def test_spending_card_currency_css_containment_stagger_and_stationary_neutrality():
+    """Verify profile.css defines strict 5-note stagger, containment, layering, reduced-motion, and neutral resting state."""
+    root_dir = Path(__file__).resolve().parent.parent
+    css = (root_dir / "static" / "css" / "profile.css").read_text(encoding="utf-8")
+
+    # Enforce repo-wide profile.css zero-hex rule
+    assert not re.search(r"#[0-9a-fA-F]{3,8}\b", css), "profile.css must not contain hex color literals"
+
+    # Strict clipping & stacking order: currency z-index 2 < branding/orb content z-index 4
+    layer_block = re.search(r"\.spending-card-currency-layer\s*\{([^}]+)\}", css)
+    assert layer_block is not None
+    layer_body = layer_block.group(1)
+    assert "overflow: hidden;" in layer_body
+    assert "clip-path:" in layer_body
+    assert "transform-style: flat;" in layer_body
+    assert "container-type: size;" in layer_body
+    assert "z-index: 2;" in layer_body
+
+    content_block = re.search(r"\.spending-visual-content\s*\{([^}]+)\}", css)
+    assert content_block is not None
+    assert "z-index: 4;" in content_block.group(1)
+
+    # Scroll-coupled phantom tilt removed cleanly from card & sculpture
+    assert "--scroll-center" not in css
+
+    # Idle wrappers avoid permanent will-change/preserve-3d flattening so Retina detail stays crisp
+    for sel in (r"\.spending-card-gyro", r"\.spending-card-shake", r"\.spending-card\.spending-visual"):
+        m = re.search(rf"{sel}\s*\{{([^}}]+)\}}", css)
+        assert m is not None
+        assert "will-change: transform" not in m.group(1), f"{sel} should not set idle will-change: transform"
+        assert "transform-style: preserve-3d" not in m.group(1), f"{sel} should not set idle preserve-3d"
+
+    # 5 notes with 7.5s continuous cycle staggered every 1.5s (0s, -6s, -4.5s, -3s, -1.5s)
+    expected_delays = {1: "0s", 2: "-6s", 3: "-4.5s", 4: "-3s", 5: "-1.5s"}
+    for idx, delay in expected_delays.items():
+        m = re.search(rf"\.spending-note--{idx}\s*\{{([^}}]+)\}}", css)
+        assert m is not None, f"Missing .spending-note--{idx}"
+        assert f"spendingNoteFall{idx} 7.5s linear {delay} infinite" in m.group(1)
+        assert f"@keyframes spendingNoteFall{idx}" in css
+        assert f"@keyframes spendingNoteFlutter{idx}" in css
+        assert f"@keyframes spendingNoteSpin{idx}" in css
+        assert f"@keyframes spendingNoteGlint{idx}" in css
+
+    # Edge-on Y-axis flip support and pause / reduced-motion guards
+    assert "rotateY(" in css
+    paused_block = re.search(r"\.spending-card-stage\.is-currency-paused[\s\S]*?animation-play-state:\s*paused", css)
+    assert paused_block is not None
+    assert "@media (prefers-reduced-motion: reduce)" in css
+    reduced_tail = css[css.rfind("@media (prefers-reduced-motion: reduce)") :]
+    for idx in range(1, 6):
+        assert f".spending-note--{idx}" in reduced_tail
+
+
+def test_spending_card_js_currency_lifecycle_and_stationary_device_motion():
+    """Run spending_card.js in Node vm to verify 5-note lifecycle, visibility pausing, and stationary neutrality."""
+    import shutil
+    import subprocess
+
+    node_bin = shutil.which("node")
+    if not node_bin:
+        pytest.skip("Node.js runtime not installed")
+
+    root_dir = Path(__file__).resolve().parent.parent
+    js_path = str(root_dir / "static" / "js" / "spending_card.js")
+
+    harness = rf"""
+const fs = require("fs");
+const vm = require("vm");
+const assert = require("assert");
+
+let nowMs = 1000;
+let nextRafId = 1;
+const rafQueue = new Map();
+const winListeners = new Map();
+const docListeners = new Map();
+let ioCallback = null;
+let reducedMotionMatches = false;
+
+function addListener(map, type, fn) {{
+    if (!map.has(type)) map.set(type, new Set());
+    map.get(type).add(fn);
+}}
+function removeListener(map, type, fn) {{
+    if (map.has(type)) map.get(type).delete(fn);
+}}
+function fireListeners(map, evt) {{
+    const set = map.get(evt.type);
+    if (!set) return;
+    Array.from(set).forEach((fn) => fn(evt));
+}}
+
+function makeStyle() {{
+    const props = new Map();
+    return {{
+        setProperty(k, v) {{ props.set(String(k), String(v)); }},
+        getPropertyValue(k) {{ return props.get(String(k)) || ""; }},
+        removeProperty(k) {{ props.delete(String(k)); }},
+    }};
+}}
+
+function makeClassList(initial) {{
+    const set = new Set(initial || []);
+    return {{
+        add(...cls) {{ cls.forEach((c) => set.add(c)); }},
+        remove(...cls) {{ cls.forEach((c) => set.delete(c)); }},
+        toggle(c, force) {{
+            if (force === true) {{ set.add(c); return true; }}
+            if (force === false) {{ set.delete(c); return false; }}
+            if (set.has(c)) {{ set.delete(c); return false; }}
+            set.add(c);
+            return true;
+        }},
+        contains(c) {{ return set.has(c); }},
+    }};
+}}
+
+function matchesSingle(el, sel) {{
+    if (!sel) return false;
+    sel = sel.trim();
+    if (sel.startsWith("#")) return el.id === sel.slice(1);
+    if (sel.startsWith(".")) {{
+        const parts = sel.slice(1).split(".");
+        return parts.every((c) => el.classList.contains(c));
+    }}
+    return el.tagName === sel.toUpperCase();
+}}
+
+function makeEl(id, classes, extra) {{
+    const listeners = new Map();
+    const attrs = Object.assign({{}}, (extra && extra.attrs) || {{}});
+    const el = {{
+        id: id || "",
+        tagName: (extra && extra.tagName) || "DIV",
+        isConnected: true,
+        classList: makeClassList(classes),
+        style: makeStyle(),
+        dataset: Object.assign({{}}, (extra && extra.dataset) || {{}}),
+        children: [],
+        parentElement: null,
+        clientWidth: (extra && extra.clientWidth) || 435,
+        clientHeight: (extra && extra.clientHeight) || 216,
+        offsetWidth: (extra && extra.clientWidth) || 435,
+        offsetHeight: (extra && extra.clientHeight) || 216,
+        textContent: "",
+        appendChild(child) {{
+            child.parentElement = el;
+            el.children.push(child);
+            return child;
+        }},
+        addEventListener(type, fn) {{ addListener(listeners, type, fn); }},
+        removeEventListener(type, fn) {{ removeListener(listeners, type, fn); }},
+        dispatchEvent(evt) {{
+            if (!evt.target) evt.target = el;
+            if (!evt.currentTarget) evt.currentTarget = el;
+            fireListeners(listeners, evt);
+        }},
+        closest(selector) {{
+            let cur = el;
+            while (cur) {{
+                if (selector.split(",").some((s) => matchesSingle(cur, s))) return cur;
+                cur = cur.parentElement;
+            }}
+            return null;
+        }},
+        querySelectorAll(selector) {{
+            const out = [];
+            function walk(node) {{
+                for (const ch of node.children) {{
+                    if (selector.split(",").some((s) => matchesSingle(ch, s))) out.push(ch);
+                    walk(ch);
+                }}
+            }}
+            walk(el);
+            return out;
+        }},
+        querySelector(selector) {{
+            return el.querySelectorAll(selector)[0] || null;
+        }},
+        getAttribute(name) {{
+            if (name in attrs) return attrs[name];
+            if (name.startsWith("data-")) {{
+                const key = name.slice(5).replace(/-([a-z])/g, (_, ch) => ch.toUpperCase());
+                return key in el.dataset ? String(el.dataset[key]) : null;
+            }}
+            return null;
+        }},
+        setAttribute(name, val) {{
+            attrs[name] = String(val);
+            if (name.startsWith("data-")) {{
+                const key = name.slice(5).replace(/-([a-z])/g, (_, ch) => ch.toUpperCase());
+                el.dataset[key] = String(val);
+            }}
+        }},
+        getBoundingClientRect() {{
+            return {{ left: 120, top: 180, right: 555, bottom: 396, width: 435, height: 216 }};
+        }},
+    }};
+    return el;
+}}
+
+const rootEl = makeEl("documentRoot", ["spending-root"], {{ tagName: "HTML", attrs: {{ "data-theme": "light" }} }});
+const showcaseEl = makeEl("spendingCardSection", ["spending-card-showcase"], {{ tagName: "SECTION" }});
+const stageEl = makeEl("spendingCardStage", ["spending-card-stage"]);
+const gyroEl = makeEl("spendingCardGyro", ["spending-card-gyro"]);
+const shakeEl = makeEl("spendingCardShake", ["spending-card-shake"]);
+const cardEl = makeEl("dynamicSpendingCard", ["spending-card", "spending-visual"], {{
+    dataset: {{ totalAmount: "7069" }},
+}});
+const currencyLayerEl = makeEl("spendingCardCurrencyLayer", ["spending-card-currency-layer"]);
+for (let i = 1; i <= 5; i++) {{
+    currencyLayerEl.appendChild(makeEl("", ["spending-note", `spending-note--${{i}}`], {{
+        dataset: {{ noteIndex: String(i - 1), noteSlot: String(i) }},
+        attrs: {{ "data-note-index": String(i - 1), "data-note-slot": String(i) }},
+    }}));
+}}
+const legendEl = makeEl("spendingCardLegend", ["spending-legend"]);
+cardEl.appendChild(currencyLayerEl);
+shakeEl.appendChild(cardEl);
+gyroEl.appendChild(shakeEl);
+stageEl.appendChild(gyroEl);
+showcaseEl.appendChild(stageEl);
+rootEl.appendChild(showcaseEl);
+rootEl.appendChild(legendEl);
+
+const idMap = new Map([
+    ["spendingCardSection", showcaseEl],
+    ["spendingCardStage", stageEl],
+    ["spendingCardGyro", gyroEl],
+    ["spendingCardShake", shakeEl],
+    ["dynamicSpendingCard", cardEl],
+    ["spendingCardCurrencyLayer", currencyLayerEl],
+    ["spendingCardLegend", legendEl],
+]);
+
+const docObj = {{
+    readyState: "loading",
+    visibilityState: "visible",
+    hidden: false,
+    documentElement: rootEl,
+    body: rootEl,
+    getElementById(id) {{ return idMap.get(id) || null; }},
+    querySelector(sel) {{ return rootEl.querySelector(sel); }},
+    querySelectorAll(sel) {{ return rootEl.querySelectorAll(sel); }},
+    addEventListener(type, fn) {{ addListener(docListeners, type, fn); }},
+    removeEventListener(type, fn) {{ removeListener(docListeners, type, fn); }},
+}};
+
+function MockDeviceOrientationEvent() {{}}
+function MockDeviceMotionEvent() {{}}
+
+let ioObserved = null;
+class MockIntersectionObserver {{
+    constructor(cb) {{ ioCallback = cb; }}
+    observe(target) {{ ioObserved = target; }}
+    unobserve() {{}}
+    disconnect() {{}}
+}}
+
+const sandbox = {{
+    Math,
+    Number,
+    String,
+    Array,
+    Object,
+    Set,
+    Map,
+    JSON,
+    Infinity,
+    NaN,
+    isFinite,
+    parseFloat,
+    parseInt,
+    Date: Object.assign(function() {{ return new Date(nowMs); }}, {{ now: () => nowMs }}),
+    performance: {{ now: () => nowMs }},
+    console,
+    setTimeout,
+    clearTimeout,
+    IntersectionObserver: MockIntersectionObserver,
+    DeviceOrientationEvent: MockDeviceOrientationEvent,
+    DeviceMotionEvent: MockDeviceMotionEvent,
+    document: docObj,
+    navigator: {{ maxTouchPoints: 5, userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)" }},
+    window: {{
+        innerWidth: 390,
+        innerHeight: 844,
+        isSecureContext: true,
+        screen: {{ orientation: {{ angle: 0 }} }},
+        orientation: 0,
+        devicePixelRatio: 2,
+        document: docObj,
+        navigator: {{ maxTouchPoints: 5, userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)" }},
+        performance: {{ now: () => nowMs }},
+        DeviceOrientationEvent: MockDeviceOrientationEvent,
+        DeviceMotionEvent: MockDeviceMotionEvent,
+        IntersectionObserver: MockIntersectionObserver,
+        matchMedia(query) {{
+            return {{
+                matches: query.includes("prefers-reduced-motion") ? reducedMotionMatches : false,
+                media: query,
+                addEventListener() {{}},
+                removeEventListener() {{}},
+                addListener() {{}},
+                removeListener() {{}},
+            }};
+        }},
+        requestAnimationFrame(cb) {{
+            const id = nextRafId++;
+            rafQueue.set(id, cb);
+            return id;
+        }},
+        cancelAnimationFrame(id) {{ rafQueue.delete(id); }},
+        addEventListener(type, fn) {{ addListener(winListeners, type, fn); }},
+        removeEventListener(type, fn) {{ removeListener(winListeners, type, fn); }},
+        getComputedStyle(el) {{
+            return {{
+                getPropertyValue(prop) {{ return el.style.getPropertyValue(prop) || ""; }},
+                opacity: "1",
+                transform: "none",
+            }};
+        }},
+    }},
+}};
+sandbox.window.window = sandbox.window;
+sandbox.globalThis = sandbox.window;
+vm.createContext(sandbox);
+vm.runInContext(fs.readFileSync({js_path!r}, "utf-8"), sandbox);
+
+docObj.readyState = "complete";
+fireListeners(docListeners, {{ type: "DOMContentLoaded", target: docObj }});
+
+function stepRaf(dtMs) {{
+    nowMs += dtMs;
+    const pending = Array.from(rafQueue.entries());
+    rafQueue.clear();
+    pending.forEach(([, cb]) => cb(nowMs));
+}}
+
+const api = sandbox.window.SpendlySpendingCard;
+assert(api, "window.SpendlySpendingCard should initialize");
+
+// 1. Currency controller invariants (exact 5 notes, 1500ms stagger, 7500ms cycle)
+const state0 = api.getCurrencyState();
+assert.strictEqual(state0.noteCount, 5);
+assert.strictEqual(state0.expectedNoteCount, 5);
+assert.strictEqual(state0.staggerMs, 1500);
+assert.strictEqual(state0.cycleMs, 7500);
+assert.strictEqual(state0.paused, false);
+assert.strictEqual(state0.reducedMotion, false);
+assert.strictEqual(currencyLayerEl.children.length, 5);
+
+// 2. animationiteration reuses all 5 elements cleanly and updates bounded --note-lane-offset
+currencyLayerEl.children.forEach((noteEl, idx) => {{
+    noteEl.dispatchEvent({{
+        type: "animationiteration",
+        target: noteEl,
+        currentTarget: noteEl,
+        animationName: `spendingNoteFall${{idx + 1}}`,
+    }});
+}});
+const stateIter = api.getCurrencyState();
+assert.deepStrictEqual(stateIter.passCounts, [1, 1, 1, 1, 1]);
+assert.strictEqual(currencyLayerEl.children.length, 5);
+currencyLayerEl.children.forEach((noteEl) => {{
+    const offsetStr = noteEl.style.getPropertyValue("--note-lane-offset");
+    assert(offsetStr.endsWith("cqw"), "Expected --note-lane-offset in cqw, got: " + offsetStr);
+    const val = parseFloat(offsetStr);
+    assert(val >= -3 && val <= 3, "Lane drift must stay bounded inside card: " + val);
+}});
+
+// 3. Page visibility + IntersectionObserver pause & resume currency cleanly
+docObj.visibilityState = "hidden";
+docObj.hidden = true;
+fireListeners(docListeners, {{ type: "visibilitychange", target: docObj }});
+assert.strictEqual(api.getCurrencyState().paused, true);
+assert(stageEl.classList.contains("is-currency-paused"));
+
+docObj.visibilityState = "visible";
+docObj.hidden = false;
+fireListeners(docListeners, {{ type: "visibilitychange", target: docObj }});
+assert.strictEqual(api.getCurrencyState().paused, false);
+assert(!stageEl.classList.contains("is-currency-paused"));
+
+assert(typeof ioCallback === "function", "Expected IntersectionObserver callback");
+ioCallback([{{ target: ioObserved || stageEl, isIntersecting: false }}]);
+assert.strictEqual(api.getCurrencyState().offscreen, true);
+assert.strictEqual(api.getCurrencyState().paused, true);
+ioCallback([{{ target: ioObserved || stageEl, isIntersecting: true }}]);
+assert.strictEqual(api.getCurrencyState().offscreen, false);
+assert.strictEqual(api.getCurrencyState().paused, false);
+
+// 4. Stationary DeviceOrientationEvent invariance -> active physical tilt -> smooth return to exact neutral
+function sendOrient(beta, gamma, alpha = 0) {{
+    fireListeners(winListeners, {{ type: "deviceorientation", beta, gamma, alpha }});
+}}
+
+// 25 frames of held stationary phone with realistic +/- 0.03 deg sensor jitter
+for (let i = 0; i < 25; i++) {{
+    const n1 = Math.sin(i * 1.7) * 0.03;
+    const n2 = Math.cos(i * 2.1) * 0.03;
+    sendOrient(42.0 + n1, -3.0 + n2, 10.0);
+    stepRaf(16);
+}}
+assert.strictEqual(
+    gyroEl.classList.contains("has-gyro-active"),
+    false,
+    "Stationary phone with minor sensor noise must NEVER activate tilt"
+);
+
+// Physical user tilt (+14 deg beta, +16 deg gamma) over 14 frames
+for (let i = 1; i <= 14; i++) {{
+    const t = i / 14;
+    sendOrient(42.0 + t * 14.0, -3.0 + t * 16.0, 10.0);
+    stepRaf(16);
+}}
+assert.strictEqual(
+    gyroEl.classList.contains("has-gyro-active"),
+    true,
+    "Physical tilt must smoothly engage card gyro response; diag=" + JSON.stringify(api.getMotionDiagnostics())
+);
+const activeTiltY = parseFloat(gyroEl.style.getPropertyValue("--card-gyro-tilt-y") || "0");
+assert(Math.abs(activeTiltY) > 0.2, "Expected non-trivial tiltY during physical tilt, got: " + activeTiltY);
+
+// Hold at the new rested angle with tiny noise -> must smoothly settle back to neutral
+for (let i = 0; i < 160; i++) {{
+    const n = Math.sin(i * 1.3) * 0.02;
+    sendOrient(56.0 + n, 13.0 - n, 10.0);
+    stepRaf(16);
+    if (!gyroEl.classList.contains("has-gyro-active") && i > 20) break;
+}}
+assert.strictEqual(
+    gyroEl.classList.contains("has-gyro-active"),
+    false,
+    "Card must return smoothly to neutral once phone stops moving; diag=" + JSON.stringify(api.getMotionDiagnostics())
+);
+assert.strictEqual(gyroEl.style.getPropertyValue("--card-gyro-tilt-x"), "");
+assert.strictEqual(gyroEl.style.getPropertyValue("--card-gyro-tilt-y"), "");
+assert.strictEqual(gyroEl.style.getPropertyValue("--card-gyro-rot"), "");
+
+// 5. Reduced motion mode disables currency motion cleanly
+reducedMotionMatches = true;
+docObj.visibilityState = "hidden";
+fireListeners(docListeners, {{ type: "visibilitychange", target: docObj }});
+docObj.visibilityState = "visible";
+fireListeners(docListeners, {{ type: "visibilitychange", target: docObj }});
+const reducedState = api.getCurrencyState();
+assert.strictEqual(reducedState.reducedMotion, true);
+assert.strictEqual(reducedState.paused, true);
+assert(stageEl.classList.contains("is-currency-paused"));
+"""
+
+    res = subprocess.run([node_bin, "-e", harness], capture_output=True, text=True, check=False)
+    assert res.returncode == 0, f"SpendlySpendingCard Node harness failed:\nSTDOUT: {res.stdout}\nSTDERR: {res.stderr}"

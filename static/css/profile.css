@@ -739,19 +739,21 @@
 
 .spending-card-gyro {
     width: 100%;
-    transform-style: preserve-3d;
     transform-origin: 50% 50%;
     transform:
         translate3d(var(--card-gyro-x, 0px), var(--card-gyro-y, 0px), 0)
         rotateX(var(--card-gyro-tilt-x, 0deg))
         rotateY(var(--card-gyro-tilt-y, 0deg))
         rotateZ(var(--card-gyro-rot, 0deg));
+}
+
+.spending-card-gyro.has-gyro-active {
+    transform-style: preserve-3d;
     will-change: transform;
 }
 
 .spending-card-shake {
     width: 100%;
-    transform-style: preserve-3d;
     transform-origin: 50% 50%;
     transform:
         translate3d(var(--card-shake-x, 0px), var(--card-shake-y, 0px), 0)
@@ -759,6 +761,10 @@
         rotateZ(var(--card-shake-rot, 0deg))
         rotateX(var(--card-shake-tilt-x, 0deg))
         rotateY(var(--card-shake-tilt-y, 0deg));
+}
+
+.spending-card-shake.is-shaking {
+    transform-style: preserve-3d;
     will-change: transform;
 }
 
@@ -770,18 +776,17 @@
     border: 1px solid var(--border);
     overflow: hidden;
     transform-origin: 50% 50%;
-    transform-style: preserve-3d;
-    transform: rotateX(calc(var(--card-tilt-x, 0deg) + var(--scroll-center, 0) * 1.4deg))
+    transform: rotateX(var(--card-tilt-x, 0deg))
                rotateY(var(--card-tilt-y, 0deg));
     box-shadow: var(--shadow-md);
     transition:
         transform 480ms var(--ease-out),
         box-shadow 360ms var(--ease-out),
         border-color 360ms var(--ease-out);
-    will-change: transform;
 }
 
 .spending-card.spending-visual.is-tilting {
+    will-change: transform;
     transition:
         box-shadow 260ms var(--ease-out),
         border-color 260ms var(--ease-out);
@@ -797,6 +802,7 @@
 }
 
 .spending-card.spending-visual.is-shaking {
+    will-change: transform;
     box-shadow:
         var(--card-shake-shadow-x, 0px) var(--card-shake-shadow-y, 14px) 36px rgba(0, 0, 0, calc(0.18 + var(--card-shake-energy, 0) * 0.14)),
         0 6px 20px var(--card-glow-color);
@@ -858,6 +864,7 @@
 .spending-card-mesh {
     position: absolute;
     inset: -12%;
+    z-index: 0;
     pointer-events: none;
     background-color: var(--paper-card);
     background-image:
@@ -988,6 +995,7 @@
 .spending-card-frost {
     position: absolute;
     inset: 0;
+    z-index: 1;
     pointer-events: none;
     background: linear-gradient(
         148deg,
@@ -1004,9 +1012,634 @@
     }
 }
 
+/* ------------------------------------------------------------------ */
+/* Falling 3D Banknotes Layer (Strict Card Containment, GPU Layering)  */
+/* ------------------------------------------------------------------ */
+
+.spending-card-currency-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    border-radius: inherit;
+    overflow: hidden;
+    clip-path: inset(0 round var(--radius-xl));
+    -webkit-clip-path: inset(0 round var(--radius-xl));
+    container-type: size;
+    pointer-events: none;
+    contain: layout style paint;
+    transform-style: flat;
+    transform: translateZ(0);
+}
+
+.spending-note {
+    position: absolute;
+    top: 0;
+    left: var(--note-lane-offset, 0cqw);
+    pointer-events: none;
+    will-change: transform, opacity;
+    backface-visibility: visible;
+}
+
+.spending-note-flutter {
+    width: 100%;
+    transform-style: preserve-3d;
+}
+
+.spending-note-plane {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 680 / 296;
+    transform-style: preserve-3d;
+}
+
+.spending-note-face {
+    position: absolute;
+    inset: 0;
+    border-radius: 2px;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+}
+
+.spending-note-face::before {
+    content: "";
+    position: absolute;
+    inset: 4% 2%;
+    border-radius: 2px;
+    z-index: 0;
+    pointer-events: none;
+    box-shadow:
+        0 10px 22px rgba(0, 0, 0, 0.36),
+        0 3px 8px rgba(0, 0, 0, 0.22);
+}
+
+.spending-note-face--front {
+    transform: translateZ(0.5px);
+}
+
+.spending-note-face--back {
+    transform: rotateY(180deg) translateZ(0.5px);
+}
+
+.spending-note-img {
+    position: relative;
+    z-index: 1;
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    image-rendering: -webkit-optimize-contrast;
+    user-select: none;
+    -webkit-user-drag: none;
+}
+
+.spending-note-glint {
+    position: absolute;
+    inset: 2% 1.5%;
+    z-index: 2;
+    border-radius: 2px;
+    pointer-events: none;
+    background: linear-gradient(
+        118deg,
+        transparent 16%,
+        rgba(255, 250, 234, 0.44) 48%,
+        rgba(255, 255, 255, 0.12) 64%,
+        transparent 88%
+    );
+    mix-blend-mode: soft-light;
+    will-change: opacity;
+}
+
+.spending-card-stage.is-currency-paused .spending-note,
+.spending-card-stage.is-currency-paused .spending-note-flutter,
+.spending-card-stage.is-currency-paused .spending-note-plane,
+.spending-card-stage.is-currency-paused .spending-note-glint {
+    animation-play-state: paused !important;
+}
+
+.spending-note--1 {
+    width: clamp(52px, 25cqw, 124px);
+    z-index: 4;
+    animation: spendingNoteFall1 7.5s linear 0s infinite;
+}
+.spending-note--1 .spending-note-flutter {
+    perspective: 500px;
+    animation: spendingNoteFlutter1 4.9s linear -1.1s infinite;
+}
+.spending-note--1 .spending-note-plane {
+    animation: spendingNoteSpin1 6.3s linear -0.9s infinite;
+}
+.spending-note--1 .spending-note-glint {
+    animation: spendingNoteGlint1 6.3s linear -0.9s infinite;
+}
+
+.spending-note--2 {
+    width: clamp(52px, 20.5cqw, 124px);
+    z-index: 1;
+    animation: spendingNoteFall2 7.5s linear -6s infinite;
+}
+.spending-note--2 .spending-note-flutter {
+    perspective: 680px;
+    animation: spendingNoteFlutter2 5.7s linear -2.6s infinite;
+}
+.spending-note--2 .spending-note-plane {
+    animation: spendingNoteSpin2 7.9s linear -3.2s infinite;
+}
+.spending-note--2 .spending-note-glint {
+    animation: spendingNoteGlint2 7.9s linear -3.2s infinite;
+}
+
+.spending-note--3 {
+    width: clamp(52px, 27.2cqw, 124px);
+    z-index: 5;
+    animation: spendingNoteFall3 7.5s linear -4.5s infinite;
+}
+.spending-note--3 .spending-note-flutter {
+    perspective: 430px;
+    animation: spendingNoteFlutter3 4.3s linear -0.6s infinite;
+}
+.spending-note--3 .spending-note-plane {
+    animation: spendingNoteSpin3 5.5s linear -2.1s infinite;
+}
+.spending-note--3 .spending-note-glint {
+    animation: spendingNoteGlint3 5.5s linear -2.1s infinite;
+}
+
+.spending-note--4 {
+    width: clamp(52px, 22cqw, 124px);
+    z-index: 2;
+    animation: spendingNoteFall4 7.5s linear -3s infinite;
+}
+.spending-note--4 .spending-note-flutter {
+    perspective: 610px;
+    animation: spendingNoteFlutter4 6.1s linear -3.8s infinite;
+}
+.spending-note--4 .spending-note-plane {
+    animation: spendingNoteSpin4 8.3s linear -1.4s infinite;
+}
+.spending-note--4 .spending-note-glint {
+    animation: spendingNoteGlint4 8.3s linear -1.4s infinite;
+}
+
+.spending-note--5 {
+    width: clamp(52px, 24cqw, 124px);
+    z-index: 3;
+    animation: spendingNoteFall5 7.5s linear -1.5s infinite;
+}
+.spending-note--5 .spending-note-flutter {
+    perspective: 540px;
+    animation: spendingNoteFlutter5 5.3s linear -1.9s infinite;
+}
+.spending-note--5 .spending-note-plane {
+    animation: spendingNoteSpin5 6.9s linear -4.2s infinite;
+}
+.spending-note--5 .spending-note-glint {
+    animation: spendingNoteGlint5 6.9s linear -4.2s infinite;
+}
+
+@keyframes spendingNoteFall1 {
+    0.00% { opacity: 0.000; transform: translate3d(31.50cqw, -33.68cqh, 0); }
+    5.93% { opacity: 0.792; transform: translate3d(31.72cqw, -21.65cqh, 0); }
+    11.87% { opacity: 0.950; transform: translate3d(31.92cqw, -11.76cqh, 0); }
+    17.80% { opacity: 0.950; transform: translate3d(32.07cqw, -3.83cqh, 0); }
+    23.73% { opacity: 0.950; transform: translate3d(32.16cqw, 3.59cqh, 0); }
+    29.67% { opacity: 0.950; transform: translate3d(32.17cqw, 12.29cqh, 0); }
+    35.60% { opacity: 0.950; transform: translate3d(32.08cqw, 23.23cqh, 0); }
+    41.53% { opacity: 0.950; transform: translate3d(31.89cqw, 35.87cqh, 0); }
+    47.47% { opacity: 0.950; transform: translate3d(31.59cqw, 48.55cqh, 0); }
+    53.40% { opacity: 0.950; transform: translate3d(31.18cqw, 59.59cqh, 0); }
+    59.33% { opacity: 0.950; transform: translate3d(30.67cqw, 68.38cqh, 0); }
+    65.27% { opacity: 0.950; transform: translate3d(30.06cqw, 75.82cqh, 0); }
+    71.20% { opacity: 0.950; transform: translate3d(29.37cqw, 83.69cqh, 0); }
+    77.13% { opacity: 0.950; transform: translate3d(28.62cqw, 93.48cqh, 0); }
+    83.07% { opacity: 0.647; transform: translate3d(27.82cqw, 105.43cqh, 0); }
+    89.00% { opacity: 0.000; transform: translate3d(27.00cqw, 118.32cqh, 0); }
+    100% { opacity: 0; transform: translate3d(27.00cqw, 118.32cqh, 0); }
+}
+
+@keyframes spendingNoteFlutter1 {
+    0.00% { transform: translate3d(2.24cqw, 2.10cqh, 0) rotateZ(3.62deg); }
+    6.25% { transform: translate3d(2.95cqw, 1.03cqh, 0) rotateZ(-1.84deg); }
+    12.50% { transform: translate3d(2.93cqw, -0.65cqh, 0) rotateZ(-5.73deg); }
+    18.75% { transform: translate3d(2.58cqw, -1.95cqh, 0) rotateZ(-7.12deg); }
+    25.00% { transform: translate3d(2.27cqw, -2.10cqh, 0) rotateZ(-6.85deg); }
+    31.25% { transform: translate3d(2.12cqw, -1.03cqh, 0) rotateZ(-6.82deg); }
+    37.50% { transform: translate3d(1.93cqw, 0.65cqh, 0) rotateZ(-8.55deg); }
+    43.75% { transform: translate3d(1.34cqw, 1.95cqh, 0) rotateZ(-12.14deg); }
+    50.00% { transform: translate3d(0.11cqw, 2.10cqh, 0) rotateZ(-15.97deg); }
+    56.25% { transform: translate3d(-1.65cqw, 1.03cqh, 0) rotateZ(-17.62deg); }
+    62.50% { transform: translate3d(-3.43cqw, -0.65cqh, 0) rotateZ(-15.30deg); }
+    68.75% { transform: translate3d(-4.59cqw, -1.95cqh, 0) rotateZ(-9.02deg); }
+    75.00% { transform: translate3d(-4.61cqw, -2.10cqh, 0) rotateZ(-0.80deg); }
+    81.25% { transform: translate3d(-3.42cqw, -1.03cqh, 0) rotateZ(6.28deg); }
+    87.50% { transform: translate3d(-1.43cqw, 0.65cqh, 0) rotateZ(9.58deg); }
+    93.75% { transform: translate3d(0.67cqw, 1.95cqh, 0) rotateZ(8.27deg); }
+    100.00% { transform: translate3d(2.24cqw, 2.10cqh, 0) rotateZ(3.62deg); }
+}
+
+@keyframes spendingNoteSpin1 {
+    0.00% { transform: rotateX(20.97deg) rotateY(-6.31deg); }
+    5.00% { transform: rotateX(21.65deg) rotateY(-2.28deg); }
+    10.00% { transform: rotateX(19.22deg) rotateY(-1.20deg); }
+    15.00% { transform: rotateX(13.53deg) rotateY(-2.18deg); }
+    20.00% { transform: rotateX(6.98deg) rotateY(-3.91deg); }
+    25.00% { transform: rotateX(2.83deg) rotateY(-5.20deg); }
+    30.00% { transform: rotateX(2.67deg) rotateY(-5.57deg); }
+    35.00% { transform: rotateX(5.34deg) rotateY(-3.74deg); }
+    40.00% { transform: rotateX(7.95deg) rotateY(41.11deg); }
+    45.00% { transform: rotateX(8.39deg) rotateY(112.11deg); }
+    50.00% { transform: rotateX(7.03deg) rotateY(162.14deg); }
+    55.00% { transform: rotateX(6.35deg) rotateY(161.61deg); }
+    60.00% { transform: rotateX(8.78deg) rotateY(153.53deg); }
+    65.00% { transform: rotateX(14.47deg) rotateY(145.86deg); }
+    70.00% { transform: rotateX(21.02deg) rotateY(140.58deg); }
+    75.00% { transform: rotateX(25.17deg) rotateY(139.20deg); }
+    80.00% { transform: rotateX(25.33deg) rotateY(135.35deg); }
+    85.00% { transform: rotateX(22.66deg) rotateY(82.60deg); }
+    90.00% { transform: rotateX(20.05deg) rotateY(15.43deg); }
+    95.00% { transform: rotateX(19.61deg) rotateY(-13.28deg); }
+    100.00% { transform: rotateX(20.97deg) rotateY(-6.31deg); }
+}
+
+@keyframes spendingNoteGlint1 {
+    0.00% { opacity: 0.081; }
+    5.00% { opacity: 0.093; }
+    10.00% { opacity: 0.104; }
+    15.00% { opacity: 0.113; }
+    20.00% { opacity: 0.119; }
+    25.00% { opacity: 0.121; }
+    30.00% { opacity: 0.119; }
+    35.00% { opacity: 0.113; }
+    40.00% { opacity: 0.163; }
+    45.00% { opacity: 0.242; }
+    50.00% { opacity: 0.092; }
+    55.00% { opacity: 0.080; }
+    60.00% { opacity: 0.082; }
+    65.00% { opacity: 0.089; }
+    70.00% { opacity: 0.097; }
+    75.00% { opacity: 0.098; }
+    80.00% { opacity: 0.111; }
+    85.00% { opacity: 0.257; }
+    90.00% { opacity: 0.065; }
+    95.00% { opacity: 0.074; }
+    100.00% { opacity: 0.081; }
+}
+
+@keyframes spendingNoteFall2 {
+    0.00% { opacity: 0.000; transform: translate3d(64.50cqw, -32.16cqh, 0); }
+    6.47% { opacity: 0.683; transform: translate3d(64.17cqw, -23.69cqh, 0); }
+    12.93% { opacity: 0.820; transform: translate3d(63.83cqw, -15.99cqh, 0); }
+    19.40% { opacity: 0.820; transform: translate3d(63.50cqw, -7.47cqh, 0); }
+    25.87% { opacity: 0.820; transform: translate3d(63.17cqw, 2.96cqh, 0); }
+    32.33% { opacity: 0.820; transform: translate3d(62.83cqw, 15.09cqh, 0); }
+    38.80% { opacity: 0.820; transform: translate3d(62.50cqw, 27.60cqh, 0); }
+    45.27% { opacity: 0.820; transform: translate3d(62.17cqw, 38.92cqh, 0); }
+    51.73% { opacity: 0.820; transform: translate3d(61.83cqw, 48.27cqh, 0); }
+    58.20% { opacity: 0.820; transform: translate3d(61.50cqw, 56.15cqh, 0); }
+    64.67% { opacity: 0.820; transform: translate3d(61.17cqw, 64.07cqh, 0); }
+    71.13% { opacity: 0.820; transform: translate3d(60.83cqw, 73.49cqh, 0); }
+    77.60% { opacity: 0.820; transform: translate3d(60.50cqw, 84.87cqh, 0); }
+    84.07% { opacity: 0.820; transform: translate3d(60.17cqw, 97.40cqh, 0); }
+    90.53% { opacity: 0.362; transform: translate3d(59.83cqw, 109.49cqh, 0); }
+    97.00% { opacity: 0.000; transform: translate3d(59.50cqw, 119.84cqh, 0); }
+    100% { opacity: 0; transform: translate3d(59.50cqw, 119.84cqh, 0); }
+}
+
+@keyframes spendingNoteFlutter2 {
+    0.00% { transform: translate3d(3.54cqw, -0.23cqh, 0) rotateZ(0.86deg); }
+    6.25% { transform: translate3d(2.38cqw, -1.43cqh, 0) rotateZ(-2.07deg); }
+    12.50% { transform: translate3d(1.02cqw, -1.78cqh, 0) rotateZ(-2.01deg); }
+    18.75% { transform: translate3d(-0.09cqw, -1.10cqh, 0) rotateZ(-0.02deg); }
+    25.00% { transform: translate3d(-0.78cqw, 0.23cqh, 0) rotateZ(2.13deg); }
+    31.25% { transform: translate3d(-1.20cqw, 1.43cqh, 0) rotateZ(3.10deg); }
+    37.50% { transform: translate3d(-1.61cqw, 1.78cqh, 0) rotateZ(2.74deg); }
+    43.75% { transform: translate3d(-2.17cqw, 1.10cqh, 0) rotateZ(2.17deg); }
+    50.00% { transform: translate3d(-2.80cqw, -0.23cqh, 0) rotateZ(2.93deg); }
+    56.25% { transform: translate3d(-3.17cqw, -1.43cqh, 0) rotateZ(5.94deg); }
+    62.50% { transform: translate3d(-2.88cqw, -1.78cqh, 0) rotateZ(10.72deg); }
+    68.75% { transform: translate3d(-1.75cqw, -1.10cqh, 0) rotateZ(15.50deg); }
+    75.00% { transform: translate3d(0.04cqw, 0.23cqh, 0) rotateZ(18.07deg); }
+    81.25% { transform: translate3d(1.99cqw, 1.43cqh, 0) rotateZ(17.03deg); }
+    87.50% { transform: translate3d(3.46cqw, 1.78cqh, 0) rotateZ(12.55deg); }
+    93.75% { transform: translate3d(4.01cqw, 1.10cqh, 0) rotateZ(6.35deg); }
+    100.00% { transform: translate3d(3.54cqw, -0.23cqh, 0) rotateZ(0.86deg); }
+}
+
+@keyframes spendingNoteSpin2 {
+    0.00% { transform: rotateX(16.27deg) rotateY(181.52deg); }
+    5.00% { transform: rotateX(17.20deg) rotateY(182.52deg); }
+    10.00% { transform: rotateX(15.08deg) rotateY(180.10deg); }
+    15.00% { transform: rotateX(9.70deg) rotateY(175.49deg); }
+    20.00% { transform: rotateX(3.45deg) rotateY(170.37deg); }
+    25.00% { transform: rotateX(-0.46deg) rotateY(166.24deg); }
+    30.00% { transform: rotateX(-0.43deg) rotateY(163.87deg); }
+    35.00% { transform: rotateX(2.33deg) rotateY(163.13deg); }
+    40.00% { transform: rotateX(4.94deg) rotateY(169.26deg); }
+    45.00% { transform: rotateX(5.28deg) rotateY(223.01deg); }
+    50.00% { transform: rotateX(3.73deg) rotateY(293.82deg); }
+    55.00% { transform: rotateX(2.80deg) rotateY(335.20deg); }
+    60.00% { transform: rotateX(4.92deg) rotateY(332.22deg); }
+    65.00% { transform: rotateX(10.30deg) rotateY(328.18deg); }
+    70.00% { transform: rotateX(16.55deg) rotateY(326.30deg); }
+    75.00% { transform: rotateX(20.46deg) rotateY(327.76deg); }
+    80.00% { transform: rotateX(20.43deg) rotateY(332.80deg); }
+    85.00% { transform: rotateX(17.67deg) rotateY(298.80deg); }
+    90.00% { transform: rotateX(15.06deg) rotateY(226.19deg); }
+    95.00% { transform: rotateX(14.72deg) rotateY(178.83deg); }
+    100.00% { transform: rotateX(16.27deg) rotateY(181.52deg); }
+}
+
+@keyframes spendingNoteGlint2 {
+    0.00% { opacity: 0.080; }
+    5.00% { opacity: 0.093; }
+    10.00% { opacity: 0.104; }
+    15.00% { opacity: 0.113; }
+    20.00% { opacity: 0.121; }
+    25.00% { opacity: 0.127; }
+    30.00% { opacity: 0.127; }
+    35.00% { opacity: 0.123; }
+    40.00% { opacity: 0.108; }
+    45.00% { opacity: 0.157; }
+    50.00% { opacity: 0.223; }
+    55.00% { opacity: 0.090; }
+    60.00% { opacity: 0.084; }
+    65.00% { opacity: 0.084; }
+    70.00% { opacity: 0.082; }
+    75.00% { opacity: 0.077; }
+    80.00% { opacity: 0.068; }
+    85.00% { opacity: 0.172; }
+    90.00% { opacity: 0.130; }
+    95.00% { opacity: 0.068; }
+    100.00% { opacity: 0.080; }
+}
+
+@keyframes spendingNoteFall3 {
+    0.00% { opacity: 0.000; transform: translate3d(43.00cqw, -34.84cqh, 0); }
+    5.67% { opacity: 0.817; transform: translate3d(42.73cqw, -27.58cqh, 0); }
+    11.33% { opacity: 0.980; transform: translate3d(42.47cqw, -18.53cqh, 0); }
+    17.00% { opacity: 0.980; transform: translate3d(42.20cqw, -6.96cqh, 0); }
+    22.67% { opacity: 0.980; transform: translate3d(41.93cqw, 6.17cqh, 0); }
+    28.33% { opacity: 0.980; transform: translate3d(41.67cqw, 18.88cqh, 0); }
+    34.00% { opacity: 0.980; transform: translate3d(41.40cqw, 29.46cqh, 0); }
+    39.67% { opacity: 0.980; transform: translate3d(41.13cqw, 37.62cqh, 0); }
+    45.33% { opacity: 0.980; transform: translate3d(40.87cqw, 44.67cqh, 0); }
+    51.00% { opacity: 0.980; transform: translate3d(40.60cqw, 52.64cqh, 0); }
+    56.67% { opacity: 0.980; transform: translate3d(40.33cqw, 62.97cqh, 0); }
+    62.33% { opacity: 0.980; transform: translate3d(40.07cqw, 75.52cqh, 0); }
+    68.00% { opacity: 0.980; transform: translate3d(39.80cqw, 88.70cqh, 0); }
+    73.67% { opacity: 0.952; transform: translate3d(39.53cqw, 100.49cqh, 0); }
+    79.33% { opacity: 0.415; transform: translate3d(39.27cqw, 109.79cqh, 0); }
+    85.00% { opacity: 0.000; transform: translate3d(39.00cqw, 117.16cqh, 0); }
+    100% { opacity: 0; transform: translate3d(39.00cqw, 117.16cqh, 0); }
+}
+
+@keyframes spendingNoteFlutter3 {
+    0.00% { transform: translate3d(0.38cqw, -2.43cqh, 0) rotateZ(-13.57deg); }
+    6.25% { transform: translate3d(-1.96cqw, -2.14cqh, 0) rotateZ(-10.18deg); }
+    12.50% { transform: translate3d(-3.43cqw, -0.60cqh, 0) rotateZ(-3.93deg); }
+    18.75% { transform: translate3d(-3.83cqw, 1.29cqh, 0) rotateZ(2.19deg); }
+    25.00% { transform: translate3d(-3.46cqw, 2.43cqh, 0) rotateZ(5.87deg); }
+    31.25% { transform: translate3d(-2.83cqw, 2.14cqh, 0) rotateZ(6.70deg); }
+    37.50% { transform: translate3d(-2.34cqw, 0.60cqh, 0) rotateZ(6.10deg); }
+    43.75% { transform: translate3d(-2.04cqw, -1.29cqh, 0) rotateZ(6.22deg); }
+    50.00% { transform: translate3d(-1.63cqw, -2.43cqh, 0) rotateZ(8.41deg); }
+    56.25% { transform: translate3d(-0.69cqw, -2.14cqh, 0) rotateZ(12.19deg); }
+    62.50% { transform: translate3d(0.92cqw, -0.60cqh, 0) rotateZ(15.44deg); }
+    68.75% { transform: translate3d(2.93cqw, 1.29cqh, 0) rotateZ(15.60deg); }
+    75.00% { transform: translate3d(4.70cqw, 2.43cqh, 0) rotateZ(11.29deg); }
+    81.25% { transform: translate3d(5.48cqw, 2.14cqh, 0) rotateZ(3.29deg); }
+    87.50% { transform: translate3d(4.85cqw, 0.60cqh, 0) rotateZ(-5.61deg); }
+    93.75% { transform: translate3d(2.94cqw, -1.29cqh, 0) rotateZ(-12.01deg); }
+    100.00% { transform: translate3d(0.38cqw, -2.43cqh, 0) rotateZ(-13.57deg); }
+}
+
+@keyframes spendingNoteSpin3 {
+    0.00% { transform: rotateX(22.66deg) rotateY(42.87deg); }
+    5.00% { transform: rotateX(23.09deg) rotateY(41.33deg); }
+    10.00% { transform: rotateX(20.37deg) rotateY(35.89deg); }
+    15.00% { transform: rotateX(14.36deg) rotateY(28.09deg); }
+    20.00% { transform: rotateX(7.51deg) rotateY(19.92deg); }
+    25.00% { transform: rotateX(3.11deg) rotateY(13.17deg); }
+    30.00% { transform: rotateX(2.78deg) rotateY(8.88deg); }
+    35.00% { transform: rotateX(5.35deg) rotateY(-26.86deg); }
+    40.00% { transform: rotateX(7.97deg) rotateY(-97.96deg); }
+    45.00% { transform: rotateX(8.51deg) rotateY(-159.33deg); }
+    50.00% { transform: rotateX(7.34deg) rotateY(-172.87deg); }
+    55.00% { transform: rotateX(6.91deg) rotateY(-174.00deg); }
+    60.00% { transform: rotateX(9.63deg) rotateY(-175.57deg); }
+    65.00% { transform: rotateX(15.64deg) rotateY(-176.42deg); }
+    70.00% { transform: rotateX(22.49deg) rotateY(-175.25deg); }
+    75.00% { transform: rotateX(26.89deg) rotateY(-169.56deg); }
+    80.00% { transform: rotateX(27.22deg) rotateY(-117.54deg); }
+    85.00% { transform: rotateX(24.65deg) rotateY(-35.91deg); }
+    90.00% { transform: rotateX(22.03deg) rotateY(27.17deg); }
+    95.00% { transform: rotateX(21.49deg) rotateY(39.99deg); }
+    100.00% { transform: rotateX(22.66deg) rotateY(42.87deg); }
+}
+
+@keyframes spendingNoteGlint3 {
+    0.00% { opacity: 0.144; }
+    5.00% { opacity: 0.152; }
+    10.00% { opacity: 0.149; }
+    15.00% { opacity: 0.141; }
+    20.00% { opacity: 0.132; }
+    25.00% { opacity: 0.126; }
+    30.00% { opacity: 0.121; }
+    35.00% { opacity: 0.138; }
+    40.00% { opacity: 0.310; }
+    45.00% { opacity: 0.108; }
+    50.00% { opacity: 0.082; }
+    55.00% { opacity: 0.069; }
+    60.00% { opacity: 0.057; }
+    65.00% { opacity: 0.048; }
+    70.00% { opacity: 0.043; }
+    75.00% { opacity: 0.044; }
+    80.00% { opacity: 0.171; }
+    85.00% { opacity: 0.093; }
+    90.00% { opacity: 0.083; }
+    95.00% { opacity: 0.124; }
+    100.00% { opacity: 0.144; }
+}
+
+@keyframes spendingNoteFall4 {
+    0.00% { opacity: 0.000; transform: translate3d(37.50cqw, -38.20cqh, 0); }
+    6.27% { opacity: 0.717; transform: translate3d(37.50cqw, -27.04cqh, 0); }
+    12.53% { opacity: 0.860; transform: translate3d(37.50cqw, -14.44cqh, 0); }
+    18.80% { opacity: 0.860; transform: translate3d(37.41cqw, -2.03cqh, 0); }
+    25.07% { opacity: 0.860; transform: translate3d(35.92cqw, 8.67cqh, 0); }
+    31.33% { opacity: 0.860; transform: translate3d(33.00cqw, 17.30cqh, 0); }
+    37.60% { opacity: 0.860; transform: translate3d(29.13cqw, 24.85cqh, 0); }
+    43.87% { opacity: 0.860; transform: translate3d(24.81cqw, 33.03cqh, 0); }
+    50.13% { opacity: 0.860; transform: translate3d(20.55cqw, 43.13cqh, 0); }
+    56.40% { opacity: 0.860; transform: translate3d(16.83cqw, 55.17cqh, 0); }
+    62.67% { opacity: 0.860; transform: translate3d(14.15cqw, 67.90cqh, 0); }
+    68.93% { opacity: 0.860; transform: translate3d(13.01cqw, 79.59cqh, 0); }
+    75.20% { opacity: 0.860; transform: translate3d(13.00cqw, 89.21cqh, 0); }
+    81.47% { opacity: 0.860; transform: translate3d(13.00cqw, 97.11cqh, 0); }
+    87.73% { opacity: 0.619; transform: translate3d(13.00cqw, 104.76cqh, 0); }
+    94.00% { opacity: 0.000; transform: translate3d(13.00cqw, 113.80cqh, 0); }
+    100% { opacity: 0; transform: translate3d(13.00cqw, 113.80cqh, 0); }
+}
+
+@keyframes spendingNoteFlutter4 {
+    0.00% { transform: translate3d(-3.32cqw, -0.98cqh, 0) rotateZ(-10.67deg); }
+    6.25% { transform: translate3d(-3.53cqw, 0.54cqh, 0) rotateZ(-3.92deg); }
+    12.50% { transform: translate3d(-2.88cqw, 1.74cqh, 0) rotateZ(1.46deg); }
+    18.75% { transform: translate3d(-1.71cqw, 1.93cqh, 0) rotateZ(3.77deg); }
+    25.00% { transform: translate3d(-0.49cqw, 0.98cqh, 0) rotateZ(2.95deg); }
+    31.25% { transform: translate3d(0.42cqw, -0.54cqh, 0) rotateZ(0.44deg); }
+    37.50% { transform: translate3d(0.94cqw, -1.74cqh, 0) rotateZ(-1.85deg); }
+    43.75% { transform: translate3d(1.23cqw, -1.93cqh, 0) rotateZ(-2.68deg); }
+    50.00% { transform: translate3d(1.56cqw, -0.98cqh, 0) rotateZ(-2.23deg); }
+    56.25% { transform: translate3d(2.03cqw, 0.54cqh, 0) rotateZ(-1.86deg); }
+    62.50% { transform: translate3d(2.52cqw, 1.74cqh, 0) rotateZ(-3.18deg); }
+    68.75% { transform: translate3d(2.70cqw, 1.93cqh, 0) rotateZ(-6.87deg); }
+    75.00% { transform: translate3d(2.25cqw, 0.98cqh, 0) rotateZ(-12.06deg); }
+    81.25% { transform: translate3d(1.09cqw, -0.54cqh, 0) rotateZ(-16.66deg); }
+    87.50% { transform: translate3d(-0.57cqw, -1.74cqh, 0) rotateZ(-18.43deg); }
+    93.75% { transform: translate3d(-2.23cqw, -1.93cqh, 0) rotateZ(-16.22deg); }
+    100.00% { transform: translate3d(-3.32cqw, -0.98cqh, 0) rotateZ(-10.67deg); }
+}
+
+@keyframes spendingNoteSpin4 {
+    0.00% { transform: rotateX(18.27deg) rotateY(-142.05deg); }
+    5.00% { transform: rotateX(19.20deg) rotateY(-146.36deg); }
+    10.00% { transform: rotateX(17.08deg) rotateY(-153.81deg); }
+    15.00% { transform: rotateX(11.70deg) rotateY(-162.68deg); }
+    20.00% { transform: rotateX(5.45deg) rotateY(-170.86deg); }
+    25.00% { transform: rotateX(1.54deg) rotateY(-176.57deg); }
+    30.00% { transform: rotateX(1.57deg) rotateY(-178.87deg); }
+    35.00% { transform: rotateX(4.33deg) rotateY(-177.90deg); }
+    40.00% { transform: rotateX(6.94deg) rotateY(-152.05deg); }
+    45.00% { transform: rotateX(7.28deg) rotateY(-80.99deg); }
+    50.00% { transform: rotateX(5.73deg) rotateY(-10.66deg); }
+    55.00% { transform: rotateX(4.80deg) rotateY(13.69deg); }
+    60.00% { transform: rotateX(6.92deg) rotateY(14.14deg); }
+    65.00% { transform: rotateX(12.30deg) rotateY(14.35deg); }
+    70.00% { transform: rotateX(18.55deg) rotateY(15.54deg); }
+    75.00% { transform: rotateX(22.46deg) rotateY(18.57deg); }
+    80.00% { transform: rotateX(22.43deg) rotateY(21.52deg); }
+    85.00% { transform: rotateX(19.67deg) rotateY(-27.38deg); }
+    90.00% { transform: rotateX(17.06deg) rotateY(-103.16deg); }
+    95.00% { transform: rotateX(16.72deg) rotateY(-141.68deg); }
+    100.00% { transform: rotateX(18.27deg) rotateY(-142.05deg); }
+}
+
+@keyframes spendingNoteGlint4 {
+    0.00% { opacity: 0.131; }
+    5.00% { opacity: 0.133; }
+    10.00% { opacity: 0.128; }
+    15.00% { opacity: 0.123; }
+    20.00% { opacity: 0.121; }
+    25.00% { opacity: 0.120; }
+    30.00% { opacity: 0.118; }
+    35.00% { opacity: 0.113; }
+    40.00% { opacity: 0.132; }
+    45.00% { opacity: 0.295; }
+    50.00% { opacity: 0.084; }
+    55.00% { opacity: 0.074; }
+    60.00% { opacity: 0.064; }
+    65.00% { opacity: 0.055; }
+    70.00% { opacity: 0.051; }
+    75.00% { opacity: 0.052; }
+    80.00% { opacity: 0.059; }
+    85.00% { opacity: 0.075; }
+    90.00% { opacity: 0.242; }
+    95.00% { opacity: 0.119; }
+    100.00% { opacity: 0.131; }
+}
+
+@keyframes spendingNoteFall5 {
+    0.00% { opacity: 0.000; transform: translate3d(54.00cqw, -37.47cqh, 0); }
+    6.07% { opacity: 0.767; transform: translate3d(53.63cqw, -24.68cqh, 0); }
+    12.13% { opacity: 0.920; transform: translate3d(53.27cqw, -12.01cqh, 0); }
+    18.20% { opacity: 0.920; transform: translate3d(52.90cqw, -1.14cqh, 0); }
+    24.27% { opacity: 0.920; transform: translate3d(52.53cqw, 7.43cqh, 0); }
+    30.33% { opacity: 0.920; transform: translate3d(52.17cqw, 14.75cqh, 0); }
+    36.40% { opacity: 0.920; transform: translate3d(51.80cqw, 22.68cqh, 0); }
+    42.47% { opacity: 0.920; transform: translate3d(51.43cqw, 32.67cqh, 0); }
+    48.53% { opacity: 0.920; transform: translate3d(51.07cqw, 44.82cqh, 0); }
+    54.60% { opacity: 0.920; transform: translate3d(50.70cqw, 57.80cqh, 0); }
+    60.67% { opacity: 0.920; transform: translate3d(50.33cqw, 69.72cqh, 0); }
+    66.73% { opacity: 0.920; transform: translate3d(49.97cqw, 79.40cqh, 0); }
+    72.80% { opacity: 0.920; transform: translate3d(49.60cqw, 87.14cqh, 0); }
+    78.87% { opacity: 0.920; transform: translate3d(49.23cqw, 94.52cqh, 0); }
+    84.93% { opacity: 0.738; transform: translate3d(48.87cqw, 103.37cqh, 0); }
+    91.00% { opacity: 0.000; transform: translate3d(48.50cqw, 114.53cqh, 0); }
+    100% { opacity: 0; transform: translate3d(48.50cqw, 114.53cqh, 0); }
+}
+
+@keyframes spendingNoteFlutter5 {
+    0.00% { transform: translate3d(-4.52cqw, 0.87cqh, 0) rotateZ(10.37deg); }
+    6.25% { transform: translate3d(-3.01cqw, 2.12cqh, 0) rotateZ(16.29deg); }
+    12.50% { transform: translate3d(-0.85cqw, 2.13cqh, 0) rotateZ(18.26deg); }
+    18.75% { transform: translate3d(1.20cqw, 0.89cqh, 0) rotateZ(16.04deg); }
+    25.00% { transform: translate3d(2.54cqw, -0.87cqh, 0) rotateZ(11.25deg); }
+    31.25% { transform: translate3d(2.99cqw, -2.12cqh, 0) rotateZ(6.39deg); }
+    37.50% { transform: translate3d(2.78cqw, -2.13cqh, 0) rotateZ(3.41deg); }
+    43.75% { transform: translate3d(2.38cqw, -0.89cqh, 0) rotateZ(2.69deg); }
+    50.00% { transform: translate3d(2.15cqw, 0.87cqh, 0) rotateZ(3.05deg); }
+    56.25% { transform: translate3d(2.10cqw, 2.12cqh, 0) rotateZ(2.68deg); }
+    62.50% { transform: translate3d(1.93cqw, 2.13cqh, 0) rotateZ(0.42deg); }
+    68.75% { transform: translate3d(1.24cqw, 0.89cqh, 0) rotateZ(-3.32deg); }
+    75.00% { transform: translate3d(-0.18cqw, -0.87cqh, 0) rotateZ(-6.67deg); }
+    81.25% { transform: translate3d(-2.08cqw, -2.12cqh, 0) rotateZ(-7.36deg); }
+    87.50% { transform: translate3d(-3.86cqw, -2.13cqh, 0) rotateZ(-4.09deg); }
+    93.75% { transform: translate3d(-4.82cqw, -0.89cqh, 0) rotateZ(2.59deg); }
+    100.00% { transform: translate3d(-4.52cqw, 0.87cqh, 0) rotateZ(10.37deg); }
+}
+
+@keyframes spendingNoteSpin5 {
+    0.00% { transform: rotateX(19.97deg) rotateY(-5.52deg); }
+    5.00% { transform: rotateX(20.65deg) rotateY(-11.68deg); }
+    10.00% { transform: rotateX(18.22deg) rotateY(-20.46deg); }
+    15.00% { transform: rotateX(12.53deg) rotateY(-30.01deg); }
+    20.00% { transform: rotateX(5.98deg) rotateY(-38.15deg); }
+    25.00% { transform: rotateX(1.83deg) rotateY(-43.11deg); }
+    30.00% { transform: rotateX(1.67deg) rotateY(-44.01deg); }
+    35.00% { transform: rotateX(4.34deg) rotateY(-27.82deg); }
+    40.00% { transform: rotateX(6.95deg) rotateY(39.26deg); }
+    45.00% { transform: rotateX(7.39deg) rotateY(116.34deg); }
+    50.00% { transform: rotateX(6.03deg) rotateY(155.52deg); }
+    55.00% { transform: rotateX(5.35deg) rotateY(159.01deg); }
+    60.00% { transform: rotateX(7.78deg) rotateY(160.79deg); }
+    65.00% { transform: rotateX(13.47deg) rotateY(161.68deg); }
+    70.00% { transform: rotateX(20.02deg) rotateY(162.83deg); }
+    75.00% { transform: rotateX(24.17deg) rotateY(165.11deg); }
+    80.00% { transform: rotateX(24.33deg) rotateY(145.97deg); }
+    85.00% { transform: rotateX(21.66deg) rotateY(82.83deg); }
+    90.00% { transform: rotateX(19.05deg) rotateY(18.84deg); }
+    95.00% { transform: rotateX(18.61deg) rotateY(-2.96deg); }
+    100.00% { transform: rotateX(19.97deg) rotateY(-5.52deg); }
+}
+
+@keyframes spendingNoteGlint5 {
+    0.00% { opacity: 0.081; }
+    5.00% { opacity: 0.097; }
+    10.00% { opacity: 0.119; }
+    15.00% { opacity: 0.145; }
+    20.00% { opacity: 0.169; }
+    25.00% { opacity: 0.185; }
+    30.00% { opacity: 0.185; }
+    35.00% { opacity: 0.140; }
+    40.00% { opacity: 0.158; }
+    45.00% { opacity: 0.226; }
+    50.00% { opacity: 0.102; }
+    55.00% { opacity: 0.084; }
+    60.00% { opacity: 0.070; }
+    65.00% { opacity: 0.060; }
+    70.00% { opacity: 0.053; }
+    75.00% { opacity: 0.048; }
+    80.00% { opacity: 0.083; }
+    85.00% { opacity: 0.258; }
+    90.00% { opacity: 0.069; }
+    95.00% { opacity: 0.068; }
+    100.00% { opacity: 0.081; }
+}
+
 .spending-card-sheen {
     position: absolute;
     inset: 0;
+    z-index: 1;
     pointer-events: none;
     background:
         radial-gradient(
@@ -1043,6 +1676,7 @@
 .spending-card-edge {
     position: absolute;
     inset: 0;
+    z-index: 5;
     border-radius: inherit;
     pointer-events: none;
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.20),
@@ -1051,7 +1685,7 @@
 
 .spending-visual-content {
     position: relative;
-    z-index: 2;
+    z-index: 4;
     min-height: 214px;
     padding: 1.35rem 1.5rem;
     display: flex;
@@ -1087,9 +1721,10 @@
     background: transparent;
     border: none;
     color: var(--ink);
-    opacity: 0.62;
+    opacity: 0.78;
     font-size: 0.96rem;
     line-height: 1;
+    text-shadow: 0 1px 10px rgba(0, 0, 0, 0.45);
 }
 
 .spending-card-brand-name {
@@ -1098,7 +1733,8 @@
     font-weight: 600;
     letter-spacing: -0.025em;
     color: var(--ink);
-    opacity: 0.72;
+    opacity: 0.86;
+    text-shadow: 0 1px 10px rgba(0, 0, 0, 0.45);
 }
 
 .spending-visual-top-meta {
@@ -1217,7 +1853,7 @@
     justify-content: center;
     transform: translate3d(
         calc(var(--card-shift-x, 0px) * -0.35),
-        calc(var(--card-shift-y, 0px) * -0.35 + var(--scroll-center, 0) * 8px),
+        calc(var(--card-shift-y, 0px) * -0.35),
         0
     );
     transition: transform 460ms var(--ease-out);
@@ -5052,8 +5688,15 @@ html[data-resolved-theme="light"] .spending-card-edge {
 
 html[data-resolved-theme="light"] .spending-card-brand-mark,
 html[data-resolved-theme="light"] .spending-card-brand-name {
-    color: rgba(28, 28, 30, 0.62);
+    color: rgba(28, 28, 30, 0.78);
     opacity: 1;
+    text-shadow: 0 1px 10px rgba(255, 255, 255, 0.68);
+}
+
+html[data-resolved-theme="light"] .spending-note-face::before {
+    box-shadow:
+        0 10px 22px rgba(15, 23, 42, 0.19),
+        0 3px 8px rgba(15, 23, 42, 0.11);
 }
 
 html[data-resolved-theme="light"] .spending-visual-kicker {
@@ -5213,6 +5856,69 @@ html[data-resolved-theme="light"] .donut-slice.is-highlighted {
     .spending-card-mesh,
     .spending-visual-sculpture {
         transform: none !important;
+    }
+
+    .spending-note,
+    .spending-note-flutter,
+    .spending-note-plane,
+    .spending-note-glint {
+        animation: none !important;
+        will-change: auto !important;
+    }
+
+    .spending-note--1 {
+        opacity: 0.94;
+        transform: translate3d(8cqw, 46cqh, 0);
+    }
+    .spending-note--1 .spending-note-flutter {
+        transform: rotateZ(-10deg);
+    }
+    .spending-note--1 .spending-note-plane {
+        transform: rotateX(12deg) rotateY(-12deg);
+    }
+
+    .spending-note--2 {
+        opacity: 0.82;
+        transform: translate3d(66cqw, 12cqh, 0);
+    }
+    .spending-note--2 .spending-note-flutter {
+        transform: rotateZ(8deg);
+    }
+    .spending-note--2 .spending-note-plane {
+        transform: rotateX(10deg) rotateY(168deg);
+    }
+
+    .spending-note--3 {
+        opacity: 0.97;
+        transform: translate3d(34cqw, 60cqh, 0);
+    }
+    .spending-note--3 .spending-note-flutter {
+        transform: rotateZ(4deg);
+    }
+    .spending-note--3 .spending-note-plane {
+        transform: rotateX(14deg) rotateY(16deg);
+    }
+
+    .spending-note--4 {
+        opacity: 0.85;
+        transform: translate3d(34cqw, 10cqh, 0);
+    }
+    .spending-note--4 .spending-note-flutter {
+        transform: rotateZ(-6deg);
+    }
+    .spending-note--4 .spending-note-plane {
+        transform: rotateX(12deg) rotateY(-164deg);
+    }
+
+    .spending-note--5 {
+        opacity: 0.90;
+        transform: translate3d(52cqw, 34cqh, 0);
+    }
+    .spending-note--5 .spending-note-flutter {
+        transform: rotateZ(12deg);
+    }
+    .spending-note--5 .spending-note-plane {
+        transform: rotateX(11deg) rotateY(-18deg);
     }
 
     .tx-row.tx-row-enter,

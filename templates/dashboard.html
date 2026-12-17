@@ -41,6 +41,31 @@
                 <article class="spending-card spending-visual" id="dynamicSpendingCard" tabindex="0">
                     <div class="spending-card-mesh" aria-hidden="true"></div>
                     <div class="spending-card-frost" aria-hidden="true"></div>
+                    <div class="spending-card-currency-layer" id="spendingCardCurrencyLayer" aria-hidden="true">
+                        {% set card_notes = [
+                            {"idx": 0, "num": 1, "front": "img/banknotes/note_50_front.webp", "back": "img/banknotes/note_50_back.webp"},
+                            {"idx": 1, "num": 2, "front": "img/banknotes/note_20_front.webp", "back": "img/banknotes/note_20_back.webp"},
+                            {"idx": 2, "num": 3, "front": "img/banknotes/note_100_front.webp", "back": "img/banknotes/note_100_back.webp"},
+                            {"idx": 3, "num": 4, "front": "img/banknotes/note_50_front.webp", "back": "img/banknotes/note_50_back.webp"},
+                            {"idx": 4, "num": 5, "front": "img/banknotes/note_20_front.webp", "back": "img/banknotes/note_20_back.webp"}
+                        ] %}
+                        {% for note in card_notes %}
+                        <div class="spending-note spending-note--{{ note.num }}" data-note-index="{{ note.idx }}">
+                            <div class="spending-note-flutter">
+                                <div class="spending-note-plane">
+                                    <div class="spending-note-face spending-note-face--front">
+                                        <img class="spending-note-img" src="{{ url_for('static', filename=note.front) }}" alt="" width="680" height="296" decoding="async" draggable="false">
+                                        <span class="spending-note-glint"></span>
+                                    </div>
+                                    <div class="spending-note-face spending-note-face--back">
+                                        <img class="spending-note-img" src="{{ url_for('static', filename=note.back) }}" alt="" width="680" height="296" decoding="async" draggable="false">
+                                        <span class="spending-note-glint"></span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
                     <div class="spending-card-sheen" aria-hidden="true"></div>
                     <div class="spending-card-edge" aria-hidden="true"></div>
 
