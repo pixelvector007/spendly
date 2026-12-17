@@ -188,11 +188,11 @@
 .hero-mockup {
     width: 100%;
     background: var(--paper-card);
-    border: 1px solid var(--border);
+    border: 1px solid var(--border-soft);
     border-radius: var(--radius-xl);
     padding: 1.35rem 1.5rem 1.5rem;
     text-align: left;
-    box-shadow: var(--shadow-lg);
+    box-shadow: var(--shadow-md);
     animation: heroMockupEnter 480ms var(--ease-out) 180ms both;
     transition: box-shadow var(--dur-base) var(--ease-out),
                 border-color var(--dur-base) var(--ease-out);
@@ -911,10 +911,10 @@
 
 .feature-card {
     background: var(--paper-card);
-    border: 1px solid var(--border);
+    border: 1px solid var(--border-soft);
     border-radius: var(--radius-xl);
     padding: 1.6rem 1.55rem;
-    box-shadow: var(--shadow-xs);
+    box-shadow: var(--shadow-sm);
     transition: border-color var(--dur-base) var(--ease-out),
                 box-shadow var(--dur-base) var(--ease-out);
 }

@@ -483,7 +483,7 @@
     background: var(--glass-bg-subtle);
     border: 1px solid var(--glass-border-outer);
     box-shadow: var(--glass-highlight-soft), var(--glass-slider-refract-shadow), inset 0 1px 2px rgba(15, 23, 42, 0.04);
-    border-radius: 13px;
+    border-radius: 999px;
 }
 
 .period-segmented::-webkit-scrollbar {
@@ -494,7 +494,7 @@
     position: absolute;
     top: 0;
     left: 0;
-    border-radius: 9px;
+    border-radius: 999px;
     background-color: var(--paper-card);
     background-image: var(--glass-irid-nav-caustic);
     border: 1px solid var(--glass-border-strong);
@@ -526,7 +526,7 @@
     font-size: 0.79rem;
     font-weight: 500;
     padding: 0.36rem 0.78rem;
-    border-radius: 9px;
+    border-radius: 999px;
     cursor: pointer;
     transition: color var(--dur-fast) var(--ease-out);
 }
@@ -710,15 +710,15 @@
 
 .spending-card-aura {
     position: absolute;
-    inset: 14px 18px -8px;
+    inset: 16px 22px -10px;
     border-radius: 26px;
     z-index: -1;
     pointer-events: none;
     background:
         radial-gradient(ellipse 68% 72% at 24% 48%, var(--card-g1-color), transparent 72%),
         radial-gradient(ellipse 64% 68% at 76% 52%, var(--card-g2-color), transparent 74%);
-    filter: blur(24px);
-    opacity: 0.22;
+    filter: blur(22px);
+    opacity: 0.18;
     transition:
         opacity 420ms var(--ease-out),
         --card-g1-color 760ms var(--ease-out),
@@ -1042,19 +1042,20 @@
     inset: 0;
     border-radius: inherit;
     pointer-events: none;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.20),
+                inset 0 -1px 0 rgba(0, 0, 0, 0.18);
 }
 
 .spending-visual-content {
     position: relative;
     z-index: 2;
-    min-height: 204px;
-    padding: 1.25rem 1.45rem;
+    min-height: 214px;
+    padding: 1.35rem 1.5rem;
     display: flex;
     flex-direction: column;
     align-items: stretch;
     justify-content: space-between;
-    gap: 0.9rem;
+    gap: 0.95rem;
 }
 
 .spending-visual-top {
@@ -1069,7 +1070,7 @@
 .spending-card-brand {
     display: inline-flex;
     align-items: center;
-    gap: 0.4rem;
+    gap: 0.38rem;
     min-width: 0;
 }
 
@@ -1077,28 +1078,30 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 22px;
-    height: 22px;
-    border-radius: 7px;
-    background: var(--paper-elevated);
-    border: 1px solid var(--border);
-    color: var(--theme-accent-text);
-    font-size: 0.72rem;
+    width: 18px;
+    height: 18px;
+    border-radius: 0;
+    background: transparent;
+    border: none;
+    color: var(--ink);
+    opacity: 0.62;
+    font-size: 0.96rem;
     line-height: 1;
 }
 
 .spending-card-brand-name {
     font-family: var(--font-display);
-    font-size: 0.86rem;
-    font-weight: 700;
-    letter-spacing: -0.02em;
+    font-size: 0.92rem;
+    font-weight: 600;
+    letter-spacing: -0.025em;
     color: var(--ink);
+    opacity: 0.72;
 }
 
 .spending-visual-top-meta {
     display: inline-flex;
     align-items: center;
-    gap: 0.5rem;
+    gap: 0.48rem;
     flex-wrap: wrap;
 }
 
@@ -1110,7 +1113,8 @@
     font-weight: 600;
     letter-spacing: 0.04em;
     text-transform: uppercase;
-    color: var(--ink-soft);
+    color: var(--ink-muted);
+    opacity: 0.85;
 }
 
 .spending-visual-kicker-dot {
@@ -1118,21 +1122,21 @@
     height: 6px;
     border-radius: 50%;
     background: var(--card-dominant-dot);
-    box-shadow: 0 0 0 2px var(--paper-elevated);
+    box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.38);
     transition: background-color 560ms var(--ease-out);
 }
 
 .spending-card-period {
     display: inline-flex;
     align-items: center;
-    padding: 0.18rem 0.52rem;
+    padding: 0.22rem 0.62rem;
     border-radius: 999px;
-    background: var(--paper-elevated);
-    border: 1px solid var(--border);
+    background: rgba(255, 255, 255, 0.36);
+    border: 1px solid rgba(255, 255, 255, 0.45);
     box-shadow: none;
     font-size: 0.68rem;
-    font-weight: 500;
-    letter-spacing: -0.005em;
+    font-weight: 600;
+    letter-spacing: -0.01em;
     color: var(--ink-soft);
     white-space: nowrap;
 }
@@ -1177,13 +1181,13 @@
     display: inline-flex;
     align-items: center;
     gap: 0.38rem;
-    padding: 0.2rem 0.56rem;
+    padding: 0.24rem 0.62rem;
     border-radius: 999px;
-    background: var(--paper-elevated);
-    border: 1px solid var(--border);
+    background: rgba(255, 255, 255, 0.38);
+    border: 1px solid rgba(255, 255, 255, 0.48);
     box-shadow: none;
     font-size: 0.72rem;
-    font-weight: 500;
+    font-weight: 600;
     color: var(--ink-soft);
     white-space: nowrap;
 }
@@ -1954,16 +1958,16 @@
 .profile-card {
     min-width: 0;
     background: var(--paper-card);
-    border: 1px solid var(--border);
+    border: 1px solid var(--border-soft);
     border-radius: var(--radius-xl);
     padding: 1.75rem 1.85rem;
-    box-shadow: var(--shadow-xs);
+    box-shadow: var(--shadow-sm);
     transition: border-color var(--dur-base) var(--ease-out),
                 box-shadow var(--dur-base) var(--ease-out);
 }
 
 .profile-card:hover {
-    border-color: var(--border-strong);
+    border-color: var(--border);
 }
 
 .profile-card-header {
@@ -3449,11 +3453,11 @@
     display: flex;
     flex-direction: column;
     gap: 0.55rem;
-    padding: 1.05rem 1.15rem;
-    border-radius: var(--radius-lg);
+    padding: 1.1rem 1.2rem;
+    border-radius: var(--radius-xl);
     background: var(--paper-card);
-    border: 1px solid var(--border);
-    box-shadow: inset 0 1px 0 var(--border-soft), var(--shadow-xs);
+    border: 1px solid var(--border-soft);
+    box-shadow: var(--shadow-sm);
     min-width: 0;
 }
 
@@ -3578,7 +3582,8 @@
     stroke-width: 1;
 }
 
-.trend-axis-label {
+.trend-axis-label,
+.trend-date-label {
     fill: var(--ink-faint);
     font-family: var(--font-body);
     font-size: 10px;
@@ -3598,7 +3603,11 @@
     font-family: var(--font-body);
     font-size: 9.5px;
     font-weight: 600;
-    opacity: 0.85;
+    opacity: 0.94;
+    paint-order: stroke;
+    stroke: var(--paper-card);
+    stroke-width: 3.5px;
+    stroke-linejoin: round;
     pointer-events: none;
 }
 
@@ -4072,11 +4081,11 @@
 }
 
 .budget-overall-banner {
-    padding: 1.1rem 1.25rem;
-    border-radius: var(--radius-lg);
+    padding: 1.15rem 1.3rem;
+    border-radius: var(--radius-xl);
     background: var(--paper-card);
-    border: 1px solid var(--border);
-    box-shadow: var(--shadow-xs);
+    border: 1px solid var(--border-soft);
+    box-shadow: var(--shadow-sm);
     cursor: pointer;
     margin-bottom: 1rem;
     transition: border-color var(--dur-fast) var(--ease-out),
@@ -4209,11 +4218,11 @@
 }
 
 .budget-item-card {
-    padding: 1rem 1.1rem;
-    border-radius: var(--radius-lg);
+    padding: 1.05rem 1.15rem;
+    border-radius: var(--radius-xl);
     background: var(--paper-card);
-    border: 1px solid var(--border);
-    box-shadow: var(--shadow-xs);
+    border: 1px solid var(--border-soft);
+    box-shadow: var(--shadow-sm);
     display: flex;
     flex-direction: column;
     gap: 0.52rem;
@@ -4316,11 +4325,11 @@
 
 .recap-metric-card {
     appearance: none;
-    padding: 0.95rem 1rem;
-    border-radius: var(--radius-lg);
+    padding: 1rem 1.05rem;
+    border-radius: var(--radius-xl);
     background: var(--paper-card);
-    border: 1px solid var(--border);
-    box-shadow: var(--shadow-xs);
+    border: 1px solid var(--border-soft);
+    box-shadow: var(--shadow-sm);
     display: flex;
     flex-direction: column;
     align-items: flex-start;
@@ -4397,11 +4406,11 @@
 }
 
 .calendar-panel {
-    padding: 1.15rem 1.25rem;
-    border-radius: var(--radius-lg);
+    padding: 1.2rem 1.3rem;
+    border-radius: var(--radius-xl);
     background: var(--paper-card);
-    border: 1px solid var(--border);
-    box-shadow: var(--shadow-xs);
+    border: 1px solid var(--border-soft);
+    box-shadow: var(--shadow-sm);
 }
 
 .calendar-panel-head {
@@ -4967,9 +4976,29 @@ html[data-resolved-theme="light"] .calendar-cell--tier-4 {
 /* Light Theme Specular & Contrast Adjustments                         */
 /* ------------------------------------------------------------------ */
 
+html[data-resolved-theme="dark"] .spending-card-period,
+html[data-resolved-theme="dark"] .spending-card-dominant {
+    background: rgba(28, 28, 30, 0.72);
+    border-color: rgba(255, 255, 255, 0.14);
+}
+
+html[data-resolved-theme="light"] .spending-card.spending-visual {
+    border-color: rgba(15, 23, 42, 0.06);
+    box-shadow: 0 12px 32px -4px rgba(15, 23, 42, 0.10),
+                0 2px 6px rgba(15, 23, 42, 0.04);
+}
+
+html[data-resolved-theme="light"] .spending-card-stage:hover .spending-card.spending-visual,
+html[data-resolved-theme="light"] .spending-card-stage.is-pointer-hover .spending-card.spending-visual,
+html[data-resolved-theme="light"] .spending-card.spending-visual:hover {
+    border-color: rgba(15, 23, 42, 0.09);
+    box-shadow: 0 18px 42px -6px rgba(15, 23, 42, 0.13),
+                0 4px 10px rgba(15, 23, 42, 0.05);
+}
+
 html[data-resolved-theme="light"] .spending-card.spending-visual.has-gyro-active:not(.is-shaking) {
     box-shadow:
-        var(--card-gyro-shadow-x, 0px) var(--card-gyro-shadow-y, 14px) 34px rgba(0, 0, 0, calc(0.18 + var(--card-gyro-energy, 0) * 0.14)),
+        var(--card-gyro-shadow-x, 0px) var(--card-gyro-shadow-y, 14px) 34px rgba(15, 23, 42, calc(0.11 + var(--card-gyro-energy, 0) * 0.08)),
         0 6px 18px var(--card-glow-color);
     transition:
         box-shadow 120ms linear,
@@ -4978,16 +5007,16 @@ html[data-resolved-theme="light"] .spending-card.spending-visual.has-gyro-active
 
 html[data-resolved-theme="light"] .spending-card.spending-visual.is-shaking {
     box-shadow:
-        var(--card-shake-shadow-x, 0px) var(--card-shake-shadow-y, 14px) 34px rgba(15, 23, 42, calc(0.12 + var(--card-shake-energy, 0) * 0.1)),
+        var(--card-shake-shadow-x, 0px) var(--card-shake-shadow-y, 14px) 34px rgba(15, 23, 42, calc(0.12 + var(--card-shake-energy, 0) * 0.10)),
         0 6px 18px var(--card-glow-color);
 }
 
 html[data-resolved-theme="light"] .spending-card-frost {
     background: linear-gradient(
-        148deg,
-        rgba(255, 255, 255, 0.24) 0%,
-        rgba(255, 255, 255, 0.04) 50%,
-        rgba(255, 255, 255, 0.16) 100%
+        142deg,
+        rgba(255, 255, 255, 0.22) 0%,
+        rgba(255, 255, 255, 0.04) 48%,
+        rgba(255, 255, 255, 0.14) 100%
     );
 }
 
@@ -4995,7 +5024,7 @@ html[data-resolved-theme="light"] .spending-card-sheen {
     background:
         radial-gradient(
             ellipse 54% 66% at var(--card-light-x, 26%) var(--card-light-y, 20%),
-            rgba(255, 255, 255, 0.28) 0%,
+            rgba(255, 255, 255, 0.26) 0%,
             transparent 70%
         ),
         radial-gradient(
@@ -5011,40 +5040,58 @@ html[data-resolved-theme="light"] .spending-card-sheen {
 }
 
 html[data-resolved-theme="light"] .spending-card-edge {
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72),
+                inset 0 -1px 0 rgba(15, 23, 42, 0.04);
+}
+
+html[data-resolved-theme="light"] .spending-card-brand-mark,
+html[data-resolved-theme="light"] .spending-card-brand-name {
+    color: rgba(28, 28, 30, 0.62);
+    opacity: 1;
+}
+
+html[data-resolved-theme="light"] .spending-visual-kicker {
+    color: rgba(28, 28, 30, 0.50);
+}
+
+html[data-resolved-theme="light"] .spending-card-eyebrow {
+    color: rgba(28, 28, 30, 0.52);
+}
+
+html[data-resolved-theme="light"] .spending-card-total {
+    color: rgba(28, 28, 30, 0.92);
 }
 
 html[data-resolved-theme="light"] .spending-orb-ring {
-    border-color: rgba(255, 255, 255, 0.36);
+    border: 1.5px solid rgba(255, 255, 255, 0.74);
 }
 
 html[data-resolved-theme="light"] .spending-orb-ring--outer {
-    background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.02) 70%);
+    background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.24), rgba(255, 255, 255, 0.04) 70%);
 }
 
 html[data-resolved-theme="light"] .spending-orb-ring--inner {
-    background: radial-gradient(circle at 70% 70%, rgba(255, 255, 255, 0.14), transparent 72%);
+    background: radial-gradient(circle at 70% 70%, rgba(255, 255, 255, 0.16), transparent 72%);
 }
 
 html[data-resolved-theme="light"] .spending-orb-core {
     background:
         radial-gradient(circle at 28% 28%, var(--card-g1-color), transparent 74%),
         radial-gradient(circle at 76% 72%, var(--card-g2-color), transparent 76%),
-        radial-gradient(circle at 46% 80%, var(--card-g3-color), transparent 78%),
-        linear-gradient(145deg, rgba(255, 255, 255, 0.8) 0%, rgba(244, 246, 252, 0.45) 100%);
-    border-color: rgba(255, 255, 255, 0.72);
+        linear-gradient(145deg, rgba(255, 255, 255, 0.68) 0%, rgba(250, 248, 254, 0.42) 100%);
+    border-color: rgba(255, 255, 255, 0.86);
     box-shadow:
-        inset 0 2px 6px rgba(255, 255, 255, 0.78),
-        0 10px 24px rgba(0, 0, 0, 0.08);
+        inset 0 2px 5px rgba(255, 255, 255, 0.85),
+        0 6px 18px rgba(15, 23, 42, 0.06);
 }
 
 html[data-resolved-theme="light"] .spending-orb-highlight {
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.88) 0%, rgba(255, 255, 255, 0) 100%);
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.86) 0%, rgba(255, 255, 255, 0) 100%);
 }
 
 html[data-resolved-theme="light"] .spending-orb-satellite {
-    border-color: rgba(255, 255, 255, 0.82);
-    box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.9), 0 6px 14px rgba(17, 19, 21, 0.08);
+    border-color: rgba(255, 255, 255, 0.88);
+    box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.92), 0 4px 10px rgba(15, 23, 42, 0.07);
 }
 
 html[data-resolved-theme="light"] .avatar-crop-mask {

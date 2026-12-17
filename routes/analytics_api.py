@@ -211,6 +211,7 @@ def register_analytics_api_routes(app: Flask) -> None:
                 "timeline": data["timeline"],
                 "weekly_timeline": data["weekly_timeline"],
                 "monthly_timeline": data["monthly_timeline"],
+                "weekly_activity": data["weekly_activity"],
                 "insights": data["insights"],
                 "budgets": data["budgets"],
                 "recurring": data["recurring"],

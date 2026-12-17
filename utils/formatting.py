@@ -1,6 +1,6 @@
 """Presentation formatting helpers for user metadata and dates."""
 
-from datetime import datetime
+from datetime import date, datetime, timedelta
 from typing import Optional
 
 from flask import url_for
@@ -24,6 +24,20 @@ def format_display_date(iso_date: Optional[str]) -> str:
         return datetime.strptime(str(iso_date), "%Y-%m-%d").strftime("%b %d, %Y")
     except (TypeError, ValueError):
         return str(iso_date)
+
+
+def format_relative_date(iso_date: Optional[str]) -> str:
+    """Return 'Today', 'Yesterday', or concise display date for recent transaction lists."""
+    try:
+        parsed = datetime.strptime(str(iso_date), "%Y-%m-%d").date()
+    except (TypeError, ValueError):
+        return str(iso_date or "")
+    today = date.today()
+    if parsed == today:
+        return "Today"
+    if parsed == today - timedelta(days=1):
+        return "Yesterday"
+    return parsed.strftime("%b %d, %Y")
 
 
 def format_member_since(created_at: Optional[str]) -> str:

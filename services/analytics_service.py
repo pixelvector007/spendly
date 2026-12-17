@@ -8,6 +8,7 @@ from database.db import (
     generate_default_expense_title,
     get_recent_expenses_by_user,
     get_user_category_breakdown,
+    get_user_daily_category_activity,
     get_user_largest_expense,
     get_user_monthly_spending_timeline,
     get_user_spending_timeline,
@@ -742,6 +743,82 @@ def build_spending_insights(
     return insights[:6]
 
 
+def build_weekly_activity_data(
+    user_id: int,
+    end_day: Optional[date] = None,
+) -> Dict[str, Any]:
+    """Build trailing 7-day daily activity summary + category color keys from real SQLite expenses."""
+    today = date.today()
+    anchor_end = end_day if (end_day and end_day <= today) else today
+    anchor_start = anchor_end - timedelta(days=6)
+
+    rows = get_user_daily_category_activity(
+        user_id,
+        start_date=anchor_start.isoformat(),
+        end_date=anchor_end.isoformat(),
+    )
+
+    by_day: Dict[str, Dict[str, Any]] = {}
+    for row in rows:
+        day_iso = str(row["date"] or "")
+        amt_dec = quantize_money(row["total"])
+        if amt_dec <= ZERO or not day_iso:
+            continue
+        cat_key = normalize_category_key(row["category"])
+        entry = by_day.setdefault(
+            day_iso,
+            {"total_dec": ZERO, "dominant_dec": ZERO, "category_key": cat_key},
+        )
+        entry["total_dec"] += amt_dec
+        if amt_dec >= entry["dominant_dec"]:
+            entry["dominant_dec"] = amt_dec
+            entry["category_key"] = cat_key
+
+    day_totals_dec = [
+        by_day.get((anchor_start + timedelta(days=offset)).isoformat(), {}).get("total_dec", ZERO)
+        for offset in range(7)
+    ]
+    max_dec = max(day_totals_dec, default=ZERO)
+    week_total_dec = sum_decimals(day_totals_dec)
+
+    days: List[Dict[str, Any]] = []
+    for offset in range(7):
+        day_obj = anchor_start + timedelta(days=offset)
+        day_iso = day_obj.isoformat()
+        info = by_day.get(day_iso)
+        day_dec = info["total_dec"] if info else ZERO
+        if day_dec > ZERO and max_dec > ZERO:
+            raw_pct = int(round(float(day_dec / max_dec) * 100))
+            bar_pct = max(18, min(100, raw_pct))
+            cat_key = info["category_key"]
+        else:
+            bar_pct = 0
+            cat_key = "default"
+
+        days.append(
+            {
+                "iso_date": day_iso,
+                "day_letter": day_obj.strftime("%a")[:1],
+                "day_short": day_obj.strftime("%a"),
+                "short_date": day_obj.strftime("%d %b"),
+                "total": float(day_dec),
+                "formatted_total": format_inr(day_dec),
+                "pct": bar_pct,
+                "category_key": cat_key,
+                "is_today": day_obj == today,
+            }
+        )
+
+    return {
+        "start_date": anchor_start.isoformat(),
+        "end_date": anchor_end.isoformat(),
+        "total": float(week_total_dec),
+        "formatted_total": format_inr(week_total_dec),
+        "range_label": f"{anchor_start.strftime('%d %b')} – {anchor_end.strftime('%d %b')}",
+        "days": days,
+    }
+
+
 def build_financial_overview(
     user_id: int,
     *,
@@ -838,6 +915,9 @@ def build_financial_overview(
     )
     recent_expenses = [format_transaction_row(row) for row in recent_rows]
 
+    parsed_end = parse_iso_date(end_date) if end_date else None
+    weekly_activity = build_weekly_activity_data(user_id, end_day=parsed_end)
+
     spending_card = build_spending_card_data(
         categories,
         total_spent=total_spent,
@@ -861,6 +941,7 @@ def build_financial_overview(
         "timeline": timeline,
         "weekly_timeline": weekly_timeline,
         "monthly_timeline": monthly_timeline,
+        "weekly_activity": weekly_activity,
         "insights": insights,
         "budgets": budgets,
         "recurring": recurring_overview,

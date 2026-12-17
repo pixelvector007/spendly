@@ -124,10 +124,320 @@
 @property --card-g6-y     { syntax: "<percentage>"; inherits: true; initial-value: 16%; }
 
 /* ------------------------------------------------------------------ */
-/* Dark-First Apple Design System Tokens (:root & Dark Mode)           */
+/* Light-First Apple Wallet Design System Tokens (:root & Light Mode) */
 /* ------------------------------------------------------------------ */
 
 :root,
+html[data-resolved-theme="light"] {
+    color-scheme: light;
+
+    /* Tonal Apple Wallet Surfaces — Cool Lavender-Grey Canvas & Pure White Cards */
+    --paper: #F2F2F7;
+    --paper-warm: #E9E9F0;
+    --paper-card: #FFFFFF;
+    --paper-elevated: #FFFFFF;
+    --surface-tertiary: #E5E5EA;
+    --surface-hover: rgba(60, 60, 67, 0.055);
+    --surface-active: #FFFFFF;
+    --row-hover: rgba(60, 60, 67, 0.035);
+
+    /* Neutral Typography Hierarchy */
+    --ink: #1C1C1E;
+    --ink-soft: #3A3A3C;
+    --ink-muted: #6C6C70;
+    --ink-faint: #8E8E93;
+    --on-accent: #FFFFFF;
+    --info-neutral: #6C6C70;
+
+    /* Single Accent — Apple System Blue */
+    --accent: #007AFF;
+    --accent-hover: #0066D6;
+    --accent-light: rgba(0, 122, 255, 0.10);
+    --accent-border: rgba(0, 122, 255, 0.24);
+    --accent-2: #0A84FF;
+    --accent-2-light: rgba(10, 132, 255, 0.10);
+
+    /* Restrained Financial Indicators */
+    --success: #248A3D;
+    --success-text: #1F7A35;
+    --success-soft: rgba(36, 138, 61, 0.10);
+    --danger: #D70015;
+    --danger-light: rgba(215, 0, 21, 0.09);
+    --danger-border: rgba(215, 0, 21, 0.22);
+    --warn: #B25000;
+    --warn-text: #994500;
+    --warn-soft: rgba(255, 149, 0, 0.12);
+    --warn-border: rgba(178, 80, 0, 0.28);
+
+    /* Theme Tokens (Restrained Apple Blue + Ambient Canvas) */
+    --theme-accent: #007AFF;
+    --theme-accent-strong: #0066D6;
+    --theme-accent-text: #0066D6;
+    --theme-accent-soft: rgba(0, 122, 255, 0.10);
+    --theme-accent-soft-strong: rgba(0, 122, 255, 0.17);
+    --theme-accent-border: rgba(0, 122, 255, 0.25);
+    --theme-glass-tint: rgba(255, 255, 255, 0.84);
+    --theme-ambient-primary: rgba(132, 146, 224, 0.055);
+    --theme-ambient-secondary: rgba(242, 200, 174, 0.045);
+    --theme-ring: rgba(0, 122, 255, 0.26);
+
+    /* Refined Apple Category Palette (Light Wallet Contrast) */
+    --cat-entertainment: #9333EA;
+    --cat-entertainment-bg: rgba(147, 51, 234, 0.11);
+    --cat-entertainment-border: rgba(147, 51, 234, 0.20);
+    --cat-entertainment-text: #7322BA;
+
+    --cat-food: #E07000;
+    --cat-food-bg: rgba(224, 112, 0, 0.11);
+    --cat-food-border: rgba(224, 112, 0, 0.20);
+    --cat-food-text: #9A4A00;
+
+    --cat-shopping: #D62877;
+    --cat-shopping-bg: rgba(214, 40, 119, 0.11);
+    --cat-shopping-border: rgba(214, 40, 119, 0.20);
+    --cat-shopping-text: #A61C58;
+
+    --cat-transport: #007AFF;
+    --cat-transport-bg: rgba(0, 122, 255, 0.11);
+    --cat-transport-border: rgba(0, 122, 255, 0.20);
+    --cat-transport-text: #005BBF;
+
+    --cat-health: #248A3D;
+    --cat-health-bg: rgba(36, 138, 61, 0.11);
+    --cat-health-border: rgba(36, 138, 61, 0.20);
+    --cat-health-text: #1B6B2E;
+
+    --cat-education: #0891B2;
+    --cat-education-bg: rgba(8, 145, 178, 0.11);
+    --cat-education-border: rgba(8, 145, 178, 0.20);
+    --cat-education-text: #0E7490;
+
+    --cat-bills: #CA8A04;
+    --cat-bills-bg: rgba(202, 138, 4, 0.11);
+    --cat-bills-border: rgba(202, 138, 4, 0.20);
+    --cat-bills-text: #926204;
+
+    --cat-travel: #5856D6;
+    --cat-travel-bg: rgba(88, 86, 214, 0.11);
+    --cat-travel-border: rgba(88, 86, 214, 0.20);
+    --cat-travel-text: #3730A3;
+
+    --cat-groceries: #0E8A78;
+    --cat-groceries-bg: rgba(14, 138, 120, 0.11);
+    --cat-groceries-border: rgba(14, 138, 120, 0.20);
+    --cat-groceries-text: #0B6B5C;
+
+    --cat-personal-care: #DC4A3E;
+    --cat-personal-care-bg: rgba(220, 74, 62, 0.11);
+    --cat-personal-care-border: rgba(220, 74, 62, 0.20);
+    --cat-personal-care-text: #A83228;
+
+    --cat-other: #6C6C70;
+    --cat-other-bg: rgba(108, 108, 112, 0.10);
+    --cat-other-border: rgba(108, 108, 112, 0.18);
+    --cat-other-text: #48484A;
+
+    --cat-neutral-track: rgba(60, 60, 67, 0.08);
+
+    /* Whisper-Soft Borders (Tonal Separation Over Heavy Outlines) */
+    --border: rgba(60, 60, 67, 0.095);
+    --border-soft: rgba(60, 60, 67, 0.06);
+    --border-strong: rgba(60, 60, 67, 0.18);
+
+    /* Apple SF Pro Typography Stack */
+    --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", system-ui, sans-serif;
+    --font-body: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", system-ui, sans-serif;
+
+    /* Layout & Geometry */
+    --max-width: 1020px;
+    --auth-width: 404px;
+    --radius-sm: 10px;
+    --radius-md: 16px;
+    --radius-lg: 20px;
+    --radius-xl: 26px;
+
+    /* Apple Motion Curves & Durations */
+    --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    --ease-spring: cubic-bezier(0.32, 1.16, 0.42, 1);
+    --ease-apple-spring: linear(0.0000, 0.1344, 0.3798, 0.6088, 0.7795, 0.8905, 0.9550, 0.9882, 1.0027, 1.0072, 1.0072, 1.0055, 1.0037, 1.0022, 1.0012);
+    --ease-apple-droplet: linear(0.0000, 0.1963, 0.5012, 0.7362, 0.8789, 0.9531, 0.9866, 0.9992, 1.0026, 1.0026, 1.0018, 1.0010, 1.0005);
+    --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+    --dur-fast: 140ms;
+    --dur-base: 240ms;
+    --dur-capsule-morph: 440ms;
+    --dur-slow: 420ms;
+    --dur-reveal: 500ms;
+    --dur-theme: 360ms;
+
+    /* Whisper-Soft Apple Wallet Surface Shadows */
+    --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.03);
+    --shadow-sm: 0 3px 12px rgba(15, 23, 42, 0.045), 0 1px 2px rgba(15, 23, 42, 0.025);
+    --shadow-md: 0 10px 28px rgba(15, 23, 42, 0.075), 0 2px 6px rgba(15, 23, 42, 0.035);
+    --shadow-lg: 0 22px 54px rgba(15, 23, 42, 0.13);
+    --focus-ring: 0 0 0 3px var(--theme-ring);
+
+    /* Scoped Liquid Glass Surface System (Light Navigation, Floating Controls, Modals) */
+    --glass-bg: rgba(255, 255, 255, 0.66);
+    --glass-bg-subtle: rgba(247, 248, 253, 0.58);
+    --glass-bg-hover: rgba(255, 255, 255, 0.84);
+    --glass-bg-elevated: rgba(255, 255, 255, 0.84);
+    --glass-nav-bg: rgba(252, 252, 255, 0.68);
+
+    --glass-blur-subtle: blur(16px) saturate(185%) brightness(1.02);
+    --glass-blur-regular: blur(22px) saturate(196%) brightness(1.02);
+    --glass-blur-elevated: blur(32px) saturate(200%) brightness(1.02);
+    --glass-blur-dock: blur(24px) saturate(205%) brightness(1.03);
+    --glass-blur-dock-lens: blur(15px) saturate(198%) brightness(1.03);
+
+    --env-spill-a-color: rgba(88, 166, 255, 0.07);
+    --env-spill-a-x: 18%;
+    --env-spill-a-y: 12%;
+    --env-spill-b-color: rgba(152, 118, 242, 0.06);
+    --env-spill-b-x: 74%;
+    --env-spill-b-y: 10%;
+    --env-spill-c-color: rgba(232, 134, 178, 0.055);
+    --env-spill-c-x: 88%;
+    --env-spill-c-y: 88%;
+    --env-spill-d-color: rgba(244, 186, 112, 0.05);
+    --env-spill-d-x: 26%;
+    --env-spill-d-y: 94%;
+
+    --glass-cursor-peak: 0.14;
+    --glass-cursor-edge-peak: 0.42;
+    --glass-cursor-pool: rgba(255, 255, 255, 0.44);
+    --glass-cursor-fringe: rgba(56, 180, 248, 0.065);
+
+    --glass-tint-subtle:
+        radial-gradient(62% 78% at var(--env-spill-a-x) var(--env-spill-a-y), var(--env-spill-a-color) 0%, transparent 66%),
+        radial-gradient(54% 72% at var(--env-spill-c-x) var(--env-spill-c-y), var(--env-spill-c-color) 0%, transparent 64%),
+        linear-gradient(164deg, rgba(255, 255, 255, 0.72) 0%, rgba(246, 247, 252, 0.56) 100%);
+    --glass-tint:
+        radial-gradient(58% 72% at var(--env-spill-a-x) var(--env-spill-a-y), var(--env-spill-a-color) 0%, transparent 64%),
+        radial-gradient(52% 68% at var(--env-spill-b-x) var(--env-spill-b-y), var(--env-spill-b-color) 0%, transparent 62%),
+        radial-gradient(50% 66% at var(--env-spill-d-x) var(--env-spill-d-y), var(--env-spill-d-color) 0%, transparent 60%),
+        linear-gradient(164deg, rgba(255, 255, 255, 0.78) 0%, rgba(246, 247, 252, 0.62) 100%);
+    --glass-tint-elevated:
+        radial-gradient(56% 66% at var(--env-spill-a-x) var(--env-spill-a-y), var(--env-spill-a-color) 0%, transparent 60%),
+        radial-gradient(48% 58% at var(--env-spill-b-x) var(--env-spill-b-y), var(--env-spill-b-color) 0%, transparent 56%),
+        radial-gradient(50% 60% at var(--env-spill-c-x) var(--env-spill-c-y), var(--env-spill-c-color) 0%, transparent 58%),
+        linear-gradient(168deg, rgba(255, 255, 255, 0.92) 0%, rgba(246, 247, 252, 0.84) 100%);
+    --glass-tint-accent:
+        radial-gradient(56% 68% at var(--env-spill-a-x) var(--env-spill-a-y), var(--env-spill-a-color) 0%, transparent 60%),
+        radial-gradient(48% 60% at var(--env-spill-b-x) var(--env-spill-b-y), var(--env-spill-b-color) 0%, transparent 58%),
+        linear-gradient(155deg, rgba(255, 255, 255, 0.82) 0%, rgba(0, 122, 255, 0.10) 100%);
+    --glass-nav-blur: rgba(252, 252, 255, 0.62);
+
+    --glass-border-outer: rgba(255, 255, 255, 0.82);
+    --glass-border-strong: rgba(255, 255, 255, 0.94);
+    --glass-highlight:
+        inset 0 1px 0 rgba(255, 255, 255, 0.94),
+        inset 0 -1px 0 rgba(15, 23, 42, 0.04),
+        inset 0 0 8px rgba(15, 23, 42, 0.03);
+    --glass-highlight-soft:
+        inset 0 1px 0 rgba(255, 255, 255, 0.84),
+        inset 0 0 6px rgba(15, 23, 42, 0.025);
+    --glass-rim-depth:
+        inset 0 0 8px rgba(15, 23, 42, 0.045),
+        inset 0 -1px 3px rgba(15, 23, 42, 0.04);
+
+    --glass-shadow: 0 0 0 0.5px rgba(15, 23, 42, 0.055), 0 10px 28px -6px rgba(15, 23, 42, 0.08), 0 1px 3px rgba(15, 23, 42, 0.035);
+    --glass-shadow-hover: 0 0 0 0.5px rgba(15, 23, 42, 0.08), 0 16px 38px -6px rgba(15, 23, 42, 0.11);
+    --glass-shadow-elevated: 0 0 0 0.5px rgba(15, 23, 42, 0.075), 0 24px 56px -8px rgba(15, 23, 42, 0.15);
+
+    --glass-input-bg: rgba(118, 118, 128, 0.09);
+    --glass-input-bg-hover: rgba(118, 118, 128, 0.13);
+    --glass-input-bg-focus: #FFFFFF;
+    --glass-row-hover: rgba(60, 60, 67, 0.035);
+
+    --glass-pill-bg:
+        radial-gradient(64% 82% at 22% 14%, rgba(255, 255, 255, 0.98) 0%, transparent 58%),
+        radial-gradient(56% 74% at 84% 86%, var(--env-spill-b-color) 0%, transparent 62%),
+        linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(244, 246, 252, 0.88) 100%);
+    --glass-pill-border: rgba(255, 255, 255, 0.95);
+    --glass-pill-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 1),
+        inset 0 -1px 2px rgba(15, 23, 42, 0.04),
+        0 3px 12px rgba(15, 23, 42, 0.08),
+        0 0 0 0.5px rgba(15, 23, 42, 0.045);
+    --glass-dock-bg: rgba(252, 252, 255, 0.56);
+    --glass-dock-rim: rgba(255, 255, 255, 0.84);
+    --glass-dock-shadow:
+        0 0 0 0.5px rgba(15, 23, 42, 0.085),
+        0 18px 44px -8px rgba(15, 23, 42, 0.14),
+        0 4px 14px rgba(15, 23, 42, 0.055),
+        inset 0 1px 0 rgba(255, 255, 255, 0.96),
+        inset 0 0 10px rgba(15, 23, 42, 0.035),
+        inset 0 -2px 5px rgba(15, 23, 42, 0.035);
+    --glass-dock-glaze:
+        linear-gradient(178deg, rgba(255, 255, 255, 0.46) 0%, rgba(255, 255, 255, 0.09) 48%, rgba(15, 23, 42, 0.025) 100%);
+    --glass-droplet-bg:
+        radial-gradient(68% 82% at 24% 16%, rgba(255, 255, 255, 0.98) 0%, transparent 60%),
+        linear-gradient(176deg, rgba(255, 255, 255, 0.90) 0%, rgba(244, 247, 255, 0.64) 54%, rgba(255, 255, 255, 0.78) 100%);
+    --glass-droplet-sheen: rgba(255, 255, 255, 0.92);
+    --glass-fab-bg:
+        radial-gradient(72% 72% at 28% 18%, rgba(255, 255, 255, 0.34) 0%, transparent 56%),
+        linear-gradient(164deg, rgba(32, 138, 255, 0.94) 0%, rgba(0, 122, 255, 0.90) 100%);
+    --glass-fab-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.45),
+        inset 0 -2px 4px rgba(0, 52, 140, 0.24),
+        0 14px 32px -6px rgba(15, 23, 42, 0.22),
+        0 4px 14px rgba(0, 122, 255, 0.24);
+    --glass-modal-backdrop: rgba(15, 23, 42, 0.26);
+    --glass-sheet-handle: rgba(60, 60, 67, 0.22);
+    --glass-close-bg: rgba(118, 118, 128, 0.12);
+    --glass-close-bg-hover: rgba(118, 118, 128, 0.20);
+    --glass-kbd-bg: rgba(60, 60, 67, 0.07);
+    --glass-kbd-border: rgba(60, 60, 67, 0.14);
+
+    /* Authentic Optical Specular & Localized Curved-Corner Refraction (Light Mode) */
+    --glass-specular-rim:
+        radial-gradient(ellipse 68% 44% at 32% 0%, rgba(255, 255, 255, 0.96) 0%, rgba(255, 255, 255, 0.55) 48%, transparent 82%),
+        radial-gradient(ellipse 46% 34% at 78% 100%, rgba(255, 255, 255, 0.68) 0%, transparent 74%);
+    --glass-spectral-bevel:
+        radial-gradient(ellipse 28% 58% at 10% 8%, rgba(44, 174, 248, 0.13) 0%, rgba(58, 130, 246, 0.07) 44%, transparent 72%),
+        radial-gradient(ellipse 26% 52% at 90% 10%, rgba(146, 108, 242, 0.12) 0%, rgba(224, 102, 178, 0.06) 44%, transparent 68%),
+        radial-gradient(ellipse 28% 58% at 88% 92%, rgba(238, 162, 68, 0.11) 0%, rgba(224, 102, 178, 0.06) 46%, transparent 70%),
+        radial-gradient(ellipse 24% 48% at 16% 94%, rgba(44, 174, 248, 0.10) 0%, transparent 66%);
+    --glass-irid-nav-caustic:
+        radial-gradient(62% 88% at var(--env-spill-a-x) var(--env-spill-a-y), var(--env-spill-a-color) 0%, transparent 64%),
+        radial-gradient(56% 82% at var(--env-spill-b-x) var(--env-spill-b-y), var(--env-spill-b-color) 0%, transparent 62%),
+        linear-gradient(176deg, rgba(255, 255, 255, 0.52) 0%, rgba(255, 255, 255, 0.10) 56%, rgba(15, 23, 42, 0.025) 100%);
+    --glass-item-hover-glow: rgba(255, 255, 255, 0.46);
+    --glass-droplet-disp-cool: rgba(44, 174, 248, 0.08);
+    --glass-droplet-disp-warm: rgba(224, 102, 178, 0.07);
+    --glass-droplet-disp-gold: rgba(238, 162, 68, 0.065);
+    --glass-slider-refract-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.85),
+        inset 0 -1px 2px rgba(15, 23, 42, 0.045);
+    --glass-irid-opacity-subtle: 0.65;
+    --glass-irid-opacity-regular: 0.80;
+    --glass-irid-opacity-elevated: 0.90;
+    --glass-irid-opacity-hover: 1;
+
+    --calendar-tier-1: rgba(0, 122, 255, 0.08);
+    --calendar-tier-1-border: rgba(0, 122, 255, 0.16);
+    --calendar-tier-2: rgba(0, 122, 255, 0.16);
+    --calendar-tier-2-border: rgba(0, 122, 255, 0.26);
+    --calendar-tier-3: rgba(0, 122, 255, 0.26);
+    --calendar-tier-3-border: rgba(0, 122, 255, 0.36);
+    --calendar-tier-4: rgba(0, 122, 255, 0.38);
+    --calendar-tier-4-border: rgba(0, 122, 255, 0.50);
+
+    --btn-primary-bg: #1C1C1E;
+    --btn-primary-hover: #2C2C2E;
+    --btn-primary-text: #FFFFFF;
+    --btn-soft-bg: #E5E5EA;
+    --btn-soft-hover: #D8D8DF;
+    --btn-soft-text: #1C1C1E;
+    --btn-dark-bg: #1C1C1E;
+    --btn-dark-text: #FFFFFF;
+    --btn-accent-bg: #248A3D;
+}
+
+/* ------------------------------------------------------------------ */
+/* Dark Mode Tokens (Optional Toggle in Profile Settings)              */
+/* ------------------------------------------------------------------ */
+
 html[data-resolved-theme="dark"] {
     color-scheme: dark;
 
@@ -244,39 +554,13 @@ html[data-resolved-theme="dark"] {
     --border-soft: rgba(255, 255, 255, 0.065);
     --border-strong: rgba(255, 255, 255, 0.18);
 
-    /* Apple SF Pro Typography Stack */
-    --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", system-ui, sans-serif;
-    --font-body: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", system-ui, sans-serif;
-
-    /* Layout & Geometry */
-    --max-width: 1020px;
-    --auth-width: 404px;
-    --radius-sm: 10px;
-    --radius-md: 14px;
-    --radius-lg: 18px;
-    --radius-xl: 24px;
-
-    /* Apple Motion Curves & Durations */
-    --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-    --ease-spring: cubic-bezier(0.32, 1.16, 0.42, 1);
-    --ease-apple-spring: linear(0.0000, 0.1344, 0.3798, 0.6088, 0.7795, 0.8905, 0.9550, 0.9882, 1.0027, 1.0072, 1.0072, 1.0055, 1.0037, 1.0022, 1.0012);
-    --ease-apple-droplet: linear(0.0000, 0.1963, 0.5012, 0.7362, 0.8789, 0.9531, 0.9866, 0.9992, 1.0026, 1.0026, 1.0018, 1.0010, 1.0005);
-    --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
-    --dur-fast: 140ms;
-    --dur-base: 240ms;
-    --dur-capsule-morph: 440ms;
-    --dur-slow: 420ms;
-    --dur-reveal: 500ms;
-    --dur-theme: 360ms;
-
     /* Soft Depth Shadows */
     --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.36);
     --shadow-sm: 0 4px 14px rgba(0, 0, 0, 0.42);
     --shadow-md: 0 14px 36px rgba(0, 0, 0, 0.54);
     --shadow-lg: 0 28px 68px rgba(0, 0, 0, 0.68);
-    --focus-ring: 0 0 0 3px var(--theme-ring);
 
-    /* Scoped Liquid Glass Surface System (Nav, Floating Controls, Modals, Menus) */
+    /* Scoped Liquid Glass Surface System (Dark Mode) */
     --glass-bg: rgba(26, 28, 34, 0.50);
     --glass-bg-subtle: rgba(32, 34, 40, 0.42);
     --glass-bg-hover: rgba(50, 52, 60, 0.58);
@@ -289,19 +573,10 @@ html[data-resolved-theme="dark"] {
     --glass-blur-dock: blur(24px) saturate(202%) brightness(1.06);
     --glass-blur-dock-lens: blur(15px) saturate(196%) brightness(1.06);
 
-    /* Dynamic Environment Spill Defaults (Updated live by liquid_optics.js) */
     --env-spill-a-color: rgba(88, 198, 255, 0.085);
-    --env-spill-a-x: 18%;
-    --env-spill-a-y: 12%;
     --env-spill-b-color: rgba(168, 132, 255, 0.068);
-    --env-spill-b-x: 74%;
-    --env-spill-b-y: 10%;
     --env-spill-c-color: rgba(228, 118, 196, 0.055);
-    --env-spill-c-x: 88%;
-    --env-spill-c-y: 88%;
     --env-spill-d-color: rgba(248, 184, 104, 0.042);
-    --env-spill-d-x: 26%;
-    --env-spill-d-y: 94%;
 
     --glass-cursor-peak: 0.09;
     --glass-cursor-edge-peak: 0.36;
@@ -350,7 +625,6 @@ html[data-resolved-theme="dark"] {
     --glass-input-bg-focus: rgba(255, 255, 255, 0.105);
     --glass-row-hover: rgba(255, 255, 255, 0.045);
 
-    /* Slider Pill, Dock & Overlay Semantic Tokens */
     --glass-pill-bg:
         radial-gradient(64% 82% at 22% 14%, rgba(255, 255, 255, 0.12) 0%, transparent 58%),
         radial-gradient(56% 74% at 84% 86%, var(--env-spill-b-color) 0%, transparent 62%),
@@ -390,8 +664,6 @@ html[data-resolved-theme="dark"] {
     --glass-kbd-bg: rgba(255, 255, 255, 0.08);
     --glass-kbd-border: rgba(255, 255, 255, 0.14);
 
-    /* Authentic Optical Specular & Localized Curved-Corner Refraction */
-    --glass-cursor-edge-peak: 0.36;
     --glass-specular-rim:
         radial-gradient(ellipse 68% 44% at 32% 0%, rgba(255, 255, 255, 0.44) 0%, rgba(255, 255, 255, 0.14) 48%, transparent 82%),
         radial-gradient(ellipse 46% 34% at 78% 100%, rgba(255, 255, 255, 0.18) 0%, transparent 74%);
@@ -430,274 +702,12 @@ html[data-resolved-theme="dark"] {
     --btn-primary-bg: #0A84FF;
     --btn-primary-hover: #409CFF;
     --btn-primary-text: #FFFFFF;
+    --btn-soft-bg: #2C2C2E;
+    --btn-soft-hover: #3A3A3C;
+    --btn-soft-text: #F5F5F7;
     --btn-dark-bg: #2C2C2E;
     --btn-dark-text: #F5F5F7;
     --btn-accent-bg: #30D158;
-}
-
-/* ------------------------------------------------------------------ */
-/* Light Mode Tokens (Optional Toggle in Profile Settings)             */
-/* ------------------------------------------------------------------ */
-
-html[data-resolved-theme="light"] {
-    color-scheme: light;
-
-    --paper: #F2F2F7;
-    --paper-warm: #E5E5EA;
-    --paper-card: #FFFFFF;
-    --paper-elevated: #FFFFFF;
-    --surface-tertiary: #E5E5EA;
-    --surface-hover: rgba(60, 60, 67, 0.05);
-    --surface-active: #FFFFFF;
-    --row-hover: rgba(60, 60, 67, 0.035);
-
-    --ink: #1C1C1E;
-    --ink-soft: #3A3A3C;
-    --ink-muted: #6C6C70;
-    --ink-faint: #8E8E93;
-    --on-accent: #FFFFFF;
-    --info-neutral: #6C6C70;
-
-    --accent: #007AFF;
-    --accent-hover: #0066D6;
-    --accent-light: rgba(0, 122, 255, 0.10);
-    --accent-border: rgba(0, 122, 255, 0.24);
-    --accent-2: #0A84FF;
-    --accent-2-light: rgba(10, 132, 255, 0.10);
-
-    --success: #248A3D;
-    --success-text: #1F7A35;
-    --success-soft: rgba(36, 138, 61, 0.10);
-    --danger: #D70015;
-    --danger-light: rgba(215, 0, 21, 0.09);
-    --danger-border: rgba(215, 0, 21, 0.22);
-    --warn: #B25000;
-    --warn-text: #994500;
-    --warn-soft: rgba(255, 149, 0, 0.12);
-    --warn-border: rgba(178, 80, 0, 0.28);
-
-    --theme-accent: #007AFF;
-    --theme-accent-strong: #0066D6;
-    --theme-accent-text: #0066D6;
-    --theme-accent-soft: rgba(0, 122, 255, 0.10);
-    --theme-accent-soft-strong: rgba(0, 122, 255, 0.17);
-    --theme-accent-border: rgba(0, 122, 255, 0.25);
-    --theme-glass-tint: rgba(255, 255, 255, 0.80);
-    --theme-ambient-primary: rgba(0, 122, 255, 0.035);
-    --theme-ambient-secondary: rgba(142, 142, 147, 0.03);
-    --theme-ring: rgba(0, 122, 255, 0.26);
-
-    --cat-entertainment: #9333EA;
-    --cat-entertainment-bg: rgba(147, 51, 234, 0.10);
-    --cat-entertainment-border: rgba(147, 51, 234, 0.20);
-    --cat-entertainment-text: #7322BA;
-
-    --cat-food: #D96B00;
-    --cat-food-bg: rgba(217, 107, 0, 0.10);
-    --cat-food-border: rgba(217, 107, 0, 0.20);
-    --cat-food-text: #9A4A00;
-
-    --cat-shopping: #D62877;
-    --cat-shopping-bg: rgba(214, 40, 119, 0.10);
-    --cat-shopping-border: rgba(214, 40, 119, 0.20);
-    --cat-shopping-text: #A61C58;
-
-    --cat-transport: #007AFF;
-    --cat-transport-bg: rgba(0, 122, 255, 0.10);
-    --cat-transport-border: rgba(0, 122, 255, 0.20);
-    --cat-transport-text: #005BBF;
-
-    --cat-health: #248A3D;
-    --cat-health-bg: rgba(36, 138, 61, 0.10);
-    --cat-health-border: rgba(36, 138, 61, 0.20);
-    --cat-health-text: #1B6B2E;
-
-    --cat-education: #0891B2;
-    --cat-education-bg: rgba(8, 145, 178, 0.10);
-    --cat-education-border: rgba(8, 145, 178, 0.20);
-    --cat-education-text: #0E7490;
-
-    --cat-bills: #CA8A04;
-    --cat-bills-bg: rgba(202, 138, 4, 0.10);
-    --cat-bills-border: rgba(202, 138, 4, 0.20);
-    --cat-bills-text: #926204;
-
-    --cat-travel: #4F46E5;
-    --cat-travel-bg: rgba(79, 70, 229, 0.10);
-    --cat-travel-border: rgba(79, 70, 229, 0.20);
-    --cat-travel-text: #3730A3;
-
-    --cat-groceries: #0E8A78;
-    --cat-groceries-bg: rgba(14, 138, 120, 0.10);
-    --cat-groceries-border: rgba(14, 138, 120, 0.20);
-    --cat-groceries-text: #0B6B5C;
-
-    --cat-personal-care: #DC4A3E;
-    --cat-personal-care-bg: rgba(220, 74, 62, 0.10);
-    --cat-personal-care-border: rgba(220, 74, 62, 0.20);
-    --cat-personal-care-text: #A83228;
-
-    --cat-other: #6C6C70;
-    --cat-other-bg: rgba(108, 108, 112, 0.09);
-    --cat-other-border: rgba(108, 108, 112, 0.18);
-    --cat-other-text: #48484A;
-
-    --cat-neutral-track: rgba(60, 60, 67, 0.08);
-
-    --border: rgba(60, 60, 67, 0.12);
-    --border-soft: rgba(60, 60, 67, 0.07);
-    --border-strong: rgba(60, 60, 67, 0.22);
-
-    --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.04);
-    --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.055);
-    --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.08);
-    --shadow-lg: 0 22px 54px rgba(0, 0, 0, 0.14);
-
-    --glass-bg: rgba(255, 255, 255, 0.58);
-    --glass-bg-subtle: rgba(244, 246, 252, 0.50);
-    --glass-bg-hover: rgba(255, 255, 255, 0.78);
-    --glass-bg-elevated: rgba(255, 255, 255, 0.78);
-    --glass-nav-bg: rgba(252, 252, 255, 0.58);
-
-    --glass-blur-subtle: blur(16px) saturate(185%) brightness(1.02);
-    --glass-blur-regular: blur(22px) saturate(198%) brightness(1.03);
-    --glass-blur-elevated: blur(32px) saturate(202%) brightness(1.02);
-    --glass-blur-dock: blur(24px) saturate(205%) brightness(1.03);
-    --glass-blur-dock-lens: blur(15px) saturate(198%) brightness(1.03);
-
-    --env-spill-a-color: rgba(44, 174, 248, 0.11);
-    --env-spill-b-color: rgba(146, 108, 242, 0.09);
-    --env-spill-c-color: rgba(224, 102, 178, 0.075);
-    --env-spill-d-color: rgba(238, 162, 68, 0.06);
-
-    --glass-cursor-peak: 0.14;
-    --glass-cursor-edge-peak: 0.44;
-    --glass-cursor-pool: rgba(255, 255, 255, 0.42);
-    --glass-cursor-fringe: rgba(56, 180, 248, 0.08);
-
-    --glass-tint-subtle:
-        radial-gradient(62% 78% at var(--env-spill-a-x) var(--env-spill-a-y), var(--env-spill-a-color) 0%, transparent 66%),
-        radial-gradient(54% 72% at var(--env-spill-c-x) var(--env-spill-c-y), var(--env-spill-c-color) 0%, transparent 64%),
-        linear-gradient(164deg, rgba(255, 255, 255, 0.66) 0%, rgba(244, 246, 252, 0.48) 100%);
-    --glass-tint:
-        radial-gradient(58% 72% at var(--env-spill-a-x) var(--env-spill-a-y), var(--env-spill-a-color) 0%, transparent 64%),
-        radial-gradient(52% 68% at var(--env-spill-b-x) var(--env-spill-b-y), var(--env-spill-b-color) 0%, transparent 62%),
-        radial-gradient(50% 66% at var(--env-spill-d-x) var(--env-spill-d-y), var(--env-spill-d-color) 0%, transparent 60%),
-        linear-gradient(164deg, rgba(255, 255, 255, 0.74) 0%, rgba(244, 246, 252, 0.56) 100%);
-    --glass-tint-elevated:
-        radial-gradient(56% 66% at var(--env-spill-a-x) var(--env-spill-a-y), var(--env-spill-a-color) 0%, transparent 60%),
-        radial-gradient(48% 58% at var(--env-spill-b-x) var(--env-spill-b-y), var(--env-spill-b-color) 0%, transparent 56%),
-        radial-gradient(50% 60% at var(--env-spill-c-x) var(--env-spill-c-y), var(--env-spill-c-color) 0%, transparent 58%),
-        linear-gradient(168deg, rgba(255, 255, 255, 0.88) 0%, rgba(244, 246, 252, 0.76) 100%);
-    --glass-tint-accent:
-        radial-gradient(56% 68% at var(--env-spill-a-x) var(--env-spill-a-y), var(--env-spill-a-color) 0%, transparent 60%),
-        radial-gradient(48% 60% at var(--env-spill-b-x) var(--env-spill-b-y), var(--env-spill-b-color) 0%, transparent 58%),
-        linear-gradient(155deg, rgba(255, 255, 255, 0.80) 0%, rgba(0, 122, 255, 0.10) 100%);
-    --glass-nav-blur: rgba(252, 252, 255, 0.58);
-
-    --glass-border-outer: rgba(255, 255, 255, 0.78);
-    --glass-border-strong: rgba(255, 255, 255, 0.92);
-    --glass-highlight:
-        inset 0 1px 0 rgba(255, 255, 255, 0.92),
-        inset 0 -1px 0 rgba(15, 23, 42, 0.045),
-        inset 0 0 8px rgba(15, 23, 42, 0.035);
-    --glass-highlight-soft:
-        inset 0 1px 0 rgba(255, 255, 255, 0.82),
-        inset 0 0 6px rgba(15, 23, 42, 0.03);
-    --glass-rim-depth:
-        inset 0 0 8px rgba(15, 23, 42, 0.05),
-        inset 0 -1px 3px rgba(15, 23, 42, 0.045);
-
-    --glass-shadow: 0 0 0 0.5px rgba(15, 23, 42, 0.065), 0 10px 28px -6px rgba(15, 23, 42, 0.09), 0 1px 3px rgba(15, 23, 42, 0.04);
-    --glass-shadow-hover: 0 0 0 0.5px rgba(15, 23, 42, 0.09), 0 16px 38px -6px rgba(15, 23, 42, 0.12);
-    --glass-shadow-elevated: 0 0 0 0.5px rgba(15, 23, 42, 0.08), 0 24px 56px -8px rgba(15, 23, 42, 0.16);
-
-    --glass-input-bg: rgba(118, 118, 128, 0.08);
-    --glass-input-bg-hover: rgba(118, 118, 128, 0.12);
-    --glass-input-bg-focus: #FFFFFF;
-    --glass-row-hover: rgba(60, 60, 67, 0.035);
-
-    --glass-pill-bg:
-        radial-gradient(64% 82% at 22% 14%, rgba(255, 255, 255, 0.96) 0%, transparent 58%),
-        radial-gradient(56% 74% at 84% 86%, var(--env-spill-b-color) 0%, transparent 62%),
-        linear-gradient(180deg, rgba(255, 255, 255, 0.94) 0%, rgba(244, 246, 252, 0.84) 100%);
-    --glass-pill-border: rgba(255, 255, 255, 0.94);
-    --glass-pill-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 1),
-        inset 0 -1px 2px rgba(15, 23, 42, 0.04),
-        0 3px 12px rgba(15, 23, 42, 0.09),
-        0 0 0 0.5px rgba(15, 23, 42, 0.05);
-    --glass-dock-bg: rgba(249, 251, 255, 0.50);
-    --glass-dock-rim: rgba(255, 255, 255, 0.78);
-    --glass-dock-shadow:
-        0 0 0 0.5px rgba(15, 23, 42, 0.095),
-        0 20px 46px -8px rgba(15, 23, 42, 0.15),
-        0 4px 14px rgba(15, 23, 42, 0.065),
-        inset 0 1px 0 rgba(255, 255, 255, 0.94),
-        inset 0 0 12px rgba(15, 23, 42, 0.05),
-        inset 0 -2px 5px rgba(15, 23, 42, 0.045);
-    --glass-dock-glaze:
-        linear-gradient(178deg, rgba(255, 255, 255, 0.44) 0%, rgba(255, 255, 255, 0.08) 48%, rgba(15, 23, 42, 0.03) 100%);
-    --glass-droplet-bg:
-        radial-gradient(68% 82% at 24% 16%, rgba(255, 255, 255, 0.96) 0%, transparent 60%),
-        linear-gradient(176deg, rgba(255, 255, 255, 0.88) 0%, rgba(244, 247, 255, 0.58) 54%, rgba(255, 255, 255, 0.74) 100%);
-    --glass-droplet-sheen: rgba(255, 255, 255, 0.92);
-    --glass-fab-bg:
-        radial-gradient(72% 72% at 28% 18%, rgba(255, 255, 255, 0.34) 0%, transparent 56%),
-        linear-gradient(164deg, rgba(32, 138, 255, 0.94) 0%, rgba(0, 122, 255, 0.90) 100%);
-    --glass-fab-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.45),
-        inset 0 -2px 4px rgba(0, 52, 140, 0.24),
-        0 14px 32px -6px rgba(15, 23, 42, 0.24),
-        0 4px 14px rgba(0, 122, 255, 0.26);
-    --glass-modal-backdrop: rgba(0, 0, 0, 0.26);
-    --glass-sheet-handle: rgba(60, 60, 67, 0.24);
-    --glass-close-bg: rgba(60, 60, 67, 0.08);
-    --glass-close-bg-hover: rgba(60, 60, 67, 0.14);
-    --glass-kbd-bg: rgba(60, 60, 67, 0.07);
-    --glass-kbd-border: rgba(60, 60, 67, 0.14);
-
-    /* Authentic Optical Specular & Localized Curved-Corner Refraction (Light Mode) */
-    --glass-cursor-edge-peak: 0.44;
-    --glass-specular-rim:
-        radial-gradient(ellipse 68% 44% at 32% 0%, rgba(255, 255, 255, 0.96) 0%, rgba(255, 255, 255, 0.55) 48%, transparent 82%),
-        radial-gradient(ellipse 46% 34% at 78% 100%, rgba(255, 255, 255, 0.68) 0%, transparent 74%);
-    --glass-spectral-bevel:
-        radial-gradient(ellipse 28% 58% at 10% 8%, rgba(44, 174, 248, 0.18) 0%, rgba(58, 130, 246, 0.09) 44%, transparent 72%),
-        radial-gradient(ellipse 26% 52% at 90% 10%, rgba(146, 108, 242, 0.15) 0%, rgba(224, 102, 178, 0.08) 44%, transparent 68%),
-        radial-gradient(ellipse 28% 58% at 88% 92%, rgba(238, 162, 68, 0.14) 0%, rgba(224, 102, 178, 0.08) 46%, transparent 70%),
-        radial-gradient(ellipse 24% 48% at 16% 94%, rgba(44, 174, 248, 0.12) 0%, transparent 66%);
-    --glass-irid-nav-caustic:
-        radial-gradient(62% 88% at var(--env-spill-a-x) var(--env-spill-a-y), var(--env-spill-a-color) 0%, transparent 64%),
-        radial-gradient(56% 82% at var(--env-spill-b-x) var(--env-spill-b-y), var(--env-spill-b-color) 0%, transparent 62%),
-        linear-gradient(176deg, rgba(255, 255, 255, 0.48) 0%, rgba(255, 255, 255, 0.08) 56%, rgba(15, 23, 42, 0.03) 100%);
-    --glass-item-hover-glow: rgba(255, 255, 255, 0.46);
-    --glass-droplet-disp-cool: rgba(44, 174, 248, 0.09);
-    --glass-droplet-disp-warm: rgba(224, 102, 178, 0.085);
-    --glass-droplet-disp-gold: rgba(238, 162, 68, 0.075);
-    --glass-slider-refract-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.85),
-        inset 0 -1px 2px rgba(15, 23, 42, 0.045);
-    --glass-irid-opacity-subtle: 0.70;
-    --glass-irid-opacity-regular: 0.84;
-    --glass-irid-opacity-elevated: 0.92;
-    --glass-irid-opacity-hover: 1;
-
-    --calendar-tier-1: rgba(0, 122, 255, 0.08);
-    --calendar-tier-1-border: rgba(0, 122, 255, 0.16);
-    --calendar-tier-2: rgba(0, 122, 255, 0.16);
-    --calendar-tier-2-border: rgba(0, 122, 255, 0.26);
-    --calendar-tier-3: rgba(0, 122, 255, 0.26);
-    --calendar-tier-3-border: rgba(0, 122, 255, 0.36);
-    --calendar-tier-4: rgba(0, 122, 255, 0.38);
-    --calendar-tier-4-border: rgba(0, 122, 255, 0.50);
-
-    --btn-primary-bg: #007AFF;
-    --btn-primary-hover: #0066D6;
-    --btn-primary-text: #FFFFFF;
-    --btn-dark-bg: #1C1C1E;
-    --btn-dark-text: #FFFFFF;
-    --btn-accent-bg: #248A3D;
 }
 
 html.is-theme-switching,
@@ -1528,6 +1538,43 @@ html.js-motion [data-stagger-group] [data-stagger-item].is-visible {
     transform: scale(0.97);
 }
 
+.btn-soft-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.36rem;
+    min-height: 36px;
+    padding: 0.45rem 1.05rem;
+    border-radius: 999px;
+    border: none;
+    background: var(--btn-soft-bg);
+    color: var(--btn-soft-text);
+    font-family: var(--font-body);
+    font-size: 0.84rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    text-decoration: none;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color var(--dur-fast) var(--ease-out),
+                transform var(--dur-fast) var(--ease-spring);
+}
+
+.btn-soft-pill:hover {
+    background: var(--btn-soft-hover);
+    color: var(--btn-soft-text);
+    text-decoration: none;
+}
+
+.btn-soft-pill:active {
+    transform: scale(0.96);
+}
+
+.btn-soft-pill:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+}
+
 .fab-add-btn {
     position: fixed;
     right: 1rem;
@@ -1649,11 +1696,11 @@ body.has-modal-open .fab-add-btn {
 
 .auth-card {
     background: var(--paper-card);
-    border: 1px solid var(--border);
+    border: 1px solid var(--border-soft);
     border-radius: var(--radius-xl);
     padding: 1.85rem;
     margin-bottom: 1.35rem;
-    box-shadow: var(--shadow-md);
+    box-shadow: var(--shadow-sm);
 }
 
 @keyframes gentleShake {
@@ -1940,9 +1987,10 @@ body.has-modal-open .fab-add-btn {
 
 .legal-card {
     background: var(--paper-card);
-    border: 1px solid var(--border);
+    border: 1px solid var(--border-soft);
     border-radius: var(--radius-xl);
     padding: 2.25rem;
+    box-shadow: var(--shadow-sm);
 }
 
 .legal-block {

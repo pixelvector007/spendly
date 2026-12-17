@@ -1014,8 +1014,8 @@
     let themeSwitchTimer = 0;
 
     function normalizeThemePref(raw) {
-        const val = String(raw || "dark").trim().toLowerCase();
-        return (val === "light" || val === "dark" || val === "system") ? val : "dark";
+        const val = String(raw || "light").trim().toLowerCase();
+        return (val === "light" || val === "dark" || val === "system") ? val : "light";
     }
 
     function resolveThemeMode(pref) {

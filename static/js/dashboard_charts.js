@@ -282,6 +282,98 @@
             applyCategoryHighlight(null);
         }
 
+        function renderAxisTicksWithSpacing(svgEl, items, opts) {
+            if (!svgEl || !Array.isArray(items) || !items.length) return;
+            const rect = svgEl.getBoundingClientRect ? svgEl.getBoundingClientRect() : null;
+            const fallbackRenderedW = window.innerWidth && window.innerWidth < 480
+                ? Math.max(220, window.innerWidth - 72)
+                : opts.viewBoxW;
+            const renderedW = (rect && rect.width > 40) ? rect.width : fallbackRenderedW;
+            const pxPerUnit = Math.max(0.45, renderedW / opts.viewBoxW);
+            const minGapSvg = 10 / pxPerUnit;
+
+            function estimateHalfWidthSvg(text) {
+                const len = String(text || "").length;
+                return Math.max(18, (len * 6.4 + 4) / pxPerUnit) * 0.5;
+            }
+
+            function getSpanForItem(item, textEl) {
+                let textW = estimateHalfWidthSvg(item.text) * 2;
+                if (textEl && typeof textEl.getComputedTextLength === "function") {
+                    const computed = textEl.getComputedTextLength();
+                    if (Number.isFinite(computed) && computed > 0) {
+                        textW = computed;
+                    }
+                }
+                const half = textW * 0.5;
+                let anchor = "middle";
+                let left = item.x - half;
+                let right = item.x + half;
+                if (left < opts.padLeft - 4) {
+                    anchor = "start";
+                    left = item.x;
+                    right = item.x + textW;
+                } else if (right > opts.viewBoxW - opts.padRight + 4) {
+                    anchor = "end";
+                    left = item.x - textW;
+                    right = item.x;
+                }
+                return { anchor: anchor, left: left, right: right };
+            }
+
+            const n = items.length;
+            const maxChars = items.reduce(function (m, it) {
+                return Math.max(m, String(it.text || "").length);
+            }, 4);
+            const estSlotNeededSvg = Math.max(46, maxChars * 6.4 + 14) / pxPerUnit;
+            const slotW = n > 1 ? Math.max(1, (items[n - 1].x - items[0].x) / (n - 1)) : opts.viewBoxW;
+            const stride = Math.max(1, Math.ceil(estSlotNeededSvg / slotW));
+
+            const candidateIndices = [];
+            for (let i = 0; i < n; i += stride) {
+                candidateIndices.push(i);
+            }
+            if (n > 1 && candidateIndices[candidateIndices.length - 1] !== n - 1) {
+                candidateIndices.push(n - 1);
+            }
+
+            const rendered = [];
+            candidateIndices.forEach(function (idx, pos) {
+                const item = items[idx];
+                if (!item || !item.text) return;
+                const textEl = createSvgEl("text", {
+                    x: item.x.toFixed(1),
+                    y: opts.y,
+                    "text-anchor": "middle",
+                    class: opts.labelClass,
+                });
+                textEl.textContent = item.text;
+                svgEl.appendChild(textEl);
+
+                const span = getSpanForItem(item, textEl);
+                textEl.setAttribute("text-anchor", span.anchor);
+
+                if (rendered.length > 0) {
+                    const prev = rendered[rendered.length - 1];
+                    if (prev.span.right + minGapSvg > span.left) {
+                        if (pos === candidateIndices.length - 1 && rendered.length >= 2) {
+                            const dropped = rendered.pop();
+                            if (dropped.el.parentNode) dropped.el.parentNode.removeChild(dropped.el);
+                            const newPrev = rendered[rendered.length - 1];
+                            if (newPrev.span.right + minGapSvg > span.left) {
+                                if (textEl.parentNode) textEl.parentNode.removeChild(textEl);
+                                return;
+                            }
+                        } else {
+                            if (textEl.parentNode) textEl.parentNode.removeChild(textEl);
+                            return;
+                        }
+                    }
+                }
+                rendered.push({ el: textEl, span: span });
+            });
+        }
+
         /* -------------------------------------------------------------- */
         /* Render Interactive Spending Trend Bar Chart                    */
         /* -------------------------------------------------------------- */
@@ -367,6 +459,7 @@
             const shouldAnimate = animate && !prefersReducedMotion();
 
             const barElements = [];
+            const tickItems = [];
 
             points.forEach(function (pt, idx) {
                 const amount = Number(pt.total || 0);
@@ -422,19 +515,11 @@
                 group.appendChild(bar);
                 group.appendChild(hit);
 
-                /* Date label on X axis: reduce tick density on narrow viewports */
-                const maxInlineTicks = window.innerWidth <= 480 ? 4 : 6;
-                const showLabel = points.length <= maxInlineTicks || idx === 0 || idx === points.length - 1 || idx === Math.floor(points.length / 2);
-                if (showLabel) {
-                    const xLabel = createSvgEl("text", {
-                        x: centerX.toFixed(1),
-                        y: H - 6,
-                        "text-anchor": "middle",
-                        class: "trend-axis-label",
-                    });
-                    xLabel.textContent = pt.label || pt.date;
-                    trendSvg.appendChild(xLabel);
-                }
+                tickItems.push({
+                    idx: idx,
+                    x: centerX,
+                    text: pt.label || pt.date || "",
+                });
 
                 const countText = pt.count === 1 ? "1 expense" : pt.count + " expenses";
 
@@ -480,6 +565,14 @@
 
                 trendSvg.appendChild(group);
                 barElements.push({ bar: bar, idx: idx });
+            });
+
+            renderAxisTicksWithSpacing(trendSvg, tickItems, {
+                viewBoxW: W,
+                y: H - 6,
+                padLeft: padLeft,
+                padRight: padRight,
+                labelClass: "trend-axis-label",
             });
 
             if (shouldAnimate) {
@@ -561,6 +654,7 @@
             const slotW = plotW / count;
             const barW = Math.max(12, Math.min(34, slotW * 0.52));
             const barsToAnimate = [];
+            const aggTickItems = [];
 
             pts.forEach(function (pt, idx) {
                 const spent = Number(pt.expense_total || 0);
@@ -601,13 +695,11 @@
                     bar.style.transform = "scaleY(0.05)";
                 }
 
-                const lbl = createSvgEl("text", {
-                    x: centerX.toFixed(1),
-                    y: height - 9,
-                    "text-anchor": "middle",
-                    class: "trend-date-label",
+                aggTickItems.push({
+                    idx: idx,
+                    x: centerX,
+                    text: pt.label || opts.getFallbackLabel(pt) || "",
                 });
-                lbl.textContent = pt.label || opts.getFallbackLabel(pt);
 
                 const showTip = function () {
                     clearActiveBars();
@@ -639,9 +731,16 @@
 
                 group.appendChild(bar);
                 group.appendChild(hit);
-                group.appendChild(lbl);
                 targetSvg.appendChild(group);
                 barsToAnimate.push({ bar: bar, idx: idx });
+            });
+
+            renderAxisTicksWithSpacing(targetSvg, aggTickItems, {
+                viewBoxW: width,
+                y: height - 9,
+                padLeft: padLeft,
+                padRight: padRight,
+                labelClass: "trend-date-label",
             });
 
             if (shouldAnimate) {
@@ -829,6 +928,20 @@
                 hideTooltip();
                 applyCategoryHighlight(null);
             }
+        });
+
+        let resizeRedrawTimer = 0;
+        let lastWindowWidth = window.innerWidth || 0;
+        window.addEventListener("resize", function () {
+            const nextW = window.innerWidth || 0;
+            if (!state.hasRevealed || Math.abs(nextW - lastWindowWidth) < 8) return;
+            lastWindowWidth = nextW;
+            if (resizeRedrawTimer) window.clearTimeout(resizeRedrawTimer);
+            resizeRedrawTimer = window.setTimeout(function () {
+                renderTrend(state.timeline, false);
+                renderWeeklyTrend(state.weeklyTimeline, false);
+                renderMonthlyTrend(state.monthlyTimeline, false);
+            }, 140);
         });
 
         window.SpendlyDashboardCharts = {

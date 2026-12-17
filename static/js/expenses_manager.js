@@ -241,6 +241,11 @@
 
         const statAvgExpense = document.getElementById("statAvgExpense");
         const statExpenseSummary = document.getElementById("statExpenseSummary");
+        const statTotalSpentBento = document.getElementById("statTotalSpentBento");
+        const statExpenseCountBento = document.getElementById("statExpenseCountBento");
+        const weeklyActivityTotal = document.getElementById("weeklyActivityTotal");
+        const weeklyActivityBars = document.getElementById("weeklyActivityBars");
+        const dashCategoryCountText = document.getElementById("dashCategoryCountText");
         const statRemainingBudget = document.getElementById("statRemainingBudget");
         const statBudgetIndicator = document.getElementById("statBudgetIndicator");
         const statBudgetCaption = document.getElementById("statBudgetCaption");
@@ -327,13 +332,19 @@
         const expenseSubmitBtn = document.getElementById("expenseSubmitBtn");
         const expenseSubmitLabel = document.getElementById("expenseSubmitLabel");
 
-        const openAddBtns = [
+        const openAddBtns = Array.from(new Set([
             document.getElementById("openAddExpenseBtn"),
             document.getElementById("txAddExpenseBtn"),
             document.getElementById("mobileFabAddExpense"),
             emptyAddBtn,
             categoryEmptyAddBtn
-        ].filter(Boolean);
+        ].concat(Array.from(document.querySelectorAll("[data-open-add-expense='true']"))).filter(Boolean)));
+
+        if (weeklyActivityBars) {
+            weeklyActivityBars.querySelectorAll(".wallet-bar-fill[data-pct]").forEach(function (bar) {
+                bar.style.height = bar.getAttribute("data-pct") + "%";
+            });
+        }
 
         const expenseController = window.SpendlyMotion && expenseModalEl
             ? window.SpendlyMotion.createModalController(expenseModalEl, {
@@ -1952,6 +1963,49 @@
             const summary = data.summary || {};
             totalPeriodExpenseCount = Number(summary.expense_count || 0);
 
+            if (statTotalSpentBento) {
+                const nextTotal = summary.formatted_total_spent || "₹0.00";
+                if (window.SpendlyMotion && typeof window.SpendlyMotion.animateTextValue === "function") {
+                    window.SpendlyMotion.animateTextValue(statTotalSpentBento, nextTotal);
+                } else {
+                    statTotalSpentBento.textContent = nextTotal;
+                }
+            }
+            if (statExpenseCountBento) {
+                const unitLabel = totalPeriodExpenseCount === 1 ? "expense" : "expenses";
+                const periodTxt = data.period_label || "All time";
+                statExpenseCountBento.textContent = totalPeriodExpenseCount + " " + unitLabel + " · " + periodTxt;
+            }
+            if (data.weekly_activity) {
+                if (weeklyActivityTotal) {
+                    const nextWeekTotal = data.weekly_activity.formatted_total || "₹0.00";
+                    if (window.SpendlyMotion && typeof window.SpendlyMotion.animateTextValue === "function") {
+                        window.SpendlyMotion.animateTextValue(weeklyActivityTotal, nextWeekTotal);
+                    } else {
+                        weeklyActivityTotal.textContent = nextWeekTotal;
+                    }
+                }
+                if (weeklyActivityBars && Array.isArray(data.weekly_activity.days)) {
+                    weeklyActivityBars.innerHTML = data.weekly_activity.days.map(function (day) {
+                        const pct = Math.max(0, Math.min(100, Number(day.pct || 0)));
+                        const step = Math.floor(pct / 10) * 10;
+                        const catKey = escapeHtml(day.category_key || "default");
+                        const todayCls = day.is_today ? " is-today" : "";
+                        return (
+                            '<div class="wallet-bar-col' + todayCls + '" title="' + escapeHtml((day.short_date || "") + ": " + (day.formatted_total || "₹0.00")) + '">' +
+                                '<div class="wallet-bar-track">' +
+                                    '<span class="wallet-bar-fill wallet-bar-cat-' + catKey + '" data-pct="' + pct + '" data-step="' + step + '"></span>' +
+                                '</div>' +
+                                '<span class="wallet-bar-day" aria-hidden="true">' + escapeHtml(day.day_letter || "") + "</span>" +
+                            "</div>"
+                        );
+                    }).join("");
+                    weeklyActivityBars.querySelectorAll(".wallet-bar-fill[data-pct]").forEach(function (bar) {
+                        bar.style.height = bar.getAttribute("data-pct") + "%";
+                    });
+                }
+            }
+
             if (statAvgExpense) {
                 const nextAvg = summary.formatted_avg_expense || "₹0.00";
                 if (window.SpendlyMotion && typeof window.SpendlyMotion.animateTextValue === "function") {
@@ -2033,6 +2087,11 @@
                 window.SpendlyMotion.refreshScroll();
             }
 
+            if (dashCategoryCountText) {
+                dashCategoryCountText.textContent = categories.length === 1
+                    ? "1 category"
+                    : categories.length + " categories";
+            }
             if (categoryCountMeta) {
                 categoryCountMeta.textContent = categories.length === 1
                     ? "1 category"
@@ -2177,12 +2236,13 @@
                             "</span>";
 
                         if (isMinimalList) {
+                            const displayRelDate = formatDateGroupLabel(tx.iso_date, tx.relative_date || tx.date);
                             return (
                                 "<div " + rowAttrs + ">" +
                                     '<span class="tx-row-icon category-icon-' + key + '" aria-hidden="true">' + iconSvg + "</span>" +
                                     '<div class="tx-row-main">' +
                                         '<span class="tx-title-main">' + escapeHtml(txTitle) + "</span>" +
-                                        '<span class="tx-row-sub">' + escapeHtml(tx.category) + " · " + escapeHtml(tx.date) + "</span>" +
+                                        '<span class="tx-row-sub">' + escapeHtml(tx.category) + " · " + escapeHtml(displayRelDate) + "</span>" +
                                     "</div>" +
                                     '<div class="tx-row-end profile-tabular">' +
                                         '<span class="tx-amount-value">' + escapeHtml(tx.formatted_amount) + "</span>" +

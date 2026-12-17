@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="theme-color" content="#08080A" media="(prefers-color-scheme: dark)">
-    <meta name="theme-color" content="#F7F8FA" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -19,12 +19,12 @@
             document.documentElement.classList.add('js-motion');
         }
         (function () {
-            var serverPref = "{{ user_theme_preference | default('dark') }}";
+            var serverPref = "{{ user_theme_preference | default('light') }}";
             var isAuthed = {{ 'true' if 'user_id' in session else 'false' }};
             var pref = serverPref;
             if (isAuthed) {
                 if (pref !== 'light' && pref !== 'dark' && pref !== 'system') {
-                    pref = 'dark';
+                    pref = 'light';
                 }
                 try { localStorage.setItem('spendly_theme_preference', pref); } catch (e) {}
             } else {
@@ -33,13 +33,13 @@
                     if (stored === 'light' || stored === 'dark' || stored === 'system') {
                         pref = stored;
                     } else {
-                        pref = 'dark';
+                        pref = 'light';
                     }
                 } catch (e) {
-                    pref = 'dark';
+                    pref = 'light';
                 }
             }
-            if (pref !== 'light' && pref !== 'dark' && pref !== 'system') pref = 'dark';
+            if (pref !== 'light' && pref !== 'dark' && pref !== 'system') pref = 'light';
             var sysDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
             var resolved = pref === 'system' ? (sysDark ? 'dark' : 'light') : pref;
             var root = document.documentElement;
@@ -55,7 +55,7 @@
 <body class="{% block body_classes %}{% endblock %}"
       data-dominant-category="{{ dominant_category_key | default('default') }}"
       data-authenticated="{{ 'true' if 'user_id' in session else 'false' }}"
-      data-theme-preference="{{ user_theme_preference | default('dark') }}">
+      data-theme-preference="{{ user_theme_preference | default('light') }}">
 
     <div class="scroll-progress-track" aria-hidden="true">
         <div class="scroll-progress-bar" id="scrollProgressBar"></div>

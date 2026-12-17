@@ -8,7 +8,7 @@ from database.db import (
     generate_default_expense_title,
     get_recent_expenses_by_user,
 )
-from utils.formatting import format_display_date, receipt_url_for
+from utils.formatting import format_display_date, format_relative_date, receipt_url_for
 from utils.money import format_inr, quantize_money
 from utils.validators import normalize_category_key
 
@@ -29,6 +29,7 @@ def format_transaction_row(row: sqlite3.Row) -> Dict[str, Any]:
         "id": int(row["id"]),
         "title": effective_title,
         "date": format_display_date(row["date"]),
+        "relative_date": format_relative_date(row["date"]),
         "iso_date": row["date"],
         "description": raw_desc,
         "category": row["category"],

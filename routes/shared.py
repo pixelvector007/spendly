@@ -75,7 +75,7 @@ def register_context_processors(app: Flask) -> None:
                 "current_user_initials": "U",
                 "current_user_name": "",
                 "current_user_email": "",
-                "user_theme_preference": "dark",
+                "user_theme_preference": "light",
             }
 
         user = get_authenticated_user()
@@ -86,7 +86,7 @@ def register_context_processors(app: Flask) -> None:
                 "current_user_initials": "U",
                 "current_user_name": "",
                 "current_user_email": "",
-                "user_theme_preference": "dark",
+                "user_theme_preference": "light",
             }
 
         cached_dom_key: Optional[str] = getattr(g, "_dominant_category_key", None)

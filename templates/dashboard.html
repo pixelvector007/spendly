@@ -62,7 +62,7 @@
                         <div class="spending-visual-body">
                             <div class="spending-visual-metrics">
                                 <span class="spending-card-eyebrow">Total Spending</span>
-                                <p class="spending-card-total profile-tabular" id="spendingCardTotal" data-count-up data-count-delay="60">{{ spending_card.formatted_total_spent }}</p>
+                                <p class="spending-card-total profile-tabular" id="spendingCardTotal" data-count-up data-count-delay="0">{{ spending_card.formatted_total_spent }}</p>
                                 <div class="spending-card-dominant" id="spendingCardDominant">
                                     <span class="spending-card-dominant-dot" aria-hidden="true"></span>
                                     <span class="spending-card-dominant-text" id="spendingCardDominantText">
@@ -109,47 +109,94 @@
             </div>
         </section>
 
-        {# 3. Compact Spending Overview #}
+        {# 3. Compact Wallet Bento Overview #}
         <section class="dash-compact-flows" data-reveal aria-label="Spending overview">
-            <div class="dash-flow-strip">
-                <div class="dash-flow-cell">
-                    <span class="dash-flow-label">
-                        <span class="dash-flow-dot dash-flow-dot--accent" aria-hidden="true"></span>
-                        <span>Top Category</span>
-                    </span>
-                    <p class="dash-flow-value" id="statTopCategory">{{ top_category_name }}</p>
-                    <p class="dash-flow-caption" id="statTopShare">
-                        {%- if dominant_category_name -%}
-                            {{ dominant_category_share }}% of spending
-                        {%- else -%}
-                            Highest spend share
-                        {%- endif -%}
-                    </p>
+            <div class="wallet-bento-grid">
+                <div class="wallet-bento-col wallet-bento-col--left">
+                    <article class="wallet-bento-card wallet-bento-card--stat">
+                        <span class="wallet-bento-kicker">Total Spending</span>
+                        <p class="wallet-bento-figure profile-tabular"
+                           id="statTotalSpentBento"
+                           data-count-up
+                           data-count-delay="0">{{ formatted_total_spent }}</p>
+                        <p class="wallet-bento-sub profile-tabular" id="statExpenseCountBento">{{ expense_count }} {{ 'expense' if expense_count == 1 else 'expenses' }} · {{ selected_period_label }}</p>
+                    </article>
+
+                    <article class="wallet-bento-card wallet-bento-card--activity" id="weeklyActivityCard">
+                        <div class="wallet-activity-head">
+                            <span class="wallet-bento-kicker">Weekly Activity</span>
+                            <p class="wallet-activity-total profile-tabular" id="weeklyActivityTotal">{{ weekly_activity.formatted_total }}</p>
+                        </div>
+                        <div class="wallet-weekly-bars" id="weeklyActivityBars" aria-label="Trailing 7-day spending activity">
+                            {% for day in weekly_activity.days %}
+                            <div class="wallet-bar-col{% if day.is_today %} is-today{% endif %}" title="{{ day.short_date }}: {{ day.formatted_total }}">
+                                <div class="wallet-bar-track">
+                                    <span class="wallet-bar-fill wallet-bar-cat-{{ day.category_key }}"
+                                          data-pct="{{ day.pct }}"
+                                          data-step="{{ (day.pct // 10) * 10 }}"></span>
+                                </div>
+                                <span class="wallet-bar-day" aria-hidden="true">{{ day.day_letter }}</span>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </article>
                 </div>
 
-                <div class="dash-flow-divider" aria-hidden="true"></div>
+                <div class="wallet-bento-col wallet-bento-col--right">
+                    <article class="wallet-bento-card wallet-bento-card--action">
+                        <div class="wallet-action-top">
+                            <span class="wallet-bento-kicker">Top Category</span>
+                            <p class="wallet-bento-headline" id="statTopCategory">{{ top_category_name }}</p>
+                            <p class="wallet-bento-sub" id="statTopShare">
+                                {%- if dominant_category_name -%}
+                                    {{ dominant_category_share }}% of spending
+                                {%- else -%}
+                                    Highest spend share
+                                {%- endif -%}
+                            </p>
+                        </div>
 
-                <div class="dash-flow-cell">
-                    <span class="dash-flow-label">
-                        <span class="dash-flow-dot dash-flow-dot--expense" aria-hidden="true"></span>
-                        <span>Average Expense</span>
-                    </span>
-                    <p class="dash-flow-value profile-tabular"
-                       id="statAvgExpense"
-                       data-count-up
-                       data-count-delay="100">{{ formatted_avg_expense }}</p>
-                    <p class="dash-flow-caption profile-tabular" id="statExpenseSummary">{{ expense_count }} {{ 'expense' if expense_count == 1 else 'expenses' }} · {{ selected_period_label }}</p>
+                        <div class="wallet-action-mid">
+                            <span class="wallet-bento-kicker">Average Expense</span>
+                            <p class="wallet-bento-figure wallet-bento-figure--md profile-tabular"
+                               id="statAvgExpense"
+                               data-count-up
+                               data-count-delay="0">{{ formatted_avg_expense }}</p>
+                            <p class="wallet-bento-sub profile-tabular" id="statExpenseSummary">{{ expense_count }} {{ 'expense' if expense_count == 1 else 'expenses' }} · {{ selected_period_label }}</p>
+                        </div>
+
+                        <button type="button" class="btn-soft-pill wallet-bento-cta" data-open-add-expense="true">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+                            <span>Add Expense</span>
+                        </button>
+                    </article>
                 </div>
+
+                <a href="{{ url_for('analytics') }}" class="wallet-disclosure-row" aria-label="Open Analytics and Insights">
+                    <span class="wallet-disclosure-icon" aria-hidden="true">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+                    </span>
+                    <span class="wallet-disclosure-copy">
+                        <span class="wallet-disclosure-title">Analytics &amp; Insights</span>
+                        <span class="wallet-disclosure-sub">
+                            <span id="dashCategoryCountText">{{ categories|length }} {{ 'category' if categories|length == 1 else 'categories' }}</span> · Trends, recap &amp; calendar
+                        </span>
+                    </span>
+                    <svg class="wallet-disclosure-chevron" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+                </a>
             </div>
         </section>
 
-        {# 4. Recent Expenses (Latest 5) #}
+        {# 4. Latest Transactions (Recent 5) #}
         <section class="dash-clean-section dash-recent-section"
                  id="recentTransactionsSection"
                  data-reveal="perspective"
                  aria-labelledby="recent-transactions-heading">
             <div class="dash-section-head">
-                <h2 id="recent-transactions-heading" class="dash-section-title">Recent Expenses</h2>
+                <div class="dash-section-title-wrap">
+                    <h2 id="recent-transactions-heading" class="dash-section-title">Latest Transactions</h2>
+                    <span class="dash-section-meta">Recent Expenses</span>
+                </div>
                 <a href="{{ url_for('expenses') }}" class="dash-quiet-link" id="viewAllTransactionsBtn">
                     <span>View All</span>
                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
@@ -185,7 +232,7 @@
                             <span class="tx-row-icon category-icon-{{ expense.category_key }}" aria-hidden="true">{{ category_icon(expense.category_key) }}</span>
                             <div class="tx-row-main">
                                 <span class="tx-title-main">{{ expense.title }}</span>
-                                <span class="tx-row-sub">{{ expense.category }} · {{ expense.date }}</span>
+                                <span class="tx-row-sub">{{ expense.category }} · {{ expense.relative_date or expense.date }}</span>
                             </div>
                             <div class="tx-row-end profile-tabular">
                                 <span class="tx-amount-value">{{ expense.formatted_amount }}</span>

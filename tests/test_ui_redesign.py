@@ -27,19 +27,19 @@ def isolated_client(tmp_path, monkeypatch):
         yield test_client
 
 
-def test_dark_first_theme_defaults_and_switching(isolated_client):
-    """Unauthenticated, seeded, and newly registered accounts default to dark theme with working switchers."""
-    # Unauthenticated pages resolve to dark-first immediately before paint
+def test_light_first_theme_defaults_and_switching(isolated_client):
+    """Unauthenticated, seeded, and newly registered accounts default to light theme with working switchers."""
+    # Unauthenticated pages resolve to light-first immediately before paint
     for path in ("/", "/login", "/register", "/terms", "/privacy"):
         html = isolated_client.get(path).get_data(as_text=True)
-        assert 'data-theme-preference="dark"' in html
+        assert 'data-theme-preference="light"' in html
 
-    # Seeded Demo User defaults to dark
+    # Seeded Demo User defaults to light
     demo_user = db.get_user_by_email("demo@spendly.com")
     assert demo_user is not None
-    assert demo_user["theme_preference"] == "dark"
+    assert demo_user["theme_preference"] == "light"
 
-    # Newly registered user defaults to dark
+    # Newly registered user defaults to light
     reg = isolated_client.post(
         "/register",
         data={
@@ -52,19 +52,19 @@ def test_dark_first_theme_defaults_and_switching(isolated_client):
     assert reg.status_code == 302
     new_user = db.get_user_by_email("aarav.apple@spendly.com")
     assert new_user is not None
-    assert new_user["theme_preference"] == "dark"
+    assert new_user["theme_preference"] == "light"
 
     isolated_client.post(
         "/login",
         data={"email": "aarav.apple@spendly.com", "password": "password123"},
     )
-    assert 'data-theme-preference="dark"' in isolated_client.get("/dashboard").get_data(as_text=True)
+    assert 'data-theme-preference="light"' in isolated_client.get("/dashboard").get_data(as_text=True)
 
-    # User can opt into light or system via profile settings API and re-hydrate cleanly
-    switch_light = isolated_client.post("/api/profile/theme", json={"theme_preference": "light"})
-    assert switch_light.status_code == 200
-    assert switch_light.get_json()["theme_preference"] == "light"
-    assert 'data-theme-preference="light"' in isolated_client.get("/profile").get_data(as_text=True)
+    # User can opt into dark or system via profile settings API and re-hydrate cleanly
+    switch_dark = isolated_client.post("/api/profile/theme", json={"theme_preference": "dark"})
+    assert switch_dark.status_code == 200
+    assert switch_dark.get_json()["theme_preference"] == "dark"
+    assert 'data-theme-preference="dark"' in isolated_client.get("/profile").get_data(as_text=True)
 
     switch_system = isolated_client.post("/api/profile/theme", json={"theme_preference": "system"})
     assert switch_system.status_code == 200
@@ -336,14 +336,14 @@ def test_liquid_glass_rainbow_iridescence_and_edge_refraction():
     # Reject uniform conic rainbow gradient borders in favor of optical refraction & localized spectral bevels
     assert "conic-gradient(" not in style_css, "Optical Liquid Glass must not use generic conic-gradient rainbow rings"
 
-    # Dark and light theme blocks must both define the optical specular, spill, and dispersion tokens
-    dark_marker = ':root,\nhtml[data-resolved-theme="dark"] {'
-    light_marker = 'html[data-resolved-theme="light"] {'
-    dark_start = style_css.index(dark_marker)
+    # Light and dark theme blocks must both define the optical specular, spill, and dispersion tokens
+    light_marker = ':root,\nhtml[data-resolved-theme="light"] {'
+    dark_marker = 'html[data-resolved-theme="dark"] {'
     light_start = style_css.index(light_marker)
+    dark_start = style_css.index(dark_marker)
     theme_switch_start = style_css.index("html.is-theme-switching")
-    dark_block = style_css[dark_start:light_start]
-    light_block = style_css[light_start:theme_switch_start]
+    light_block = style_css[light_start:dark_start]
+    dark_block = style_css[dark_start:theme_switch_start]
 
     optical_tokens = (
         "--env-spill-a-color:",
@@ -514,3 +514,22 @@ def test_expense_only_weekly_analytics_and_legacy_income_safety(isolated_client)
     assert "Monthly Spending Trends" in analytics_html
     assert "Track what you spend. Understand where your money goes." in analytics_html
     assert 'id="openAddIncomeBtn"' not in analytics_html
+
+    # Dashboard renders Wallet Bento grid with live trailing 7-day activity (zero inline CSS styles)
+    dash_html = isolated_client.get("/dashboard").get_data(as_text=True)
+    assert 'id="statTotalSpentBento"' in dash_html
+    assert 'id="weeklyActivityCard"' in dash_html
+    assert 'id="weeklyActivityBars"' in dash_html
+    assert 'id="weeklyActivityTotal"' in dash_html
+    assert "style=" not in dash_html
+
+    assert "weekly_activity" in overview
+    weekly = overview["weekly_activity"]
+    assert len(weekly["days"]) == 7
+    assert weekly["total"] == 1400.0
+    assert any(d["category_key"] == "groceries" and d["pct"] == 100 for d in weekly["days"])
+
+    # Charts module ships responsive non-overlapping X-axis tick striding
+    charts_js = (ROOT_DIR / "static" / "js" / "dashboard_charts.js").read_text(encoding="utf-8")
+    assert "function renderAxisTicksWithSpacing(" in charts_js
+    assert "getComputedTextLength" in charts_js

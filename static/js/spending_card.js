@@ -292,10 +292,20 @@
         let onLegendClick = null;
         let lastCardData = null;
 
+        const WALLET_LIGHT_FIELDS = [
+            { rgb: [182, 168, 246], alpha: 0.64, rx: 78, ry: 74, x: 18, y: 84 },
+            { rgb: [253, 212, 118], alpha: 0.70, rx: 82, ry: 78, x: 86, y: 48 },
+            { rgb: [252, 182, 172], alpha: 0.56, rx: 72, ry: 68, x: 46, y: 38 },
+            { rgb: [172, 224, 200], alpha: 0.50, rx: 68, ry: 62, x: 74, y: 86 },
+            { rgb: [240, 174, 224], alpha: 0.52, rx: 70, ry: 64, x: 34, y: 18 },
+            { rgb: [255, 250, 242], alpha: 0.74, rx: 66, ry: 54, x: 12, y: 14 }
+        ];
+
         function applyVariables(cardData) {
             if (!cardData) return;
             lastCardData = cardData;
             const dark = isDarkTheme();
+            const slots = Array.isArray(cardData.slots) ? cardData.slots : [];
 
             stage.setAttribute("data-dominant-category", cardData.dominant_category_key || "default");
             stage.setAttribute("data-empty", cardData.is_empty ? "true" : "false");
@@ -325,37 +335,75 @@
                     "--card-dominant-dot",
                     cardData.is_empty ? "rgba(142, 142, 147, 0.85)" : rgba(domPal.primary, 0.98)
                 );
-            } else {
-                stage.style.setProperty("--card-base-start", cardData.base_start || "rgba(248, 249, 252, 0.98)");
-                stage.style.setProperty("--card-base-end", cardData.base_end || "rgba(235, 239, 246, 0.96)");
-                stage.style.setProperty("--card-glow-color", cardData.glow_color || "rgba(148, 163, 184, 0.24)");
-                stage.style.setProperty("--card-dominant-dot", cardData.dominant_dot || "rgba(100, 116, 139, 0.85)");
-            }
 
-            const slots = Array.isArray(cardData.slots) ? cardData.slots : [];
-            for (let i = 0; i < 6; i += 1) {
-                const rawSlot = slots[i] || makeSlot(i, [255, 255, 255], 0, 0, "default");
-                let slot = rawSlot;
-                if (dark && rawSlot.alpha > 0) {
-                    const slotPal = DARK_PALETTE[rawSlot.key] || DARK_PALETTE.other;
-                    const slotRgb = i === 1 || i === 3 ? slotPal.tint : slotPal.primary;
-                    const darkAlpha = clamp(rawSlot.alpha * 0.72, 0.16, 0.54);
-                    slot = {
-                        color: rgba(slotRgb, darkAlpha),
-                        mid: rgba(slotRgb, darkAlpha * 0.44),
-                        rx: rawSlot.rx,
-                        ry: rawSlot.ry,
-                        x: rawSlot.x,
-                        y: rawSlot.y
-                    };
+                for (let i = 0; i < 6; i += 1) {
+                    const rawSlot = slots[i] || makeSlot(i, [255, 255, 255], 0, 0, "default");
+                    let slot = rawSlot;
+                    if (rawSlot.alpha > 0) {
+                        const slotPal = DARK_PALETTE[rawSlot.key] || DARK_PALETTE.other;
+                        const slotRgb = i === 1 || i === 3 ? slotPal.tint : slotPal.primary;
+                        const darkAlpha = clamp(rawSlot.alpha * 0.72, 0.16, 0.54);
+                        slot = {
+                            color: rgba(slotRgb, darkAlpha),
+                            mid: rgba(slotRgb, darkAlpha * 0.44),
+                            rx: rawSlot.rx,
+                            ry: rawSlot.ry,
+                            x: rawSlot.x,
+                            y: rawSlot.y
+                        };
+                    }
+                    const n = i + 1;
+                    stage.style.setProperty("--card-g" + n + "-color", slot.color);
+                    stage.style.setProperty("--card-g" + n + "-mid", slot.mid);
+                    stage.style.setProperty("--card-g" + n + "-rx", slot.rx + "%");
+                    stage.style.setProperty("--card-g" + n + "-ry", slot.ry + "%");
+                    stage.style.setProperty("--card-g" + n + "-x", slot.x + "%");
+                    stage.style.setProperty("--card-g" + n + "-y", slot.y + "%");
                 }
-                const n = i + 1;
-                stage.style.setProperty("--card-g" + n + "-color", slot.color);
-                stage.style.setProperty("--card-g" + n + "-mid", slot.mid);
-                stage.style.setProperty("--card-g" + n + "-rx", slot.rx + "%");
-                stage.style.setProperty("--card-g" + n + "-ry", slot.ry + "%");
-                stage.style.setProperty("--card-g" + n + "-x", slot.x + "%");
-                stage.style.setProperty("--card-g" + n + "-y", slot.y + "%");
+            } else {
+                const domKey = cardData.dominant_category_key || "default";
+                const domPal = PALETTE[domKey] || PALETTE.other;
+                const pastelStart = cardData.is_empty
+                    ? [253, 250, 244]
+                    : mixOverPearl(domPal.tint, 0.11, [253, 250, 245]);
+                const pastelEnd = cardData.is_empty
+                    ? [244, 240, 248]
+                    : mixOverPearl(domPal.primary, 0.08, [245, 241, 249]);
+
+                stage.style.setProperty("--card-base-start", rgba(pastelStart, 0.99));
+                stage.style.setProperty("--card-base-end", rgba(pastelEnd, 0.98));
+                stage.style.setProperty("--card-glow-color", rgba(cardData.is_empty ? [186, 174, 244] : domPal.primary, 0.22));
+                stage.style.setProperty("--card-dominant-dot", cardData.dominant_dot || "rgba(108, 108, 112, 0.9)");
+
+                for (let i = 0; i < 6; i += 1) {
+                    const rawSlot = slots[i];
+                    const baseField = WALLET_LIGHT_FIELDS[i];
+                    let fieldRgb = baseField.rgb;
+                    let fieldAlpha = baseField.alpha;
+                    let fieldRx = baseField.rx;
+                    let fieldRy = baseField.ry;
+                    let fieldX = baseField.x;
+                    let fieldY = baseField.y;
+
+                    if (!cardData.is_empty && rawSlot && rawSlot.alpha > 0 && rawSlot.key && rawSlot.key !== "default") {
+                        const catPal = PALETTE[rawSlot.key] || PALETTE.other;
+                        const catRgb = i % 2 === 1 ? catPal.tint : catPal.primary;
+                        const pastelCat = mixOverPearl(catRgb, 0.48, [254, 250, 246]);
+                        const blendWeight = i === 0 ? 0.34 : 0.28;
+                        fieldRgb = mixOverPearl(pastelCat, blendWeight, baseField.rgb);
+                        fieldAlpha = clamp((baseField.alpha * 0.72) + (rawSlot.alpha * 0.24), 0.38, 0.68);
+                        fieldRx = Math.round(baseField.rx * 0.7 + (rawSlot.rx || baseField.rx) * 0.3);
+                        fieldRy = Math.round(baseField.ry * 0.7 + (rawSlot.ry || baseField.ry) * 0.3);
+                    }
+
+                    const n = i + 1;
+                    stage.style.setProperty("--card-g" + n + "-color", rgba(fieldRgb, fieldAlpha));
+                    stage.style.setProperty("--card-g" + n + "-mid", rgba(fieldRgb, fieldAlpha * 0.46));
+                    stage.style.setProperty("--card-g" + n + "-rx", fieldRx + "%");
+                    stage.style.setProperty("--card-g" + n + "-ry", fieldRy + "%");
+                    stage.style.setProperty("--card-g" + n + "-x", fieldX + "%");
+                    stage.style.setProperty("--card-g" + n + "-y", fieldY + "%");
+                }
             }
         }
 

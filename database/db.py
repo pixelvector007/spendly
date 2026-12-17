@@ -192,7 +192,7 @@ def seed_db() -> None:
             INSERT INTO users (name, email, password_hash, theme_preference)
             VALUES (?, ?, ?, ?)
             """,
-            ("Demo User", "demo@spendly.com", generate_password_hash("demo123"), "dark"),
+            ("Demo User", "demo@spendly.com", generate_password_hash("demo123"), "light"),
         )
         user_id = cursor.lastrowid
 
@@ -692,6 +692,30 @@ def get_user_monthly_spending_timeline(
             (*params, safe_months),
         ).fetchall()
         return list(reversed(rows))
+
+
+def get_user_daily_category_activity(
+    user_id: int,
+    start_date: str,
+    end_date: str,
+) -> list[sqlite3.Row]:
+    """Return daily expense totals grouped by date and category for user_id across [start_date, end_date]."""
+    where_sql, params = _build_expense_filters(
+        user_id,
+        start_date=start_date,
+        end_date=end_date,
+    )
+    with db_session() as conn:
+        return conn.execute(
+            f"""
+            SELECT date, category, SUM(amount) AS total
+            FROM expenses
+            WHERE {where_sql}
+            GROUP BY date, category
+            ORDER BY date ASC, total DESC
+            """,
+            params,
+        ).fetchall()
 
 
 def get_user_largest_expense(

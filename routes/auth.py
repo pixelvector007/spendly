@@ -71,7 +71,7 @@ def register_auth_routes(app: Flask) -> None:
             password_hash = generate_password_hash(password)
             try:
                 new_user_id = create_user(name, email, password_hash)
-                update_user_theme_preference(new_user_id, "dark")
+                update_user_theme_preference(new_user_id, "light")
             except sqlite3.IntegrityError:
                 return _render_register_error(DUPLICATE_EMAIL_ERROR, name, email)
 
