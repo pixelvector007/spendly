@@ -52,7 +52,8 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/liquid_range_slider.css') }}">
     {% block head %}{% endblock %}
 </head>
-<body data-dominant-category="{{ dominant_category_key | default('default') }}"
+<body class="{% block body_classes %}{% endblock %}"
+      data-dominant-category="{{ dominant_category_key | default('default') }}"
       data-authenticated="{{ 'true' if 'user_id' in session else 'false' }}"
       data-theme-preference="{{ user_theme_preference | default('dark') }}">
 
@@ -142,7 +143,7 @@
         {% block content %}{% endblock %}
     </main>
 
-    <div class="liquid-dock-shell" id="liquidDockShell" data-dock-count="{{ 4 if 'user_id' in session else 5 }}">
+    <div class="liquid-dock-shell" id="liquidDockShell" data-dock-count="{{ 4 if 'user_id' in session else 5 }}" data-tabbar-minimize="onScrollDown">
         <nav class="liquid-dock" id="liquidDock" aria-label="Floating Liquid Glass navigation">
             <div class="liquid-dock-glass" aria-hidden="true"></div>
             <div class="liquid-dock-rim" aria-hidden="true"></div>
@@ -266,6 +267,15 @@
                     <div class="liquid-droplet-rim"></div>
                 </div>
             </div>
+
+            <button type="button"
+                    class="liquid-dock-mini-orb"
+                    id="liquidDockMiniOrb"
+                    aria-label="Expand navigation bar"
+                    title="Expand navigation"
+                    tabindex="-1">
+                <span class="liquid-dock-mini-icon" id="liquidDockMiniIcon" aria-hidden="true"></span>
+            </button>
         </nav>
     </div>
 

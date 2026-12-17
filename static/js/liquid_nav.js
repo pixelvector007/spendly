@@ -26,6 +26,8 @@
         const itemsWrap = document.getElementById("liquidDockItems");
         const droplet = document.getElementById("liquidDroplet");
         const lensStrip = document.getElementById("liquidDropletLensStrip");
+        const miniOrb = document.getElementById("liquidDockMiniOrb");
+        const miniIcon = document.getElementById("liquidDockMiniIcon");
 
         if (!shell || !dock || !track || !itemsWrap || !droplet || !lensStrip) {
             return;
@@ -33,6 +35,7 @@
 
         const items = Array.from(itemsWrap.querySelectorAll(".liquid-dock-item"));
         if (!items.length) return;
+        const minimizeBehavior = (shell.getAttribute("data-tabbar-minimize") || "onScrollDown").trim();
 
         /* Prevent native HTML anchor ghost drag from breaking pointer holds */
         items.forEach(function (item) {
@@ -85,6 +88,24 @@
 
         let activeIdx = resolveInitialActiveIndex();
 
+        function syncMiniOrbIcon() {
+            if (!miniIcon) return;
+            const activeItem = items[activeIdx];
+            if (!activeItem) return;
+            const iconWrap = activeItem.querySelector(".liquid-dock-icon");
+            const labelEl = activeItem.querySelector(".liquid-dock-label");
+            miniIcon.innerHTML = "";
+            if (iconWrap) {
+                Array.from(iconWrap.children || []).forEach(function (child) {
+                    miniIcon.appendChild(child.cloneNode(true));
+                });
+            }
+            if (miniOrb) {
+                const labelText = labelEl ? labelEl.textContent.trim() : "Navigation";
+                miniOrb.setAttribute("aria-label", "Expand navigation (" + labelText + ")");
+            }
+        }
+
         function syncActiveClasses(nextIdx) {
             activeIdx = clamp(nextIdx, 0, items.length - 1);
             items.forEach(function (el, idx) {
@@ -96,6 +117,7 @@
                     el.removeAttribute("aria-current");
                 }
             });
+            syncMiniOrbIcon();
         }
 
         const state = {
@@ -107,6 +129,7 @@
             sheenX: 50,
             isDragging: false,
             hasMoved: false,
+            isMinimized: false,
             hoverIdx: null,
             rafId: null,
             lastTs: 0,
@@ -118,12 +141,16 @@
             pressedIdx: activeIdx,
             suppressClickUntil: 0,
             navTimer: null,
+            expandMeasureTimer: null,
             ignoreScrollUntil: 0,
             lastHandledEvent: null
         };
 
         /* Measure unscaled layout offsets directly so transforms never cause feedback jitter */
         function measureGeometry(preservePosition) {
+            if (shell.clientWidth > 0) {
+                dock.style.setProperty("--dock-expanded-w", shell.clientWidth + "px");
+            }
             const nextW = track.clientWidth;
             const nextH = track.clientHeight;
             if (!nextW || !nextH) return;
@@ -225,11 +252,11 @@
                 const scaleAlpha = 1 - Math.exp(-22 * rawDt);
                 state.scale += (state.targetScale - state.scale) * scaleAlpha;
             } else {
-                /* Fixed-timestep critically damped snap on release */
+                /* Fixed-timestep Swift-calibrated spring snap on release (response 0.30, damping 0.88) */
                 const steps = Math.max(1, Math.ceil(rawDt / 0.004));
                 const subDt = rawDt / steps;
-                const stiffness = 360;
-                const damping = 38; /* zeta ~= 1.0 (critically damped, no wobble) */
+                const stiffness = 438.65;
+                const damping = 36.86;
 
                 for (let s = 0; s < steps; s += 1) {
                     const force = (state.targetX - state.x) * stiffness - state.vx * damping;
@@ -306,7 +333,7 @@
 
             if (targetPath === currentPath) {
                 state.ignoreScrollUntil = performance.now() + 850;
-                shell.classList.remove("is-minimized");
+                setMinimized(false, "navigate");
 
                 if (targetHash) {
                     const section = document.querySelector(targetHash);
@@ -399,6 +426,11 @@
 
         function onPointerDown(event) {
             if (event.button !== undefined && event.button !== 0) return;
+            if (state.isMinimized) {
+                state.suppressClickUntil = performance.now() + 360;
+                setMinimized(false, "tap");
+                return;
+            }
             if (state.navTimer) {
                 window.clearTimeout(state.navTimer);
                 state.navTimer = null;
@@ -427,7 +459,7 @@
             state.hoverIdx = hitDroplet ? activeIdx : state.pressedIdx;
             state.lastHandledEvent = event;
 
-            shell.classList.remove("is-minimized");
+            setMinimized(false, "interact");
             dock.classList.add("is-grabbed");
             droplet.classList.add("is-grabbing");
 
@@ -589,42 +621,144 @@
             });
         });
 
-        /* Scroll behavior: minimize calmly when scrolling down, return immediately on scroll up */
-        let lastScrollY = window.scrollY || 0;
+        /* TabBarMinimizeHelper & TabBarMinimizeObserver translation: scroll-driven capsule minimization */
+        function setMinimized(nextMinimized, reason) {
+            const shouldMinimize = Boolean(nextMinimized) &&
+                minimizeBehavior !== "never" &&
+                !prefersReducedMotion();
+
+            if (state.isMinimized === shouldMinimize) {
+                return;
+            }
+
+            state.isMinimized = shouldMinimize;
+            shell.classList.toggle("is-minimized", shouldMinimize);
+
+            items.forEach(function (el) {
+                if (shouldMinimize) {
+                    el.setAttribute("tabindex", "-1");
+                } else {
+                    el.removeAttribute("tabindex");
+                }
+            });
+
+            if (miniOrb) {
+                miniOrb.setAttribute("tabindex", shouldMinimize ? "0" : "-1");
+                miniOrb.setAttribute("aria-hidden", shouldMinimize ? "false" : "true");
+            }
+
+            if (!shouldMinimize) {
+                if (reason === "tap" || reason === "hover" || reason === "api") {
+                    state.ignoreScrollUntil = performance.now() + 920;
+                }
+                if (state.expandMeasureTimer) {
+                    window.clearTimeout(state.expandMeasureTimer);
+                }
+                measureGeometry(false);
+                if (typeof window.setTimeout === "function") {
+                    state.expandMeasureTimer = window.setTimeout(function () {
+                        state.expandMeasureTimer = null;
+                        if (!state.isMinimized && !state.isDragging) {
+                            measureGeometry(false);
+                        }
+                    }, 380);
+                }
+            }
+
+            if (typeof CustomEvent === "function" && typeof window.dispatchEvent === "function") {
+                try {
+                    window.dispatchEvent(new CustomEvent("spendly:tabbarminimize", {
+                        detail: {
+                            isMinimized: state.isMinimized,
+                            behavior: minimizeBehavior,
+                            reason: reason || "auto"
+                        }
+                    }));
+                } catch (_err) {
+                    /* Ignore in minimal non-DOM environments */
+                }
+            }
+        }
+
+        if (miniOrb) {
+            miniOrb.addEventListener("click", function (event) {
+                event.preventDefault();
+                event.stopPropagation();
+                state.suppressClickUntil = performance.now() + 360;
+                setMinimized(false, "tap");
+                if (event.detail === 0 && items[activeIdx] && typeof items[activeIdx].focus === "function") {
+                    items[activeIdx].focus();
+                }
+            });
+        }
+
+        dock.addEventListener("pointerenter", function (event) {
+            if (state.isMinimized && event && event.pointerType === "mouse") {
+                setMinimized(false, "hover");
+            }
+        });
+
+        let lastScrollY = Math.max(0, window.scrollY || 0);
         let downDelta = 0;
+        let upDelta = 0;
 
         window.addEventListener("scroll", function () {
-            if (prefersReducedMotion()) {
-                shell.classList.remove("is-minimized");
+            if (prefersReducedMotion() || minimizeBehavior === "never") {
+                downDelta = 0;
+                upDelta = 0;
+                setMinimized(false, "disabled");
                 return;
             }
 
-            if (state.isDragging || performance.now() < state.ignoreScrollUntil) {
-                lastScrollY = window.scrollY || 0;
+            const docEl = document.documentElement;
+            const scrollH = docEl ? docEl.scrollHeight : 0;
+            const winH = window.innerHeight || 0;
+            const maxScroll = Math.max(0, scrollH - winH);
+            const rawY = window.scrollY || 0;
+
+            if (maxScroll < 130) {
+                downDelta = 0;
+                upDelta = 0;
+                lastScrollY = clamp(rawY, 0, maxScroll);
+                setMinimized(false, "shortPage");
                 return;
             }
 
-            const currentY = window.scrollY || 0;
+            const modalOpen = Boolean(document.querySelector && document.querySelector(".spendly-modal.is-open"));
+            if (state.isDragging || modalOpen || performance.now() < state.ignoreScrollUntil || dock.contains(document.activeElement)) {
+                lastScrollY = clamp(rawY, 0, maxScroll);
+                return;
+            }
+
+            /* Ignore iOS Safari top/bottom elastic overscroll bounce frames */
+            if (rawY < 0 || rawY > maxScroll) {
+                return;
+            }
+
+            const currentY = clamp(rawY, 0, maxScroll);
             const delta = currentY - lastScrollY;
             lastScrollY = currentY;
 
-            const docEl = document.documentElement;
-            const nearBottom = currentY + window.innerHeight >= (docEl ? docEl.scrollHeight : 0) - 96;
-
-            if (currentY < 100 || nearBottom || dock.contains(document.activeElement)) {
+            const nearBottom = currentY >= maxScroll - 44 && delta >= 0;
+            if (currentY <= 68 || nearBottom) {
                 downDelta = 0;
-                shell.classList.remove("is-minimized");
+                upDelta = 0;
+                setMinimized(false, currentY <= 68 ? "top" : "bottom");
                 return;
             }
 
             if (delta > 0) {
+                upDelta = 0;
                 downDelta += delta;
-                if (downDelta > 34 && currentY > 140) {
-                    shell.classList.add("is-minimized");
+                if (downDelta > 28 && currentY > 96) {
+                    setMinimized(true, "onScrollDown");
                 }
-            } else if (delta < -6) {
+            } else if (delta < 0) {
                 downDelta = 0;
-                shell.classList.remove("is-minimized");
+                upDelta += Math.abs(delta);
+                if (upDelta > 10) {
+                    setMinimized(false, "scrollUp");
+                }
             }
         }, { passive: true });
 
@@ -635,13 +769,19 @@
 
         if ("ResizeObserver" in window) {
             const ro = new ResizeObserver(function () {
-                if (state.isDragging) return;
+                if (shell.clientWidth > 0) {
+                    dock.style.setProperty("--dock-expanded-w", shell.clientWidth + "px");
+                }
+                if (state.isDragging || state.isMinimized) return;
                 measureGeometry(false);
             });
             ro.observe(track);
         } else {
             window.addEventListener("resize", function () {
-                if (state.isDragging) return;
+                if (shell.clientWidth > 0) {
+                    dock.style.setProperty("--dock-expanded-w", shell.clientWidth + "px");
+                }
+                if (state.isDragging || state.isMinimized) return;
                 measureGeometry(false);
             });
         }
@@ -695,6 +835,9 @@
                 }
             },
             setVisualActiveId: setVisualActiveId,
+            setMinimized: function (minimized) {
+                setMinimized(minimized, "api");
+            },
             refreshLens: function () {
                 rebuildLensStrip();
                 measureGeometry(state.isDragging);
@@ -706,7 +849,9 @@
                     targetX: state.targetX,
                     sx: state.scale,
                     sy: state.scale,
-                    isDragging: state.isDragging
+                    isDragging: state.isDragging,
+                    isMinimized: state.isMinimized,
+                    minimizeBehavior: minimizeBehavior
                 };
             }
         };

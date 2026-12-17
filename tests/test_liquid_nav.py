@@ -45,6 +45,8 @@ def test_public_pages_render_liquid_glass_dock_with_active_route(client, path, e
     assert 'id="liquidDock"' in html
     assert 'id="liquidDroplet"' in html
     assert 'id="liquidDropletLensStrip"' in html
+    assert 'id="liquidDockMiniOrb"' in html
+    assert 'data-tabbar-minimize="onScrollDown"' in html
     assert "liquid_nav.js" in html
 
     for label in ["Home", "Sign in", "Join", "Terms", "Privacy"]:
@@ -97,6 +99,9 @@ def test_liquid_glass_styles_and_physics_script_requirements():
     assert "backdrop-filter:" in style_css
     assert "mask-image:" in style_css
     assert ".liquid-dock-shell.is-minimized" in style_css
+    assert ".liquid-dock-mini-orb" in style_css
+    assert "--ease-apple-spring" in style_css
+    assert "width: 54px;" in style_css
 
     for token in [
         "pointerdown",
@@ -325,6 +330,36 @@ for (let i = 0; i < 40; i++) {{
 assert.strictEqual(rafQueue.size, 0, "Snap animation should settle idle cleanly");
 assert(Math.abs(readLeftPx() - 160) < 0.2, "Droplet did not settle cleanly on target slot");
 assert(dock.classList.contains("has-droplet-ready"), "Droplet vanished after release");
+
+// 2. TabBarMinimizeObserver: downward scroll collapses dock without vanishing, iOS bounce is ignored, upward scroll or tap restores
+sandbox.document.documentElement.scrollHeight = 1600;
+function triggerScroll(y) {{
+    sandbox.window.scrollY = y;
+    (winListeners.scroll || []).forEach((fn) => fn());
+}}
+triggerScroll(60);
+assert.strictEqual(sandbox.window.SpendlyLiquidNav.getState().isMinimized, false, "Should not minimize on shallow initial scroll");
+triggerScroll(140);
+assert.strictEqual(sandbox.window.SpendlyLiquidNav.getState().isMinimized, true, "Should minimize when scrolling down past threshold");
+assert(shell.classList.contains("is-minimized"), "Shell must carry .is-minimized");
+
+// Simulate negative iOS Safari elastic bounce (-20px) and bottom bounce (> maxScroll): must stay minimized without flicker
+triggerScroll(-20);
+assert.strictEqual(sandbox.window.SpendlyLiquidNav.getState().isMinimized, true, "Top rubber-band bounce must not flicker minimized state");
+triggerScroll(920);
+assert.strictEqual(sandbox.window.SpendlyLiquidNav.getState().isMinimized, true, "Bottom rubber-band bounce must not flicker minimized state");
+
+// Upward scroll (> 10px delta) cleanly restores expanded bar
+triggerScroll(140);
+triggerScroll(118);
+assert.strictEqual(sandbox.window.SpendlyLiquidNav.getState().isMinimized, false, "Upward scroll should restore full dock capsule");
+
+// Manual API minimize + pointer tap on minimized capsule restores expanded bar without starting accidental drag
+sandbox.window.SpendlyLiquidNav.setMinimized(true);
+assert.strictEqual(sandbox.window.SpendlyLiquidNav.getState().isMinimized, true);
+dock.dispatchEvent({{ type: "pointerdown", button: 0, pointerId: 9, clientX: 20, clientY: 129, pointerType: "touch" }});
+assert.strictEqual(sandbox.window.SpendlyLiquidNav.getState().isMinimized, false, "Tapping minimized capsule must expand bar");
+assert.strictEqual(sandbox.window.SpendlyLiquidNav.getState().isDragging, false, "Expand tap must not start accidental item drag");
 """
     res = subprocess.run([node_bin, "-e", harness], capture_output=True, text=True, check=False)
     assert res.returncode == 0, f"Node physics verification failed:\nSTDOUT: {res.stdout}\nSTDERR: {res.stderr}"
