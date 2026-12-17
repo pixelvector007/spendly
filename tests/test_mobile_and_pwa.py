@@ -309,3 +309,42 @@ assert(freqBtns[1].classList.contains("is-selected"), "Multi-row drag from botto
     res = subprocess.run([node_bin, "-e", script], capture_output=True, text=True, check=False)
     assert res.returncode == 0, f"Mobile slider runtime check failed:\\nSTDOUT: {res.stdout}\\nSTDERR: {res.stderr}"
 
+
+def test_landing_demo_video_modal_serves_mp4_and_bypasses_sw_range_cache(isolated_client):
+    """Landing 'How Spendly works' modal embeds local MP4 tutorial with range support & SW bypass."""
+    landing_html = isolated_client.get("/").get_data(as_text=True)
+    assert 'id="howItWorksModal"' in landing_html
+    assert 'id="howItWorksVideo"' in landing_html
+    assert "<video" in landing_html
+    assert "muted" in landing_html
+    assert "playsinline" in landing_html
+    assert "/static/video/spendly-demo.mp4" in landing_html
+    assert "/static/video/spendly-demo-poster.png" in landing_html
+    assert "dQw4w9WgXcQ" not in landing_html
+
+    video_resp = isolated_client.get("/static/video/spendly-demo.mp4")
+    assert video_resp.status_code == 200
+    assert video_resp.mimetype == "video/mp4"
+    video_bytes = video_resp.get_data()
+    assert len(video_bytes) > 10000
+
+    poster_resp = isolated_client.get("/static/video/spendly-demo-poster.png")
+    assert poster_resp.status_code == 200
+    assert poster_resp.mimetype == "image/png"
+    assert len(poster_resp.get_data()) > 1000
+
+    range_resp = isolated_client.get(
+        "/static/video/spendly-demo.mp4",
+        headers={"Range": "bytes=0-1023"},
+    )
+    assert range_resp.status_code == 206
+    assert range_resp.headers.get("Content-Range", "").startswith("bytes 0-1023/")
+    assert len(range_resp.get_data()) == 1024
+
+    sw_js = (ROOT_DIR / "static" / "sw.js").read_text(encoding="utf-8")
+    assert '"/static/video/"' in sw_js
+    assert 'req.headers.has("range")' in sw_js
+
+    landing_css = (ROOT_DIR / "static" / "css" / "landing.css").read_text(encoding="utf-8")
+    assert ".video-modal-body video" in landing_css
+

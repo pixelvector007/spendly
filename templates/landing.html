@@ -267,13 +267,17 @@
             <button type="button" class="video-modal-close" id="closeHowItWorksBtn" aria-label="Close modal">&times;</button>
         </div>
         <div class="video-modal-body">
-            <iframe
+            <video
                 id="howItWorksVideo"
-                src="https://www.youtube.com/embed/dQw4w9WgXcQ"
-                title="How Spendly works"
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                allowfullscreen>
-            </iframe>
+                controls
+                muted
+                playsinline
+                preload="metadata"
+                poster="{{ url_for('static', filename='video/spendly-demo-poster.png') }}"
+                aria-label="How Spendly works video tutorial">
+                <source src="{{ url_for('static', filename='video/spendly-demo.mp4') }}" type="video/mp4">
+                Your browser does not support embedded demo videos.
+            </video>
         </div>
     </div>
 </div>
@@ -286,19 +290,15 @@
         const openBtn = document.getElementById('openHowItWorksBtn');
         const closeBtn = document.getElementById('closeHowItWorksBtn');
         const modal = document.getElementById('howItWorksModal');
-        const videoFrame = document.getElementById('howItWorksVideo');
+        const videoEl = document.getElementById('howItWorksVideo');
 
-        if (openBtn && closeBtn && modal && videoFrame) {
-            const videoSrc = videoFrame.getAttribute('src') || '';
+        if (openBtn && closeBtn && modal && videoEl) {
             let resetTimer = null;
 
             function openModal() {
                 if (resetTimer) {
                     window.clearTimeout(resetTimer);
                     resetTimer = null;
-                }
-                if (videoSrc && videoFrame.getAttribute('src') !== videoSrc) {
-                    videoFrame.setAttribute('src', videoSrc);
                 }
                 modal.classList.add('is-open');
                 modal.setAttribute('aria-hidden', 'false');
@@ -307,26 +307,55 @@
                 } else {
                     document.body.style.overflow = 'hidden';
                 }
+                const reduced = window.SpendlyMotion && typeof window.SpendlyMotion.prefersReducedMotion === 'function'
+                    ? window.SpendlyMotion.prefersReducedMotion()
+                    : false;
+                if (!reduced && typeof videoEl.play === 'function') {
+                    const playPromise = videoEl.play();
+                    if (playPromise && typeof playPromise.catch === 'function') {
+                        playPromise.catch(function () {
+                            /* Browser may require explicit media tap; native controls stay visible */
+                        });
+                    }
+                }
                 window.requestAnimationFrame(function () {
                     closeBtn.focus();
                 });
             }
 
+            function resetVideoPlayback() {
+                if (typeof videoEl.pause === 'function') {
+                    videoEl.pause();
+                }
+                try {
+                    if (!Number.isNaN(videoEl.currentTime) && videoEl.currentTime > 0) {
+                        videoEl.currentTime = 0;
+                    }
+                } catch (_err) {
+                    /* Ignore seek reset before metadata loads */
+                }
+            }
+
             function closeModal() {
                 modal.classList.remove('is-open');
                 modal.setAttribute('aria-hidden', 'true');
+                if (typeof videoEl.pause === 'function') {
+                    videoEl.pause();
+                }
                 if (window.SpendlyMotion && typeof window.SpendlyMotion.unlockBodyScroll === 'function') {
                     window.SpendlyMotion.unlockBodyScroll();
                 } else {
                     document.body.style.overflow = '';
                 }
-                const reduced = window.SpendlyMotion && window.SpendlyMotion.prefersReducedMotion();
+                const reduced = window.SpendlyMotion && typeof window.SpendlyMotion.prefersReducedMotion === 'function'
+                    ? window.SpendlyMotion.prefersReducedMotion()
+                    : false;
                 if (reduced) {
-                    videoFrame.setAttribute('src', '');
+                    resetVideoPlayback();
                 } else {
                     resetTimer = window.setTimeout(function () {
                         if (!modal.classList.contains('is-open')) {
-                            videoFrame.setAttribute('src', '');
+                            resetVideoPlayback();
                         }
                     }, 260);
                 }

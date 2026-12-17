@@ -48,8 +48,14 @@ self.addEventListener("fetch", (event) => {
         return;
     }
 
-    /* Never cache financial APIs, uploaded media/receipts, or authenticated documents */
-    if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/media/") || url.pathname === "/sw.js") {
+    /* Never cache financial APIs, uploaded media/receipts, range video streams, or authenticated documents */
+    if (
+        url.pathname.startsWith("/api/") ||
+        url.pathname.startsWith("/media/") ||
+        url.pathname.startsWith("/static/video/") ||
+        url.pathname === "/sw.js" ||
+        req.headers.has("range")
+    ) {
         return;
     }
 
