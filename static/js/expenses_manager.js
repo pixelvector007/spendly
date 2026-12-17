@@ -196,8 +196,11 @@
 
     function initDashboardExperience() {
         const dashboardSection = document.querySelector("[data-financial-app]") || document.getElementById("profileDashboard");
-        if (!dashboardSection) return;
-        const defaultLimit = parseInt(dashboardSection.getAttribute("data-default-limit") || "5", 10) || 5;
+        const expenseModalRoot = document.getElementById("expenseFormModal");
+        if (!dashboardSection && !expenseModalRoot) return;
+        const defaultLimit = dashboardSection
+            ? (parseInt(dashboardSection.getAttribute("data-default-limit") || "5", 10) || 5)
+            : 5;
 
         /* -------------------------------------------------------------- */
         /* DOM References                                                 */
@@ -336,6 +339,7 @@
             document.getElementById("openAddExpenseBtn"),
             document.getElementById("txAddExpenseBtn"),
             document.getElementById("mobileFabAddExpense"),
+            document.getElementById("desktopDockAddExpenseBtn"),
             emptyAddBtn,
             categoryEmptyAddBtn
         ].concat(Array.from(document.querySelectorAll("[data-open-add-expense='true']"))).filter(Boolean)));
@@ -370,7 +374,7 @@
         let activeExactDate = "";
         let activeExactDateLabel = "";
         let showAllTransactions = false;
-        let activePeriod = dashboardSection.getAttribute("data-active-period") || "all";
+        let activePeriod = dashboardSection ? (dashboardSection.getAttribute("data-active-period") || "all") : "all";
         let activeStartDate = startInput ? startInput.value : "";
         let activeEndDate = endInput ? endInput.value : "";
         let currentPeriodStart = activeStartDate;
@@ -2316,6 +2320,9 @@
         }
 
         function loadPeriodOverview(period, startDate, endDate, options) {
+            if (!dashboardSection) {
+                return Promise.resolve(null);
+            }
             const opts = options || {};
             activePeriod = period || "all";
             activeStartDate = startDate || "";
@@ -2625,7 +2632,10 @@
                         keywords: "add new create expense spend log",
                         perform: function () { openExpenseModal("create"); },
                     },
-                    {
+                ];
+
+                if (searchInput) {
+                    actions.push({
                         id: "action-search-tx",
                         group: "Quick Actions",
                         icon: "⌕",
@@ -2634,13 +2644,11 @@
                         tag: "Focus",
                         keywords: "search find filter expenses",
                         perform: function () {
-                            if (searchInput) {
-                                searchInput.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "center" });
-                                searchInput.focus();
-                            }
+                            searchInput.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "center" });
+                            searchInput.focus();
                         },
-                    },
-                ];
+                    });
+                }
 
                 if (activeCategory !== "all" || activeSearch.trim() !== "" || activeExactDate !== "") {
                     actions.push({
@@ -2687,7 +2695,7 @@
         }
 
         function initDockScrollSync() {
-            if (dashboardSection.id !== "profileDashboard") {
+            if (!dashboardSection || dashboardSection.id !== "profileDashboard") {
                 return;
             }
             if (!window.SpendlyLiquidNav || typeof window.SpendlyLiquidNav.setVisualActiveId !== "function") {
@@ -2754,13 +2762,19 @@
 
         (function checkDeepLinkEditExpense() {
             const params = new URLSearchParams(window.location.search);
+            const openCreate = params.get("add_expense") === "1";
             const editId = parseInt(params.get("edit_expense") || "", 10);
-            if (!editId) return;
+            if (!openCreate && !editId) return;
+            params.delete("add_expense");
             params.delete("edit_expense");
             const cleanSearch = params.toString();
             const cleanUrl = window.location.pathname + (cleanSearch ? ("?" + cleanSearch) : "") + window.location.hash;
             if (window.history && typeof window.history.replaceState === "function") {
                 window.history.replaceState(null, "", cleanUrl);
+            }
+            if (openCreate) {
+                openExpenseModal("create");
+                return;
             }
             const existingRow = tbody ? tbody.querySelector('.tx-row[data-id="' + editId + '"]') : null;
             if (existingRow) {
@@ -2792,7 +2806,7 @@
         });
     }
 
-    if (document.querySelector("[data-financial-app]") || document.getElementById("profileDashboard")) {
+    if (document.querySelector("[data-financial-app]") || document.getElementById("profileDashboard") || document.getElementById("expenseFormModal")) {
         initDashboardExperience();
     } else if (document.readyState === "loading") {
         document.addEventListener("DOMContentLoaded", initDashboardExperience);

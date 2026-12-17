@@ -64,33 +64,52 @@
         let dropletH = 0;
         let slots = [];
 
+        function normalizePath(p) {
+            const clean = String(p || "/").replace(/\/+$/, "");
+            return clean || "/";
+        }
+
         function resolveInitialActiveIndex() {
-            const path = window.location.pathname || "/";
+            const hasServerActiveAttr = typeof shell.hasAttribute === "function" && shell.hasAttribute("data-active-dock-id");
+            if (hasServerActiveAttr) {
+                const serverActiveId = (shell.getAttribute("data-active-dock-id") || "").trim();
+                if (!serverActiveId) {
+                    return -1;
+                }
+                const serverMatch = items.findIndex(function (el) {
+                    return (el.getAttribute("data-dock-id") || "").trim() === serverActiveId;
+                });
+                if (serverMatch !== -1) {
+                    return serverMatch;
+                }
+            }
+
+            const path = normalizePath(window.location.pathname || "/");
             const hash = window.location.hash || "";
 
             if (hash) {
                 const hashMatch = items.findIndex(function (el) {
-                    return el.getAttribute("data-dock-path") === path && el.getAttribute("data-dock-hash") === hash;
+                    return normalizePath(el.getAttribute("data-dock-path")) === path && el.getAttribute("data-dock-hash") === hash;
                 });
                 if (hashMatch !== -1) return hashMatch;
             }
 
+            const pathMatch = items.findIndex(function (el) {
+                return normalizePath(el.getAttribute("data-dock-path")) === path && !el.getAttribute("data-dock-hash");
+            });
+            if (pathMatch !== -1) return pathMatch;
+
             const domActive = items.findIndex(function (el) {
                 return el.classList.contains("is-active") || el.getAttribute("aria-current") === "page";
             });
-            if (domActive !== -1) return domActive;
-
-            const pathMatch = items.findIndex(function (el) {
-                return el.getAttribute("data-dock-path") === path && !el.getAttribute("data-dock-hash");
-            });
-            return pathMatch !== -1 ? pathMatch : 0;
+            return domActive !== -1 ? domActive : 0;
         }
 
         let activeIdx = resolveInitialActiveIndex();
 
         function syncMiniOrbIcon() {
             if (!miniIcon) return;
-            const activeItem = items[activeIdx];
+            const activeItem = (activeIdx >= 0 && items[activeIdx]) ? items[activeIdx] : items[0];
             if (!activeItem) return;
             const iconWrap = activeItem.querySelector(".liquid-dock-icon");
             const labelEl = activeItem.querySelector(".liquid-dock-label");
@@ -107,7 +126,18 @@
         }
 
         function syncActiveClasses(nextIdx) {
+            if (nextIdx < 0) {
+                activeIdx = -1;
+                items.forEach(function (el) {
+                    el.classList.remove("is-active");
+                    el.removeAttribute("aria-current");
+                });
+                dock.classList.add("has-no-active-slot");
+                syncMiniOrbIcon();
+                return;
+            }
             activeIdx = clamp(nextIdx, 0, items.length - 1);
+            dock.classList.remove("has-no-active-slot");
             items.forEach(function (el, idx) {
                 const isCurr = idx === activeIdx;
                 el.classList.toggle("is-active", isCurr);
@@ -429,7 +459,7 @@
                 hoverState.items[i].targetShift = shiftT;
             }
 
-            hoverState.dropletTarget = hoverState.items[activeIdx]
+            hoverState.dropletTarget = (activeIdx >= 0 && hoverState.items[activeIdx])
                 ? hoverState.items[activeIdx].targetMag
                 : 0;
 
@@ -468,7 +498,8 @@
             droplet.style.width = dropletW.toFixed(2) + "px";
             droplet.style.height = dropletH.toFixed(2) + "px";
 
-            const activeCenter = slots[activeIdx] ? slots[activeIdx].centerX : trackW / 2;
+            const fallbackIdx = activeIdx >= 0 ? activeIdx : 0;
+            const activeCenter = slots[fallbackIdx] ? slots[fallbackIdx].centerX : trackW / 2;
             if (!state.isDragging) {
                 state.targetX = activeCenter;
             }
@@ -718,6 +749,7 @@
 
         function onPointerDown(event) {
             if (event.button !== undefined && event.button !== 0) return;
+            if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
             if (state.isMinimized) {
                 state.suppressClickUntil = performance.now() + 360;
                 setMinimized(false, "tap");
@@ -748,7 +780,7 @@
             state.pressedIdx = findNearestSlotIndex(localX);
             state.grabOffset = hitDroplet ? clamp(localX - state.x, -dropletHalf, dropletHalf) : 0;
             state.targetScale = 1.03;
-            state.hoverIdx = hitDroplet ? activeIdx : state.pressedIdx;
+            state.hoverIdx = hitDroplet ? (activeIdx >= 0 ? activeIdx : state.pressedIdx) : state.pressedIdx;
             state.lastHandledEvent = event;
 
             setMinimized(false, "interact");
@@ -851,7 +883,9 @@
             droplet.classList.remove("is-grabbing");
 
             if (!validDrop) {
-                state.targetX = slots[activeIdx].centerX;
+                if (activeIdx >= 0 && slots[activeIdx]) {
+                    state.targetX = slots[activeIdx].centerX;
+                }
                 state.vx *= 0.2;
                 ensurePhysicsLoop();
                 return;
@@ -925,6 +959,9 @@
 
         items.forEach(function (item, idx) {
             item.addEventListener("click", function (event) {
+                if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+                    return;
+                }
                 event.preventDefault();
                 if (performance.now() < state.suppressClickUntil) {
                     return;
@@ -1129,10 +1166,33 @@
         window.addEventListener("hashchange", function () {
             const nextIdx = resolveInitialActiveIndex();
             syncActiveClasses(nextIdx);
-            if (slots[nextIdx]) {
+            if (nextIdx >= 0 && slots[nextIdx]) {
                 state.targetX = slots[nextIdx].centerX;
                 ensurePhysicsLoop();
             }
+        });
+
+        window.addEventListener("pageshow", function () {
+            if (state.navTimer) {
+                window.clearTimeout(state.navTimer);
+                state.navTimer = null;
+            }
+            state.isDragging = false;
+            state.hasMoved = false;
+            state.pointerId = null;
+            state.hoverIdx = null;
+            dock.classList.remove("is-grabbed");
+            droplet.classList.remove("is-grabbing");
+            resetHoverImmediate();
+
+            const mainContent = document.querySelector(".main-content");
+            if (mainContent) {
+                mainContent.classList.remove("is-leaving");
+            }
+
+            const nextIdx = resolveInitialActiveIndex();
+            syncActiveClasses(nextIdx);
+            measureGeometry(false);
         });
 
         function setVisualActiveId(dockId) {

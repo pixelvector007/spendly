@@ -350,8 +350,11 @@
         </form>
     </div>
 </div>
+
+{% include "partials/expense_form_modal.html" %}
 {% endblock %}
 
 {% block scripts %}
 <script src="{{ url_for('static', filename='js/profile_editor.js') }}"></script>
+<script src="{{ url_for('static', filename='js/expenses_manager.js') }}"></script>
 {% endblock %}

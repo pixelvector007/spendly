@@ -154,6 +154,9 @@ def register_page_routes(app: Flask) -> None:
             avatar_url=avatar_url_for(user["profile_picture"]),
             member_since=format_member_since(user["created_at"]),
             account_created_date=format_account_created_date(user["created_at"]),
+            expense_categories=PREDEFINED_EXPENSE_CATEGORIES,
+            payment_methods=PAYMENT_METHODS,
+            default_expense_date=date.today().isoformat(),
         )
 
     @app.route("/expenses/add", methods=["GET", "POST"], endpoint="add_expense")

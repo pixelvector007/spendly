@@ -780,6 +780,7 @@ select {
 .nav-cta,
 .nav-cmd-trigger,
 .fab-add-btn,
+.desktop-dock-add-btn,
 .spendly-modal-close,
 .liquid-dock-item,
 .period-pill,
@@ -2076,6 +2077,114 @@ body.has-modal-open .fab-add-btn {
     width: min(378px, calc(100vw - 1.5rem));
 }
 
+.desktop-dock-add-btn {
+    display: none;
+}
+
+@media (min-width: 601px) {
+    .liquid-dock-stage {
+        position: fixed;
+        left: 50%;
+        bottom: max(0.95rem, env(safe-area-inset-bottom, 0px));
+        z-index: 160;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        width: max-content;
+        max-width: calc(100vw - 1.5rem);
+        transform: translate3d(-50%, 0, 0);
+        pointer-events: none;
+    }
+
+    .liquid-dock-stage .liquid-dock-shell {
+        position: relative;
+        left: auto;
+        bottom: auto;
+        transform: none;
+        flex-shrink: 0;
+        max-width: calc(100vw - 1.5rem);
+    }
+
+    .liquid-dock-stage.has-desktop-add .liquid-dock-shell {
+        max-width: calc(100vw - 1.5rem - 66px);
+    }
+
+    .liquid-dock-stage .liquid-dock-shell.is-minimized {
+        transform: translate3d(0, 2px, 0);
+    }
+
+    .desktop-dock-add-btn {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        width: 54px;
+        height: 54px;
+        padding: 0;
+        border-radius: 9999px;
+        border: 1px solid rgba(255, 255, 255, 0.24);
+        background-color: var(--accent);
+        background-image: linear-gradient(170deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0) 56%);
+        color: var(--on-accent);
+        box-shadow:
+            inset 0 1px 0 rgba(255, 255, 255, 0.34),
+            0 8px 20px -6px rgba(15, 23, 42, 0.20),
+            0 2px 8px var(--accent-light);
+        cursor: pointer;
+        pointer-events: auto;
+        -webkit-tap-highlight-color: transparent;
+        transition: transform var(--dur-capsule-morph) var(--ease-apple-spring, var(--ease-spring)),
+                    background-color 180ms var(--ease-out),
+                    border-color 180ms var(--ease-out),
+                    box-shadow 180ms var(--ease-out),
+                    opacity 180ms var(--ease-out);
+    }
+
+    .desktop-dock-add-btn svg {
+        width: 22px;
+        height: 22px;
+        display: block;
+        flex-shrink: 0;
+    }
+
+    .desktop-dock-add-btn:hover {
+        background-color: var(--accent-hover);
+        border-color: rgba(255, 255, 255, 0.36);
+        transform: translate3d(0, -1px, 0) scale(1.04);
+        box-shadow:
+            inset 0 1px 0 rgba(255, 255, 255, 0.40),
+            0 12px 24px -6px rgba(15, 23, 42, 0.22),
+            0 4px 12px var(--accent-border);
+    }
+
+    .desktop-dock-add-btn:active {
+        transform: scale(0.95);
+    }
+
+    .desktop-dock-add-btn:focus-visible {
+        outline: none;
+        box-shadow: var(--focus-ring);
+    }
+
+    .liquid-dock-stage .liquid-dock-shell.is-minimized ~ .desktop-dock-add-btn {
+        transform: translate3d(-129px, 2px, 0);
+    }
+
+    .liquid-dock-stage .liquid-dock-shell.is-minimized ~ .desktop-dock-add-btn:hover {
+        transform: translate3d(-129px, 1px, 0) scale(1.04);
+    }
+
+    .liquid-dock-stage .liquid-dock-shell.is-minimized ~ .desktop-dock-add-btn:active {
+        transform: translate3d(-129px, 2px, 0) scale(0.95);
+    }
+
+    body.has-modal-open .desktop-dock-add-btn {
+        pointer-events: none;
+    }
+}
+
 /* Photos-inspired minimized capsule: contracts smoothly into a floating active-tab glass orb */
 .liquid-dock-shell.is-minimized {
     transform: translate3d(-50%, 2px, 0);
@@ -2313,7 +2422,6 @@ html.has-svg-backdrop-lens .liquid-dock-glass {
     transition: opacity 200ms var(--ease-out);
 }
 
-.liquid-dock-item:hover::before,
 .liquid-dock-item.is-target::before {
     opacity: 1;
 }
@@ -2322,9 +2430,22 @@ html.has-svg-backdrop-lens .liquid-dock-glass {
     opacity: 0;
 }
 
-.liquid-dock-item:hover,
 .liquid-dock-item.is-target {
-    color: var(--ink);
+    color: var(--theme-accent-text);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .liquid-dock-item:hover::before {
+        opacity: 1;
+    }
+
+    .liquid-dock-item:hover {
+        color: var(--theme-accent-text);
+    }
+
+    .liquid-dock-item:hover .dock-user-avatar-img {
+        border-color: var(--theme-accent-text);
+    }
 }
 
 .liquid-dock-item:active {
@@ -2335,6 +2456,11 @@ html.has-svg-backdrop-lens .liquid-dock-glass {
 .liquid-dock:not(.has-droplet-ready) .liquid-dock-item.is-active {
     color: var(--theme-accent-text);
     font-weight: 600;
+}
+
+.liquid-dock-item.is-active .dock-user-avatar-img,
+.liquid-dock-item.is-target .dock-user-avatar-img {
+    border-color: var(--theme-accent-text);
 }
 
 .liquid-dock.has-droplet-ready .liquid-dock-item.is-active .liquid-dock-icon svg {
@@ -2427,6 +2553,10 @@ html.has-svg-backdrop-lens .liquid-dock-glass {
 .liquid-dock.has-droplet-ready .liquid-droplet {
     opacity: 1;
     pointer-events: none;
+}
+
+.liquid-dock.has-no-active-slot .liquid-droplet {
+    opacity: 0;
 }
 
 .liquid-droplet.is-grabbing {
@@ -3523,6 +3653,14 @@ html.has-svg-backdrop-lens .liquid-droplet-refract {
         flex-shrink: 0;
     }
 
+    .liquid-dock-stage {
+        display: contents;
+    }
+
+    .desktop-dock-add-btn {
+        display: none;
+    }
+
     .liquid-dock-shell {
         bottom: max(0.8rem, env(safe-area-inset-bottom, 0px));
         width: min(304px, calc(100vw - 1.25rem));
@@ -4240,7 +4378,8 @@ html.has-svg-backdrop-lens .liquid-droplet-refract {
     .liquid-droplet-refract,
     .liquid-droplet-rim,
     .liquid-slider-pill,
-    .fab-add-btn {
+    .fab-add-btn,
+    .desktop-dock-add-btn {
         transition-duration: 0.01ms !important;
     }
 

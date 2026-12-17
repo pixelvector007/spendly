@@ -1717,6 +1717,12 @@
         if (document.body && document.getElementById("mobileFabAddExpense")) {
             document.body.classList.add("has-mobile-fab");
         }
+        const desktopDockAddBtn = document.getElementById("desktopDockAddExpenseBtn");
+        if (desktopDockAddBtn && !document.getElementById("expenseFormModal")) {
+            desktopDockAddBtn.addEventListener("click", function () {
+                window.location.href = "/expenses?add_expense=1";
+            });
+        }
         initThemeSystem();
         initNavbarScroll();
         initNavbarAccountMenu();

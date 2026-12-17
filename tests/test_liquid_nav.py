@@ -844,3 +844,225 @@ assert(catBtns[4].classList.contains("is-selected"), "2D category drag should se
     res = subprocess.run([node_bin, "-e", harness], capture_output=True, text=True, check=False)
     assert res.returncode == 0, f"SpendlyLiquidSlider test failed:\nSTDOUT: {res.stdout}\nSTDERR: {res.stderr}"
 
+
+def test_desktop_dock_add_expense_button_and_active_route_separation(client):
+    """Desktop Add Expense button renders outside the 4-item dock, shares mobile icon, and routes keep single active item."""
+    import re
+
+    for pub_path in ("/", "/login", "/register", "/terms", "/privacy"):
+        pub_html = client.get(pub_path).get_data(as_text=True)
+        assert 'id="desktopDockAddExpenseBtn"' not in pub_html
+
+    client.post("/login", data={"email": "demo@spendly.com", "password": "demo123"})
+
+    for route, expected_id in [
+        ("/dashboard", "home"),
+        ("/expenses", "expenses"),
+        ("/analytics", "analytics"),
+        ("/profile", "profile"),
+    ]:
+        html = client.get(route).get_data(as_text=True)
+        assert 'id="liquidDockStage"' in html
+        assert f'data-active-dock-id="{expected_id}"' in html
+        assert 'id="desktopDockAddExpenseBtn"' in html
+        assert 'id="expenseFormModal"' in html
+
+        # Add Expense button must sit outside #liquidDock / #liquidDockShell
+        dock_close_idx = html.index("</nav>")
+        add_btn_idx = html.index('id="desktopDockAddExpenseBtn"')
+        assert add_btn_idx > dock_close_idx
+
+        # Exactly 4 nav items and exactly 1 active item matching expected_id
+        dock_section = html[html.index('id="liquidDockItems"') : dock_close_idx]
+        assert len(re.findall(r'class="liquid-dock-item', dock_section)) == 4
+        assert len(re.findall(r'class="liquid-dock-item is-active"', dock_section)) == 1
+        assert len(re.findall(r'aria-current="page"', dock_section)) == 1
+        active_match = re.search(
+            r'class="liquid-dock-item is-active"[^>]*data-dock-id="([^"]+)"',
+            dock_section,
+        )
+        assert active_match is not None and active_match.group(1) == expected_id
+
+        # Desktop add button reuses the exact same '+' SVG paths as mobile FAB
+        desktop_svg = re.search(
+            r'id="desktopDockAddExpenseBtn"[^>]*>\s*(<svg[^>]*>.*?</svg>)',
+            html,
+            re.DOTALL,
+        )
+        assert desktop_svg is not None
+        assert '<path d="M12 5v14"/><path d="M5 12h14"/>' in desktop_svg.group(1)
+
+    # Non-dock authenticated page (/budgets) must not falsely highlight Home
+    budgets_html = client.get("/budgets").get_data(as_text=True)
+    assert 'data-active-dock-id=""' in budgets_html
+    assert 'id="desktopDockAddExpenseBtn"' in budgets_html
+    budgets_dock = budgets_html[budgets_html.index('id="liquidDockItems"') : budgets_html.index("</nav>")]
+    assert "is-active" not in budgets_dock
+
+    # CSS enforces hover blue color on fine pointers, desktop Add button styling, and mobile non-duplication
+    style_css = (ROOT_DIR / "static" / "css" / "style.css").read_text(encoding="utf-8")
+    assert ".desktop-dock-add-btn" in style_css
+    assert ".liquid-dock-item:hover {\n        color: var(--theme-accent-text);" in style_css
+
+
+def test_liquid_dock_route_priority_and_pageshow_bfcache_restore():
+    """Route resolution overrides stale active DOM classes and pageshow restores true route active state."""
+    node_bin = shutil.which("node") or "/opt/homebrew/bin/node"
+    assert Path(node_bin).exists(), "Node binary required for bfcache restoration JS test"
+
+    liquid_js_path = (ROOT_DIR / "static" / "js" / "liquid_nav.js").as_posix()
+    harness = f"""
+const fs = require("fs");
+const vm = require("vm");
+const assert = require("assert");
+
+function makeClassList(initial = []) {{
+    const set = new Set(initial);
+    return {{
+        add: (...cls) => cls.forEach((c) => set.add(c)),
+        remove: (...cls) => cls.forEach((c) => set.delete(c)),
+        toggle: (c, force) => {{
+            if (force === undefined) {{
+                if (set.has(c)) {{ set.delete(c); return false; }}
+                set.add(c); return true;
+            }}
+            if (force) set.add(c); else set.delete(c);
+            return Boolean(force);
+        }},
+        contains: (c) => set.has(c),
+    }};
+}}
+
+function makeStyle() {{
+    const props = {{}};
+    return {{
+        setProperty: (k, v) => {{ props[k] = String(v); }},
+        getPropertyValue: (k) => props[k] || "",
+    }};
+}}
+
+function makeNode(tag, opts = {{}}) {{
+    const listeners = {{}};
+    const attrs = Object.assign({{}}, opts.attrs || {{}});
+    const el = {{
+        tagName: tag.toUpperCase(),
+        id: opts.id || "",
+        classList: makeClassList(opts.classes || []),
+        style: makeStyle(),
+        children: [],
+        clientWidth: opts.clientWidth || 0,
+        clientHeight: opts.clientHeight || 0,
+        offsetLeft: opts.offsetLeft || 0,
+        offsetWidth: opts.offsetWidth || 0,
+        setAttribute: (k, v) => {{ attrs[k] = String(v); }},
+        getAttribute: (k) => (k in attrs ? attrs[k] : null),
+        hasAttribute: (k) => k in attrs,
+        removeAttribute: (k) => {{ delete attrs[k]; }},
+        appendChild: (c) => {{ c.parentNode = el; el.children.push(c); return c; }},
+        querySelector: (sel) => sel.startsWith(".") ? (el.children.find((c) => c.classList.contains(sel.slice(1))) || null) : null,
+        querySelectorAll: (sel) => sel.startsWith(".") ? el.children.filter((c) => c.classList.contains(sel.slice(1))) : [],
+        closest: () => null,
+        matches: () => false,
+        focus: () => {{}},
+        cloneNode: () => makeNode(tag, opts),
+        getBoundingClientRect: () => opts.rect || {{ left: 0, top: 0, right: 304, bottom: 46, width: 304, height: 46 }},
+        addEventListener: (ev, fn) => {{ listeners[ev] = listeners[ev] || []; listeners[ev].push(fn); }},
+        dispatchEvent: (ev) => {{ (listeners[ev.type] || []).forEach((fn) => fn(ev)); }},
+        set innerHTML(_v) {{ el.children = []; }},
+    }};
+    return el;
+}}
+
+const routes = [
+    ["home", "/dashboard"],
+    ["expenses", "/expenses"],
+    ["analytics", "/analytics"],
+    ["profile", "/profile"],
+];
+// Intentionally put stale is-active on Home while page is /analytics
+const dockItems = routes.map(([id, path], i) => {{
+    const item = makeNode("a", {{
+        classes: i === 0 ? ["liquid-dock-item", "is-active"] : ["liquid-dock-item"],
+        offsetLeft: i * 76,
+        offsetWidth: 76,
+        attrs: {{ "data-dock-id": id, "data-dock-path": path, "href": path }},
+    }});
+    if (i === 0) item.setAttribute("aria-current", "page");
+    item.appendChild(makeNode("span", {{ classes: ["liquid-dock-icon"] }}));
+    item.appendChild(makeNode("span", {{ classes: ["liquid-dock-label"] }}));
+    return item;
+}});
+
+const itemsWrap = makeNode("div", {{ id: "liquidDockItems" }});
+dockItems.forEach((it) => itemsWrap.appendChild(it));
+const track = makeNode("div", {{ id: "liquidDockTrack", clientWidth: 304, clientHeight: 46 }});
+const droplet = makeNode("div", {{ id: "liquidDroplet", classes: ["liquid-droplet"] }});
+const lensStrip = makeNode("div", {{ id: "liquidDropletLensStrip" }});
+const dock = makeNode("div", {{ id: "liquidDock", classes: ["liquid-dock"], clientWidth: 312 }});
+const shell = makeNode("div", {{
+    id: "liquidDockShell",
+    classes: ["liquid-dock-shell"],
+    clientWidth: 312,
+    attrs: {{ "data-active-dock-id": "analytics" }},
+}});
+const mainContent = makeNode("main", {{ classes: ["main-content"] }});
+const nodesById = {{
+    liquidDockShell: shell,
+    liquidDock: dock,
+    liquidDockTrack: track,
+    liquidDockItems: itemsWrap,
+    liquidDroplet: droplet,
+    liquidDropletLensStrip: lensStrip,
+}};
+
+const winListeners = {{}};
+const sandbox = {{
+    Math, Number, Array, Object, Boolean, String, Infinity,
+    performance: {{ now: () => 1000 }},
+    document: {{
+        readyState: "complete",
+        activeElement: null,
+        documentElement: {{ scrollHeight: 900 }},
+        createElement: (tag) => makeNode(tag),
+        getElementById: (id) => nodesById[id] || null,
+        querySelector: (sel) => sel === ".main-content" ? mainContent : null,
+        addEventListener: () => {{}},
+    }},
+    window: {{
+        location: {{ pathname: "/analytics", hash: "", href: "/analytics" }},
+        history: {{ replaceState: () => {{}} }},
+        scrollY: 0,
+        innerHeight: 800,
+        scrollTo: () => {{}},
+        matchMedia: () => ({{ matches: false }}),
+        requestAnimationFrame: () => 1,
+        cancelAnimationFrame: () => {{}},
+        setTimeout: () => 1,
+        clearTimeout: () => {{}},
+        addEventListener: (ev, fn) => {{ winListeners[ev] = winListeners[ev] || []; winListeners[ev].push(fn); }},
+    }},
+}};
+sandbox.window.window = sandbox.window;
+vm.createContext(sandbox);
+vm.runInContext(fs.readFileSync({liquid_js_path!r}, "utf-8"), sandbox);
+
+// 1. Server active route must override stale Home is-active
+assert.strictEqual(sandbox.window.SpendlyLiquidNav.getState().activeIndex, 2);
+assert.strictEqual(dockItems[0].classList.contains("is-active"), false, "Stale Home is-active must be cleared on /analytics");
+assert.strictEqual(dockItems[0].getAttribute("aria-current"), null);
+assert.strictEqual(dockItems[2].classList.contains("is-active"), true);
+assert.strictEqual(dockItems[2].getAttribute("aria-current"), "page");
+
+// 2. Clicking Home temporarily shifts indicator during leave, then bfcache pageshow restores Analytics
+sandbox.window.SpendlyLiquidNav.selectIndex(0);
+assert.strictEqual(sandbox.window.SpendlyLiquidNav.getState().activeIndex, 0);
+(winListeners.pageshow || []).forEach((fn) => fn({{ persisted: true }}));
+assert.strictEqual(sandbox.window.SpendlyLiquidNav.getState().activeIndex, 2, "pageshow must restore Analytics active on /analytics");
+assert.strictEqual(dockItems[0].classList.contains("is-active"), false);
+assert.strictEqual(dockItems[2].classList.contains("is-active"), true);
+assert.strictEqual(mainContent.classList.contains("is-leaving"), false);
+"""
+    res = subprocess.run([node_bin, "-e", harness], capture_output=True, text=True, check=False)
+    assert res.returncode == 0, f"Route/bfcache test failed:\nSTDOUT: {res.stdout}\nSTDERR: {res.stderr}"
+
+
