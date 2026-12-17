@@ -118,7 +118,8 @@
             pressedIdx: activeIdx,
             suppressClickUntil: 0,
             navTimer: null,
-            ignoreScrollUntil: 0
+            ignoreScrollUntil: 0,
+            lastHandledEvent: null
         };
 
         /* Measure unscaled layout offsets directly so transforms never cause feedback jitter */
@@ -365,6 +366,37 @@
             );
         }
 
+        function unbindDockWindowTracking() {
+            if (typeof window.removeEventListener !== "function") return;
+            window.removeEventListener("pointermove", onPointerMove);
+            window.removeEventListener("pointerup", onDockWindowPointerUp);
+            window.removeEventListener("pointercancel", onDockWindowPointerCancel);
+            window.removeEventListener("touchmove", onDockTouchMove);
+        }
+
+        function bindDockWindowTracking() {
+            if (typeof window.addEventListener !== "function") return;
+            unbindDockWindowTracking();
+            window.addEventListener("pointermove", onPointerMove);
+            window.addEventListener("pointerup", onDockWindowPointerUp);
+            window.addEventListener("pointercancel", onDockWindowPointerCancel);
+            window.addEventListener("touchmove", onDockTouchMove, { passive: false });
+        }
+
+        function onDockTouchMove(event) {
+            if (state.isDragging && state.hasMoved && event && event.cancelable && typeof event.preventDefault === "function") {
+                event.preventDefault();
+            }
+        }
+
+        function onDockWindowPointerUp(event) {
+            finishPointerGesture(event, false);
+        }
+
+        function onDockWindowPointerCancel(event) {
+            finishPointerGesture(event, true);
+        }
+
         function onPointerDown(event) {
             if (event.button !== undefined && event.button !== 0) return;
             if (state.navTimer) {
@@ -393,6 +425,7 @@
             state.grabOffset = hitDroplet ? clamp(localX - state.x, -dropletHalf, dropletHalf) : 0;
             state.targetScale = 1.03;
             state.hoverIdx = hitDroplet ? activeIdx : state.pressedIdx;
+            state.lastHandledEvent = event;
 
             shell.classList.remove("is-minimized");
             dock.classList.add("is-grabbed");
@@ -405,11 +438,14 @@
                     /* Ignore if synthetic event lacks active pointer */
                 }
             }
+            bindDockWindowTracking();
 
             ensurePhysicsLoop();
         }
 
         function onPointerMove(event) {
+            if (event && event === state.lastHandledEvent) return;
+            state.lastHandledEvent = event || null;
             if (!state.isDragging || (state.pointerId !== null && event.pointerId !== state.pointerId)) {
                 return;
             }
@@ -425,6 +461,9 @@
             }
 
             if (!state.hasMoved) return;
+            if (typeof event.preventDefault === "function" && event.cancelable) {
+                event.preventDefault();
+            }
 
             const rect = getTrackRect();
             const scaleRatio = rect.width ? (trackW / rect.width) : 1;
@@ -448,6 +487,8 @@
         }
 
         function finishPointerGesture(event, cancelled) {
+            if (event && event === state.lastHandledEvent) return;
+            if (event) state.lastHandledEvent = event;
             if (!state.isDragging) return;
             if (event && state.pointerId !== null && event.pointerId !== undefined && event.pointerId !== state.pointerId) {
                 return;
@@ -462,6 +503,7 @@
                     /* Ignore */
                 }
             }
+            unbindDockWindowTracking();
 
             const wasMoved = state.hasMoved;
             const hasCoords = event && typeof event.clientX === "number" && typeof event.clientY === "number";
@@ -497,6 +539,7 @@
 
         dock.addEventListener("pointerdown", onPointerDown);
         dock.addEventListener("pointermove", onPointerMove);
+        dock.addEventListener("touchmove", onDockTouchMove, { passive: false });
         dock.addEventListener("pointerup", function (event) {
             finishPointerGesture(event, false);
         });
@@ -504,6 +547,8 @@
             finishPointerGesture(event, true);
         });
         dock.addEventListener("lostpointercapture", function (event) {
+            if (event && event.pointerType === "touch") return;
+            if (event && event.target !== dock) return;
             if (state.isDragging) {
                 finishPointerGesture(event, false);
             }

@@ -339,6 +339,11 @@
         cropState.zoom = clamped;
         if (zoomSlider) {
             zoomSlider.value = clamped.toFixed(2);
+            try {
+                zoomSlider.dispatchEvent(new Event("spendly:range-sync"));
+            } catch (_err) {
+                /* Optional sync event in restricted environments */
+            }
         }
         if (zoomReadout) {
             zoomReadout.textContent = clamped.toFixed(1) + "x";

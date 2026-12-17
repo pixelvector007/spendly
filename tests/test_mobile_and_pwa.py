@@ -116,3 +116,196 @@ def test_mobile_css_safeguards_zero_hex_in_page_sheets_and_16px_inputs():
     assert "lastPointerType" in charts_js
     assert "clearActiveBars" in charts_js
     assert "isTouchOrNarrowViewport" in optics_js
+
+    # Verify mobile slider touch-action overrides and 44px range styling
+    assert ".liquid-slider .liquid-slider-option" in style_css
+    assert ".liquid-slider.is-multi-row" in style_css
+    assert ".crop-zoom-slider" in profile_css
+    assert "::-webkit-slider-thumb" in profile_css
+    assert "::-moz-range-thumb" in profile_css
+    assert "--range-pct" in profile_css
+
+
+def test_mobile_range_and_auto_multirow_slider_runtime(isolated_client):
+    """Verify native range track-scrubbing and responsive auto-multirow liquid sliders via Node."""
+    import shutil
+    import subprocess
+
+    modals_html = (ROOT_DIR / "templates" / "partials" / "financial_modals.html").read_text(encoding="utf-8")
+    profile_html = (ROOT_DIR / "templates" / "profile.html").read_text(encoding="utf-8")
+    assert 'data-liquid-slider="recurring-freq"' in modals_html
+    assert 'data-slider-axis="auto"' in modals_html
+    assert 'data-liquid-slider="theme-modal"' in profile_html
+
+    node_bin = shutil.which("node") or "/opt/homebrew/bin/node"
+    assert Path(node_bin).exists(), "Node binary required for mobile slider runtime verification"
+    controls_js_path = (ROOT_DIR / "static" / "js" / "liquid_controls.js").as_posix()
+
+    script = f"""
+const fs = require("fs");
+const vm = require("vm");
+const assert = require("assert");
+
+function makeClassList(initial = []) {{
+    const set = new Set(initial);
+    return {{
+        add: (...cls) => cls.forEach((c) => set.add(c)),
+        remove: (...cls) => cls.forEach((c) => set.delete(c)),
+        toggle: (c, force) => {{
+            if (force === undefined) {{
+                if (set.has(c)) {{ set.delete(c); return false; }}
+                set.add(c); return true;
+            }}
+            if (force) set.add(c); else set.delete(c);
+            return Boolean(force);
+        }},
+        contains: (c) => set.has(c),
+    }};
+}}
+
+function makeStyle() {{
+    const props = {{}};
+    return {{
+        setProperty: (k, v) => {{ props[k] = String(v); }},
+        getPropertyValue: (k) => props[k] || "",
+        _props: props,
+    }};
+}}
+
+function makeEl(tag, opts = {{}}) {{
+    const listeners = {{}};
+    const attrs = Object.assign({{}}, opts.attrs || {{}});
+    const el = {{
+        tagName: tag.toUpperCase(),
+        min: opts.min || "0",
+        max: opts.max || "100",
+        step: opts.step || "1",
+        value: opts.value || "0",
+        disabled: false,
+        hidden: false,
+        classList: makeClassList(opts.classes || []),
+        style: makeStyle(),
+        children: [],
+        offsetLeft: opts.offsetLeft || 0,
+        offsetTop: opts.offsetTop || 0,
+        offsetWidth: opts.offsetWidth || 0,
+        offsetHeight: opts.offsetHeight || 0,
+        clientWidth: opts.clientWidth || 0,
+        clientHeight: opts.clientHeight || 0,
+        clientLeft: 0,
+        clientTop: 0,
+        scrollWidth: opts.scrollWidth || opts.clientWidth || 0,
+        scrollLeft: 0,
+        scrollTop: 0,
+        setAttribute: (k, v) => {{ attrs[k] = String(v); }},
+        getAttribute: (k) => (k in attrs ? attrs[k] : null),
+        hasAttribute: (k) => k in attrs,
+        insertBefore: (n, ref) => {{
+            n.parentNode = el;
+            const idx = ref ? el.children.indexOf(ref) : -1;
+            if (idx >= 0) el.children.splice(idx, 0, n); else el.children.unshift(n);
+            return n;
+        }},
+        appendChild: (n) => {{ n.parentNode = el; el.children.push(n); return n; }},
+        contains: (other) => el === other || el.children.includes(other),
+        querySelector: (sel) => sel === ".liquid-slider-pill" ? (el.children.find((c) => c.classList.contains("liquid-slider-pill")) || null) : null,
+        querySelectorAll: (sel) => el.children.filter((c) => !c.classList.contains("liquid-slider-pill")),
+        closest: (sel) => null,
+        getBoundingClientRect: () => ({{
+            left: opts.rectLeft || 0,
+            top: opts.rectTop || 50,
+            right: (opts.rectLeft || 0) + (opts.rectWidth || el.clientWidth || 200),
+            bottom: (opts.rectTop || 50) + (el.clientHeight || 44),
+            width: opts.rectWidth || el.clientWidth || 200,
+            height: el.clientHeight || 44,
+        }}),
+        addEventListener: (ev, fn) => {{ listeners[ev] = listeners[ev] || []; listeners[ev].push(fn); }},
+        dispatchEvent: (ev) => {{
+            if (ev.preventDefault === undefined) ev.preventDefault = () => {{}};
+            if (ev.stopPropagation === undefined) ev.stopPropagation = () => {{}};
+            (listeners[ev.type] || []).forEach((fn) => fn(ev));
+        }},
+        setPointerCapture: (id) => {{ el._cap = id; }},
+        hasPointerCapture: (id) => el._cap === id,
+        releasePointerCapture: (id) => {{ if (el._cap === id) el._cap = null; }},
+        click: () => {{ el._clicks = (el._clicks || 0) + 1; }},
+    }};
+    return el;
+}}
+
+const winListeners = {{}};
+const rangeEl = makeEl("input", {{ min: "1", max: "3", step: "0.02", value: "1", rectLeft: 20, rectWidth: 200 }});
+const freqGrid = makeEl("div", {{
+    classes: ["recurring-freq-grid", "liquid-slider"],
+    clientWidth: 280,
+    clientHeight: 96,
+    attrs: {{ "data-liquid-slider": "recurring-freq", "data-slider-active-class": "is-selected", "data-slider-axis": "auto" }},
+}});
+freqGrid.appendChild(makeEl("span", {{ classes: ["liquid-slider-pill"] }}));
+const freqCoords = [[3, 3], [142, 3], [3, 51], [142, 51]];
+const freqBtns = freqCoords.map(([lx, ty], i) => {{
+    const b = makeEl("button", {{
+        classes: i === 2 ? ["expense-cat-pill", "liquid-slider-option", "is-selected"] : ["expense-cat-pill", "liquid-slider-option"],
+        offsetLeft: lx, offsetTop: ty, offsetWidth: 134, offsetHeight: 44,
+    }});
+    freqGrid.appendChild(b);
+    return b;
+}});
+
+let nowMs = 1000;
+let rafMap = new Map();
+let rafSeq = 1;
+const sandbox = {{
+    Math, Number, Array, Object, Boolean, String, Infinity, Set, WeakMap,
+    Event: function(type, init) {{ return Object.assign({{ type }}, init || {{}}); }},
+    performance: {{ now: () => nowMs }},
+    document: {{
+        readyState: "complete",
+        createElement: (t) => makeEl(t),
+        querySelectorAll: (sel) => {{
+            if (sel === "[data-liquid-slider]") return [freqGrid];
+            if (sel === 'input[type="range"]') return [rangeEl];
+            return [];
+        }},
+        addEventListener: () => {{}},
+    }},
+    window: {{
+        matchMedia: () => ({{ matches: false }}),
+        requestAnimationFrame: (cb) => {{ const id = rafSeq++; rafMap.set(id, cb); return id; }},
+        cancelAnimationFrame: (id) => rafMap.delete(id),
+        addEventListener: (ev, fn) => {{ winListeners[ev] = winListeners[ev] || []; winListeners[ev].push(fn); }},
+        removeEventListener: (ev, fn) => {{
+            if (!winListeners[ev]) return;
+            winListeners[ev] = winListeners[ev].filter((f) => f !== fn);
+        }},
+    }},
+}};
+sandbox.window.window = sandbox.window;
+vm.createContext(sandbox);
+vm.runInContext(fs.readFileSync({controls_js_path!r}, "utf-8"), sandbox);
+
+// 1. Verify native range track tap + scrub (including touchmove scroll guard & out-of-bounds window release)
+assert.strictEqual(rangeEl.style.getPropertyValue("--range-pct"), "0.00%");
+let prevented = false;
+rangeEl.dispatchEvent({{ type: "pointerdown", button: 0, pointerId: 10, clientX: 120, pointerType: "touch", cancelable: true }});
+assert(rangeEl.classList.contains("is-scrubbing"));
+assert.strictEqual(rangeEl.value, "2.00", "Track tap at center must jump directly to midpoint 2.00");
+assert.strictEqual(rangeEl.style.getPropertyValue("--range-pct"), "50.00%");
+rangeEl.dispatchEvent({{ type: "touchmove", cancelable: true, preventDefault: () => {{ prevented = true; }} }});
+assert(prevented, "Active range scrub must prevent touchmove scrolling");
+(winListeners.pointermove || []).slice().forEach((fn) => fn({{ type: "pointermove", pointerId: 10, clientX: 220, pointerType: "touch", cancelable: true, preventDefault: () => {{}} }}));
+assert.strictEqual(rangeEl.value, "3.00", "Window pointermove must scrub smoothly to max");
+assert.strictEqual(rangeEl.style.getPropertyValue("--range-pct"), "100.00%");
+(winListeners.pointerup || []).slice().forEach((fn) => fn({{ type: "pointerup", pointerId: 10, clientX: 220, pointerType: "touch" }}));
+assert(!rangeEl.classList.contains("is-scrubbing"));
+
+// 2. Verify auto-axis 2x2 recurring grid detects multi-row on mobile and allows vertical/diagonal drag via window fallback
+assert(freqGrid.classList.contains("is-multi-row"), "Wrapped 2x2 recurring grid must enable multi-row mode");
+freqGrid.dispatchEvent({{ type: "pointerdown", button: 0, pointerId: 11, clientX: 70, clientY: 120, pointerType: "touch" }});
+(winListeners.pointermove || []).slice().forEach((fn) => fn({{ type: "pointermove", pointerId: 11, clientX: 210, clientY: 70, pointerType: "touch", cancelable: true, preventDefault: () => {{}} }}));
+(winListeners.pointerup || []).slice().forEach((fn) => fn({{ type: "pointerup", pointerId: 11, clientX: 210, clientY: 70, pointerType: "touch" }}));
+assert(freqBtns[1].classList.contains("is-selected"), "Multi-row drag from bottom-left to top-right must select Weekly");
+"""
+    res = subprocess.run([node_bin, "-e", script], capture_output=True, text=True, check=False)
+    assert res.returncode == 0, f"Mobile slider runtime check failed:\\nSTDOUT: {res.stdout}\\nSTDERR: {res.stderr}"
+

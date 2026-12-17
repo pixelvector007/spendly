@@ -1137,6 +1137,13 @@ a {
     cursor: grabbing;
 }
 
+.liquid-slider.is-dragging,
+.liquid-slider.is-dragging .liquid-slider-option,
+.liquid-slider.is-multi-row .liquid-slider-option.is-active,
+.liquid-slider.is-multi-row .liquid-slider-option.is-selected {
+    touch-action: none;
+}
+
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
     .liquid-slider {
         backdrop-filter: var(--glass-blur-subtle);
@@ -1170,10 +1177,18 @@ a {
     box-shadow: var(--glass-pill-shadow), 0 0 0 1px var(--theme-accent-border);
 }
 
-.liquid-slider-option {
+.liquid-slider .liquid-slider-option {
     position: relative;
     z-index: 2;
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
     -webkit-tap-highlight-color: transparent;
+}
+
+.liquid-slider.is-dragging .liquid-slider-option:active {
+    transform: none;
 }
 
 .liquid-slider.has-sliding-pill .liquid-slider-option.is-active,
@@ -2109,6 +2124,8 @@ html.has-svg-backdrop-lens .liquid-dock-glass {
     cursor: pointer;
     isolation: isolate;
     overflow: hidden;
+    touch-action: none;
+    -webkit-touch-callout: none;
     transition: color 180ms var(--ease-out),
                 transform 150ms var(--ease-spring);
 }
@@ -3089,6 +3106,7 @@ html.has-svg-backdrop-lens .liquid-droplet-refract {
     }
 
     .liquid-dock-glass::after,
+    .liquid-slider-pill::after,
     .glass-elevated::after,
     .spendly-modal-dialog::after,
     .spending-card-edge::after {
@@ -3140,9 +3158,22 @@ html.has-svg-backdrop-lens .liquid-droplet-refract {
     }
 
     .spendly-modal-close {
-        width: 40px;
-        height: 40px;
+        width: 44px;
+        height: 44px;
         font-size: 1.25rem;
+    }
+
+    .spendly-toast-close {
+        position: relative;
+        width: 36px;
+        height: 36px;
+        font-size: 1.15rem;
+    }
+
+    .spendly-toast-close::after {
+        content: "";
+        position: absolute;
+        inset: -4px;
     }
 }
 

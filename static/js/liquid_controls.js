@@ -49,6 +49,10 @@
             hoverIdx: -1,
             slots: [],
             isMultiRow: false,
+            insideActive: false,
+            lastClientX: 0,
+            lastClientY: 0,
+            lastHandledEvent: null,
             x: 0,
             y: 0,
             w: 0,
@@ -145,6 +149,7 @@
 
             state.slots = measured;
             state.isMultiRow = opts.axis === "2d" ? true : (opts.axis === "x" ? false : multiRow);
+            container.classList.toggle("is-multi-row", state.isMultiRow);
 
             const foundActive = measured.findIndex(function (s) {
                 return isOptionActive(s.el);
@@ -238,6 +243,23 @@
             }
 
             if (state.isDragging) {
+                const panned = panContainerWhileDragging(state.lastClientX, rawDt);
+                if (panned) {
+                    const coords = getLocalCoords(state.lastClientX, state.lastClientY);
+                    const nearestIdx = findNearestSlotIdx(coords.x - state.grabOffsetX, coords.y);
+                    const nearestSlot = state.slots[nearestIdx];
+                    if (nearestSlot) {
+                        state.hoverIdx = nearestIdx;
+                        state.targetW = nearestSlot.width;
+                        state.targetH = nearestSlot.height;
+                        state.targetY = nearestSlot.centerY;
+                        const firstSlot = state.slots[0];
+                        const lastSlot = state.slots[state.slots.length - 1];
+                        if (!state.isMultiRow && firstSlot && lastSlot) {
+                            state.targetX = clamp(coords.x - state.grabOffsetX, firstSlot.centerX, lastSlot.centerX);
+                        }
+                    }
+                }
                 const followAlpha = 1 - Math.exp(-36 * rawDt);
                 const prevX = state.x;
                 const prevY = state.y;
@@ -385,17 +407,23 @@
             return bestIdx;
         }
 
-        function panContainerWhileDragging(clientX) {
-            if (state.isMultiRow) return;
+        function panContainerWhileDragging(clientX, dtSec) {
+            if (state.isMultiRow) return false;
             const maxScroll = Math.max(0, container.scrollWidth - container.clientWidth);
-            if (maxScroll <= 1) return;
+            if (maxScroll <= 1) return false;
             const rect = container.getBoundingClientRect();
-            const edgeZone = 26;
-            if (clientX < rect.left + edgeZone) {
-                container.scrollLeft = Math.max(0, container.scrollLeft - 10);
-            } else if (clientX > rect.right - edgeZone) {
-                container.scrollLeft = Math.min(maxScroll, container.scrollLeft + 10);
+            const edgeZone = Math.min(20, Math.max(12, Math.round(rect.width * 0.06)));
+            const stepPx = dtSec ? clamp(260 * dtSec, 2, 16) : 10;
+            const prevScroll = container.scrollLeft;
+            if (clientX < rect.left + edgeZone && prevScroll > 0) {
+                container.scrollLeft = Math.max(0, prevScroll - stepPx);
+                return container.scrollLeft !== prevScroll;
             }
+            if (clientX > rect.right - edgeZone && prevScroll < maxScroll) {
+                container.scrollLeft = Math.min(maxScroll, prevScroll + stepPx);
+                return container.scrollLeft !== prevScroll;
+            }
+            return false;
         }
 
         function releasePointer() {
@@ -410,6 +438,23 @@
             }
         }
 
+        function unbindWindowTracking() {
+            if (typeof window.removeEventListener !== "function") return;
+            window.removeEventListener("pointermove", onPointerMove);
+            window.removeEventListener("pointerup", onWindowPointerUp);
+            window.removeEventListener("pointercancel", onWindowPointerCancel);
+            window.removeEventListener("touchmove", onTouchMove);
+        }
+
+        function bindWindowTracking() {
+            if (typeof window.addEventListener !== "function") return;
+            unbindWindowTracking();
+            window.addEventListener("pointermove", onPointerMove);
+            window.addEventListener("pointerup", onWindowPointerUp);
+            window.addEventListener("pointercancel", onWindowPointerCancel);
+            window.addEventListener("touchmove", onTouchMove, { passive: false });
+        }
+
         function resetGestureClasses() {
             container.classList.remove("is-dragging");
             pill.classList.remove("is-grabbing");
@@ -420,14 +465,30 @@
 
         function abortGesture() {
             releasePointer();
+            unbindWindowTracking();
             state.gesturePending = false;
             state.isDragging = false;
             state.hasMoved = false;
             state.pointerId = null;
+            state.insideActive = false;
             state.hoverIdx = -1;
             state.targetScale = 1;
             resetGestureClasses();
             sync(false);
+        }
+
+        function onTouchMove(event) {
+            if (state.isDragging && event && event.cancelable && typeof event.preventDefault === "function") {
+                event.preventDefault();
+            }
+        }
+
+        function onWindowPointerUp(event) {
+            finishGesture(event, false);
+        }
+
+        function onWindowPointerCancel(event) {
+            finishGesture(event, true);
         }
 
         function onPointerDown(event) {
@@ -448,9 +509,14 @@
             state.isDragging = false;
             state.hasMoved = false;
             state.pointerId = event.pointerId !== undefined ? event.pointerId : null;
+            state.insideActive = insideActive;
             state.startClientX = event.clientX;
             state.startClientY = event.clientY;
+            state.lastClientX = event.clientX;
+            state.lastClientY = event.clientY;
+            state.lastHandledEvent = event;
             state.grabOffsetX = insideActive ? clamp(coords.x - state.x, -activeSlot.width / 2, activeSlot.width / 2) : 0;
+            bindWindowTracking();
         }
 
         function updateDragTarget(clientX, clientY) {
@@ -480,6 +546,8 @@
         }
 
         function onPointerMove(event) {
+            if (event && event === state.lastHandledEvent) return;
+            state.lastHandledEvent = event || null;
             if (!state.gesturePending && !state.isDragging) return;
             if (state.pointerId !== null && event.pointerId !== undefined && event.pointerId !== state.pointerId) {
                 return;
@@ -489,6 +557,8 @@
                 return;
             }
 
+            state.lastClientX = event.clientX;
+            state.lastClientY = event.clientY;
             const dx = event.clientX - state.startClientX;
             const dy = event.clientY - state.startClientY;
 
@@ -497,11 +567,13 @@
                 const absY = Math.abs(dy);
                 if (!state.isMultiRow && absY > 7 && absY > absX * 1.1) {
                     /* Vertical swipe intended for page scroll: abort immediately */
+                    unbindWindowTracking();
                     state.gesturePending = false;
                     state.pointerId = null;
+                    state.insideActive = false;
                     return;
                 }
-                const movedEnough = state.isMultiRow ? (absX > 6 || absY > 6) : (absX > 5 && absX >= absY * 1.1);
+                const movedEnough = state.isMultiRow ? (absX > 5 || absY > 5) : (absX > 5 && absX >= absY * 0.95);
                 if (!movedEnough) return;
 
                 state.isDragging = true;
@@ -559,6 +631,8 @@
         }
 
         function finishGesture(event, cancelled) {
+            if (event && event === state.lastHandledEvent) return;
+            if (event) state.lastHandledEvent = event;
             if (!state.gesturePending && !state.isDragging) return;
             if (event && state.pointerId !== null && event.pointerId !== undefined && event.pointerId !== state.pointerId) {
                 return;
@@ -566,11 +640,13 @@
 
             const dragged = state.isDragging && state.hasMoved;
             releasePointer();
+            unbindWindowTracking();
 
             state.gesturePending = false;
             state.isDragging = false;
             state.hasMoved = false;
             state.pointerId = null;
+            state.insideActive = false;
             state.targetScale = 1;
 
             if (!dragged) {
@@ -629,6 +705,7 @@
 
         container.addEventListener("pointerdown", onPointerDown);
         container.addEventListener("pointermove", onPointerMove);
+        container.addEventListener("touchmove", onTouchMove, { passive: false });
         container.addEventListener("pointerup", function (event) {
             finishGesture(event, false);
         });
@@ -636,6 +713,10 @@
             finishGesture(event, true);
         });
         container.addEventListener("lostpointercapture", function (event) {
+            /* Touch implicit-capture transfer fires lostpointercapture on child/container mid-drag;
+               window-level pointerup/pointercancel handles real release reliably without premature abort. */
+            if (event && event.pointerType === "touch") return;
+            if (event && event.target !== container) return;
             if (state.isDragging) finishGesture(event, false);
         });
         container.addEventListener("click", onCaptureClick, true);
@@ -711,9 +792,12 @@
             destroy: function () {
                 state.destroyed = true;
                 stopLoop();
+                unbindWindowTracking();
                 if (resizeObserver) resizeObserver.disconnect();
                 if (mutationObserver) mutationObserver.disconnect();
-                window.removeEventListener("blur", onWindowBlur);
+                if (typeof window.removeEventListener === "function") {
+                    window.removeEventListener("blur", onWindowBlur);
+                }
                 controllers.delete(container);
                 allControllers.delete(controller);
             },
@@ -737,15 +821,221 @@
         return createSliderController(container, options);
     }
 
+    const rangeControllers = new WeakMap();
+    const allRangeControllers = new Set();
+
+    function countDecimals(num) {
+        const s = String(num);
+        const idx = s.indexOf(".");
+        return idx >= 0 ? s.length - idx - 1 : 0;
+    }
+
+    function enhanceRangeSlider(inputEl) {
+        if (!inputEl) return null;
+        const existing = rangeControllers.get(inputEl);
+        if (existing) {
+            existing.sync();
+            return existing;
+        }
+
+        const rangeState = {
+            scrubbing: false,
+            pointerId: null,
+            startValue: "",
+            lastEvent: null,
+        };
+
+        function getBounds() {
+            const min = Number.isFinite(parseFloat(inputEl.min)) ? parseFloat(inputEl.min) : 0;
+            const max = Number.isFinite(parseFloat(inputEl.max)) ? parseFloat(inputEl.max) : 100;
+            const rawStep = parseFloat(inputEl.step);
+            const step = (Number.isFinite(rawStep) && rawStep > 0) ? rawStep : 1;
+            return { min: min, max: max > min ? max : min + 1, step: step };
+        }
+
+        function syncProgress() {
+            const bounds = getBounds();
+            const val = clamp(Number.isFinite(parseFloat(inputEl.value)) ? parseFloat(inputEl.value) : bounds.min, bounds.min, bounds.max);
+            const pct = ((val - bounds.min) / (bounds.max - bounds.min)) * 100;
+            inputEl.style.setProperty("--range-pct", clamp(pct, 0, 100).toFixed(2) + "%");
+        }
+
+        function applyClientX(clientX, dispatchInput) {
+            if (inputEl.disabled) return false;
+            const rect = inputEl.getBoundingClientRect();
+            if (!rect || !rect.width) return false;
+            const bounds = getBounds();
+            const thumbRadius = Math.min(13, rect.width * 0.08);
+            const usable = Math.max(1, rect.width - thumbRadius * 2);
+            const ratio = clamp((clientX - (rect.left + thumbRadius)) / usable, 0, 1);
+            const raw = bounds.min + ratio * (bounds.max - bounds.min);
+            const snapped = bounds.min + Math.round((raw - bounds.min) / bounds.step) * bounds.step;
+            const clamped = clamp(snapped, bounds.min, bounds.max);
+            const decimals = countDecimals(bounds.step);
+            const formatted = decimals > 0 ? clamped.toFixed(decimals) : String(Math.round(clamped));
+
+            if (inputEl.value !== formatted) {
+                inputEl.value = formatted;
+                syncProgress();
+                if (dispatchInput && typeof inputEl.dispatchEvent === "function" && typeof Event === "function") {
+                    inputEl.dispatchEvent(new Event("input", { bubbles: true }));
+                }
+                return true;
+            }
+            syncProgress();
+            return false;
+        }
+
+        function unbindRangeWindow() {
+            if (typeof window.removeEventListener !== "function") return;
+            window.removeEventListener("pointermove", onRangePointerMove);
+            window.removeEventListener("pointerup", onRangePointerEnd);
+            window.removeEventListener("pointercancel", onRangePointerCancel);
+            window.removeEventListener("touchmove", onRangeTouchMove);
+        }
+
+        function bindRangeWindow() {
+            if (typeof window.addEventListener !== "function") return;
+            unbindRangeWindow();
+            window.addEventListener("pointermove", onRangePointerMove);
+            window.addEventListener("pointerup", onRangePointerEnd);
+            window.addEventListener("pointercancel", onRangePointerCancel);
+            window.addEventListener("touchmove", onRangeTouchMove, { passive: false });
+        }
+
+        function onRangeTouchMove(event) {
+            if (rangeState.scrubbing && event && event.cancelable && typeof event.preventDefault === "function") {
+                event.preventDefault();
+            }
+        }
+
+        function onRangePointerDown(event) {
+            if (inputEl.disabled) return;
+            if (event.button !== undefined && event.button !== 0) return;
+
+            rangeState.scrubbing = true;
+            rangeState.pointerId = event.pointerId !== undefined ? event.pointerId : null;
+            rangeState.startValue = inputEl.value;
+            rangeState.lastEvent = event;
+            inputEl.classList.add("is-scrubbing");
+
+            if (typeof inputEl.setPointerCapture === "function" && rangeState.pointerId !== null) {
+                try {
+                    inputEl.setPointerCapture(rangeState.pointerId);
+                } catch (_err) {
+                    /* Optional in synthetic/non-capturing browsers */
+                }
+            }
+            bindRangeWindow();
+            if (typeof event.preventDefault === "function" && event.cancelable) {
+                event.preventDefault();
+            }
+            applyClientX(event.clientX, true);
+        }
+
+        function onRangePointerMove(event) {
+            if (event && event === rangeState.lastEvent) return;
+            rangeState.lastEvent = event || null;
+            if (!rangeState.scrubbing) return;
+            if (rangeState.pointerId !== null && event.pointerId !== undefined && event.pointerId !== rangeState.pointerId) {
+                return;
+            }
+            if (event.pointerType === "mouse" && event.buttons === 0) {
+                stopScrub(event, false);
+                return;
+            }
+            if (typeof event.preventDefault === "function" && event.cancelable) {
+                event.preventDefault();
+            }
+            applyClientX(event.clientX, true);
+        }
+
+        function stopScrub(event, cancelled) {
+            if (event && event === rangeState.lastEvent) return;
+            if (event) rangeState.lastEvent = event;
+            if (!rangeState.scrubbing) return;
+            if (event && rangeState.pointerId !== null && event.pointerId !== undefined && event.pointerId !== rangeState.pointerId) {
+                return;
+            }
+
+            if (typeof inputEl.releasePointerCapture === "function" && rangeState.pointerId !== null) {
+                try {
+                    if (inputEl.hasPointerCapture && inputEl.hasPointerCapture(rangeState.pointerId)) {
+                        inputEl.releasePointerCapture(rangeState.pointerId);
+                    }
+                } catch (_err) {
+                    /* Ignore cleanup error */
+                }
+            }
+
+            unbindRangeWindow();
+            rangeState.scrubbing = false;
+            rangeState.pointerId = null;
+            inputEl.classList.remove("is-scrubbing");
+
+            if (!cancelled && event && typeof event.clientX === "number") {
+                applyClientX(event.clientX, true);
+            }
+            if (inputEl.value !== rangeState.startValue && typeof inputEl.dispatchEvent === "function" && typeof Event === "function") {
+                inputEl.dispatchEvent(new Event("change", { bubbles: true }));
+            }
+        }
+
+        function onRangePointerEnd(event) {
+            stopScrub(event, false);
+        }
+
+        function onRangePointerCancel(event) {
+            stopScrub(event, true);
+        }
+
+        inputEl.addEventListener("pointerdown", onRangePointerDown);
+        inputEl.addEventListener("pointermove", onRangePointerMove);
+        inputEl.addEventListener("touchmove", onRangeTouchMove, { passive: false });
+        inputEl.addEventListener("pointerup", onRangePointerEnd);
+        inputEl.addEventListener("pointercancel", onRangePointerCancel);
+        inputEl.addEventListener("lostpointercapture", function (event) {
+            if (rangeState.scrubbing) stopScrub(event, false);
+        });
+        inputEl.addEventListener("input", syncProgress);
+        inputEl.addEventListener("change", syncProgress);
+        inputEl.addEventListener("spendly:range-sync", syncProgress);
+
+        syncProgress();
+
+        const ctrl = {
+            sync: syncProgress,
+            setFromClientX: function (clientX) {
+                return applyClientX(clientX, true);
+            },
+        };
+        rangeControllers.set(inputEl, ctrl);
+        allRangeControllers.add(ctrl);
+        return ctrl;
+    }
+
+    function initAllRanges() {
+        const list = document.querySelectorAll('input[type="range"]');
+        if (list && typeof list.forEach === "function") {
+            list.forEach(function (el) {
+                enhanceRangeSlider(el);
+            });
+        }
+    }
+
     function initAll() {
         document.querySelectorAll("[data-liquid-slider]").forEach(function (el) {
             attach(el);
         });
+        initAllRanges();
     }
 
     function syncAll(immediate) {
         allControllers.forEach(function (ctrl) {
             ctrl.sync(Boolean(immediate));
+        });
+        allRangeControllers.forEach(function (ctrl) {
+            ctrl.sync();
         });
     }
 
@@ -761,6 +1051,7 @@
 
     window.SpendlyLiquidSlider = {
         attach: attach,
+        enhanceRange: enhanceRangeSlider,
         get: function (el) {
             return controllers.get(el) || null;
         },

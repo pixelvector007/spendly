@@ -1041,8 +1041,8 @@
         if (infoThemeEl) {
             infoThemeEl.textContent = formatThemeLabel(pref, resolved);
         }
-        if (window.SpendlyLiquidControls && typeof window.SpendlyLiquidControls.syncAll === "function") {
-            window.SpendlyLiquidControls.syncAll(true);
+        if (window.SpendlyLiquidSlider && typeof window.SpendlyLiquidSlider.syncAll === "function") {
+            window.SpendlyLiquidSlider.syncAll(true);
         }
     }
 
