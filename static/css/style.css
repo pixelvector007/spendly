@@ -2246,7 +2246,7 @@ html.has-svg-backdrop-lens .liquid-dock-glass {
     color: var(--ink-muted);
     cursor: pointer;
     isolation: isolate;
-    overflow: hidden;
+    overflow: visible;
     touch-action: none;
     -webkit-touch-callout: none;
     transition: color 180ms var(--ease-out),
@@ -2310,6 +2310,9 @@ html.has-svg-backdrop-lens .liquid-dock-glass {
     width: 18px;
     height: 18px;
     flex-shrink: 0;
+    transform-origin: 50% 60%;
+    transform: translate3d(var(--dock-icon-x, 0px), var(--dock-icon-y, 0px), 0)
+               scale(var(--dock-icon-scale, 1));
 }
 
 .liquid-dock-icon svg {
@@ -2341,6 +2344,22 @@ html.has-svg-backdrop-lens .liquid-dock-glass {
     overflow: hidden;
     text-overflow: ellipsis;
     max-width: 100%;
+    transform-origin: 50% 25%;
+    transform: translate3d(var(--dock-label-x, 0px), var(--dock-label-y, 0px), 0)
+               scale(var(--dock-label-scale, 1));
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .liquid-dock.is-hover-magnify .liquid-dock-icon,
+    .liquid-dock.is-hover-magnify .liquid-dock-label {
+        will-change: transform;
+    }
+
+    .liquid-dock-shell.is-minimized .liquid-dock-icon,
+    .liquid-dock-shell.is-minimized .liquid-dock-label {
+        transform: none;
+        will-change: auto;
+    }
 }
 
 /* Draggable Liquid Glass Droplet Indicator */
@@ -2373,6 +2392,8 @@ html.has-svg-backdrop-lens .liquid-dock-glass {
     pointer-events: none;
     background: var(--glass-droplet-bg);
     box-shadow: var(--glass-pill-shadow);
+    transform: translate3d(0, calc(var(--droplet-hover-prox, 0) * -1.2px), 0)
+               scale(calc(1 + var(--droplet-hover-prox, 0) * 0.032));
     transition: box-shadow 180ms var(--ease-out),
                 background 180ms var(--ease-out);
 }
@@ -4166,10 +4187,18 @@ html.has-svg-backdrop-lens .liquid-droplet-refract {
     .liquid-dock-rim,
     .liquid-dock-item,
     .liquid-dock-item::before,
+    .liquid-dock-icon,
+    .liquid-dock-label,
     .liquid-droplet-refract,
     .liquid-droplet-rim,
     .liquid-slider-pill,
     .fab-add-btn {
         transition-duration: 0.01ms !important;
+    }
+
+    .liquid-dock-icon,
+    .liquid-dock-label,
+    .liquid-droplet-refract {
+        transform: none !important;
     }
 }

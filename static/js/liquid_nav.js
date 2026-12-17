@@ -147,6 +147,295 @@
         };
 
         /* Measure unscaled layout offsets directly so transforms never cause feedback jitter */
+        function syncMagSlots() {
+            while (hoverState.items.length < slots.length) {
+                hoverState.items.push({
+                    mag: 0,
+                    vMag: 0,
+                    shift: 0,
+                    vShift: 0,
+                    targetMag: 0,
+                    targetShift: 0,
+                    appliedMag: -1,
+                    appliedShift: 999
+                });
+            }
+            if (hoverState.items.length > slots.length) {
+                hoverState.items.length = slots.length;
+            }
+        }
+
+        function canHoverMagnify() {
+            if (prefersReducedMotion()) return false;
+            if (!window.matchMedia) return false;
+            return Boolean(
+                window.matchMedia("(hover: hover) and (pointer: fine)").matches
+            );
+        }
+
+        const hoverState = {
+            active: false,
+            items: [],
+            dropletVal: 0,
+            dropletVel: 0,
+            dropletTarget: 0,
+            appliedDroplet: -1,
+            rafId: null,
+            lastTs: 0,
+            lastClientX: null,
+            lastClientY: null
+        };
+
+        function applyHoverVisuals(forceZero) {
+            syncMagSlots();
+            let anyNonZero = false;
+
+            for (let i = 0; i < slots.length; i += 1) {
+                const m = hoverState.items[i];
+                const elStyle = slots[i].el && slots[i].el.style;
+                if (!elStyle) continue;
+
+                const mag = forceZero ? 0 : m.mag;
+                const shift = forceZero ? 0 : m.shift;
+                if (mag > 0.001 || Math.abs(shift) > 0.01) {
+                    anyNonZero = true;
+                }
+
+                if (
+                    Math.abs(mag - m.appliedMag) >= 0.0015 ||
+                    Math.abs(shift - m.appliedShift) >= 0.015 ||
+                    (forceZero && m.appliedMag !== 0)
+                ) {
+                    const iconScale = 1 + mag * 0.36;
+                    const iconY = -mag * 5.8;
+                    const labelScale = 1 + mag * 0.09;
+                    const labelY = -mag * 1.4;
+                    const labelX = shift * 0.75;
+
+                    elStyle.setProperty("--dock-icon-scale", iconScale.toFixed(4));
+                    elStyle.setProperty("--dock-icon-y", iconY.toFixed(2) + "px");
+                    elStyle.setProperty("--dock-icon-x", shift.toFixed(2) + "px");
+                    elStyle.setProperty("--dock-label-scale", labelScale.toFixed(4));
+                    elStyle.setProperty("--dock-label-y", labelY.toFixed(2) + "px");
+                    elStyle.setProperty("--dock-label-x", labelX.toFixed(2) + "px");
+                    elStyle.setProperty("--dock-hover-prox", mag.toFixed(3));
+                    m.appliedMag = mag;
+                    m.appliedShift = shift;
+                }
+            }
+
+            const dVal = forceZero ? 0 : hoverState.dropletVal;
+            if (dVal > 0.001) {
+                anyNonZero = true;
+            }
+            if (droplet && droplet.style && (Math.abs(dVal - hoverState.appliedDroplet) >= 0.002 || (forceZero && hoverState.appliedDroplet !== 0))) {
+                droplet.style.setProperty("--droplet-hover-prox", dVal.toFixed(3));
+                hoverState.appliedDroplet = dVal;
+            }
+
+            dock.classList.toggle("is-hover-magnify", anyNonZero || hoverState.active);
+        }
+
+        function stepHoverPhysics(ts) {
+            if (!canHoverMagnify() || state.isMinimized) {
+                resetHoverImmediate();
+                return;
+            }
+
+            if (!hoverState.lastTs) hoverState.lastTs = ts;
+            const rawDt = Math.min(0.05, Math.max(0.001, (ts - hoverState.lastTs) / 1000));
+            hoverState.lastTs = ts;
+
+            syncMagSlots();
+
+            /* Sub-stepped macOS Dock spring (stiffness 340, damping 30) for silky rapid sweeps */
+            const steps = Math.max(1, Math.ceil(rawDt / 0.004));
+            const subDt = rawDt / steps;
+            const stiffness = 340;
+            const damping = 30;
+
+            for (let i = 0; i < hoverState.items.length; i += 1) {
+                const m = hoverState.items[i];
+                for (let s = 0; s < steps; s += 1) {
+                    const fMag = (m.targetMag - m.mag) * stiffness - m.vMag * damping;
+                    m.vMag += fMag * subDt;
+                    m.mag += m.vMag * subDt;
+
+                    const fShift = (m.targetShift - m.shift) * stiffness - m.vShift * damping;
+                    m.vShift += fShift * subDt;
+                    m.shift += m.vShift * subDt;
+                }
+                m.mag = clamp(m.mag, 0, 1.15);
+            }
+
+            for (let s = 0; s < steps; s += 1) {
+                const fDrop = (hoverState.dropletTarget - hoverState.dropletVal) * stiffness - hoverState.dropletVel * damping;
+                hoverState.dropletVel += fDrop * subDt;
+                hoverState.dropletVal += hoverState.dropletVel * subDt;
+            }
+            hoverState.dropletVal = clamp(hoverState.dropletVal, 0, 1.15);
+
+            applyHoverVisuals(false);
+
+            let settled = true;
+            for (let i = 0; i < hoverState.items.length; i += 1) {
+                const m = hoverState.items[i];
+                if (
+                    Math.abs(m.targetMag - m.mag) >= 0.002 ||
+                    Math.abs(m.vMag) >= 0.015 ||
+                    Math.abs(m.targetShift - m.shift) >= 0.02 ||
+                    Math.abs(m.vShift) >= 0.05
+                ) {
+                    settled = false;
+                    break;
+                }
+            }
+            if (
+                settled &&
+                (Math.abs(hoverState.dropletTarget - hoverState.dropletVal) >= 0.002 ||
+                 Math.abs(hoverState.dropletVel) >= 0.015)
+            ) {
+                settled = false;
+            }
+
+            if (settled) {
+                for (let i = 0; i < hoverState.items.length; i += 1) {
+                    const m = hoverState.items[i];
+                    m.mag = m.targetMag;
+                    m.vMag = 0;
+                    m.shift = m.targetShift;
+                    m.vShift = 0;
+                }
+                hoverState.dropletVal = hoverState.dropletTarget;
+                hoverState.dropletVel = 0;
+                applyHoverVisuals(false);
+                hoverState.rafId = null;
+                hoverState.lastTs = 0;
+                return;
+            }
+
+            hoverState.rafId = window.requestAnimationFrame(stepHoverPhysics);
+        }
+
+        function ensureHoverLoop() {
+            if (!hoverState.rafId) {
+                hoverState.lastTs = 0;
+                hoverState.rafId = window.requestAnimationFrame(stepHoverPhysics);
+            }
+        }
+
+        function clearHoverTargets() {
+            hoverState.active = false;
+            hoverState.lastClientX = null;
+            hoverState.lastClientY = null;
+            syncMagSlots();
+            for (let i = 0; i < hoverState.items.length; i += 1) {
+                hoverState.items[i].targetMag = 0;
+                hoverState.items[i].targetShift = 0;
+            }
+            hoverState.dropletTarget = 0;
+            if (canHoverMagnify() && !state.isMinimized) {
+                ensureHoverLoop();
+            } else {
+                resetHoverImmediate();
+            }
+        }
+
+        function resetHoverImmediate() {
+            hoverState.active = false;
+            hoverState.lastClientX = null;
+            hoverState.lastClientY = null;
+            if (hoverState.rafId) {
+                window.cancelAnimationFrame(hoverState.rafId);
+                hoverState.rafId = null;
+            }
+            hoverState.lastTs = 0;
+            syncMagSlots();
+            for (let i = 0; i < hoverState.items.length; i += 1) {
+                const m = hoverState.items[i];
+                m.mag = 0;
+                m.vMag = 0;
+                m.shift = 0;
+                m.vShift = 0;
+                m.targetMag = 0;
+                m.targetShift = 0;
+            }
+            hoverState.dropletVal = 0;
+            hoverState.dropletVel = 0;
+            hoverState.dropletTarget = 0;
+            applyHoverVisuals(true);
+            dock.classList.remove("is-hover-magnify");
+        }
+
+        function updateHoverTargets(clientX, clientY) {
+            if (!canHoverMagnify() || state.isMinimized) {
+                resetHoverImmediate();
+                return;
+            }
+            if (!slots.length) {
+                measureGeometry(true);
+            }
+            if (!slots.length || !trackW) return;
+
+            const trackRect = getTrackRect();
+            if (!trackRect.width || !trackRect.height) return;
+            /* Skip magnification while the capsule is mid-morph between minimized orb and full pill */
+            if (dock.clientWidth > 0 && dock.clientWidth < trackW * 0.85) {
+                return;
+            }
+            if (
+                clientX < trackRect.left - 18 ||
+                clientX > trackRect.right + 18 ||
+                clientY < trackRect.top - 22 ||
+                clientY > trackRect.bottom + 22
+            ) {
+                clearHoverTargets();
+                return;
+            }
+
+            hoverState.active = true;
+            hoverState.lastClientX = clientX;
+            hoverState.lastClientY = clientY;
+            syncMagSlots();
+
+            const scaleRatio = trackW / trackRect.width;
+            const cursorTrackX = (clientX - trackRect.left) * scaleRatio;
+            const slotStep = slots.length > 1
+                ? Math.abs(slots[1].centerX - slots[0].centerX)
+                : (slots[0].width || 72);
+            const radius = Math.max(48, slotStep * 1.85);
+
+            let yFactor = 1;
+            if (clientY < trackRect.top - 4) {
+                yFactor = clamp(1 - (trackRect.top - 4 - clientY) / 18, 0, 1);
+            } else if (clientY > trackRect.bottom + 4) {
+                yFactor = clamp(1 - (clientY - (trackRect.bottom + 4)) / 18, 0, 1);
+            }
+
+            for (let i = 0; i < slots.length; i += 1) {
+                const dx = slots[i].centerX - cursorTrackX;
+                const absDx = Math.abs(dx);
+                const norm = absDx / radius;
+                const raw = norm >= 1
+                    ? 0
+                    : Math.pow(0.5 * (1 + Math.cos(Math.PI * norm)), 1.35);
+                const magT = raw * yFactor;
+                const dir = absDx < 0.8 ? 0 : (dx > 0 ? 1 : -1);
+                const shiftT = norm >= 1
+                    ? 0
+                    : dir * Math.sin(Math.PI * norm) * 2.4 * yFactor;
+
+                hoverState.items[i].targetMag = magT;
+                hoverState.items[i].targetShift = shiftT;
+            }
+
+            hoverState.dropletTarget = hoverState.items[activeIdx]
+                ? hoverState.items[activeIdx].targetMag
+                : 0;
+
+            ensureHoverLoop();
+        }
+
         function measureGeometry(preservePosition) {
             if (shell.clientWidth > 0) {
                 dock.style.setProperty("--dock-expanded-w", shell.clientWidth + "px");
@@ -334,6 +623,9 @@
             if (targetPath === currentPath) {
                 state.ignoreScrollUntil = performance.now() + 850;
                 setMinimized(false, "navigate");
+                if (hoverState.active && hoverState.lastClientX !== null) {
+                    updateHoverTargets(hoverState.lastClientX, hoverState.lastClientY);
+                }
 
                 if (targetHash) {
                     const section = document.querySelector(targetHash);
@@ -597,6 +889,38 @@
             if (state.isDragging) {
                 finishPointerGesture(null, true);
             }
+            clearHoverTargets();
+        });
+
+        function isDesktopHoverPointer(event) {
+            if (!event) return false;
+            return !event.pointerType || event.pointerType === "mouse";
+        }
+
+        dock.addEventListener("pointerenter", function (event) {
+            if (state.isMinimized && isDesktopHoverPointer(event)) {
+                setMinimized(false, "hover");
+                return;
+            }
+            if (isDesktopHoverPointer(event) && typeof event.clientX === "number" && typeof event.clientY === "number") {
+                updateHoverTargets(event.clientX, event.clientY);
+            }
+        });
+
+        dock.addEventListener("pointermove", function (event) {
+            if (!isDesktopHoverPointer(event)) return;
+            if (typeof event.clientX === "number" && typeof event.clientY === "number") {
+                updateHoverTargets(event.clientX, event.clientY);
+            }
+        });
+
+        dock.addEventListener("pointerleave", function (event) {
+            if (event && event.pointerType === "touch") return;
+            clearHoverTargets();
+        });
+
+        dock.addEventListener("pointercancel", function () {
+            clearHoverTargets();
         });
 
         items.forEach(function (item, idx) {
@@ -647,6 +971,10 @@
                 miniOrb.setAttribute("aria-hidden", shouldMinimize ? "false" : "true");
             }
 
+            if (shouldMinimize) {
+                resetHoverImmediate();
+            }
+
             if (!shouldMinimize) {
                 if (reason === "tap" || reason === "hover" || reason === "api") {
                     state.ignoreScrollUntil = performance.now() + 920;
@@ -691,12 +1019,6 @@
                 }
             });
         }
-
-        dock.addEventListener("pointerenter", function (event) {
-            if (state.isMinimized && event && event.pointerType === "mouse") {
-                setMinimized(false, "hover");
-            }
-        });
 
         let lastScrollY = Math.max(0, window.scrollY || 0);
         let downDelta = 0;
@@ -841,6 +1163,22 @@
             refreshLens: function () {
                 rebuildLensStrip();
                 measureGeometry(state.isDragging);
+            },
+            getHoverState: function () {
+                syncMagSlots();
+                return {
+                    active: hoverState.active,
+                    isMagnifying: dock.classList.contains("is-hover-magnify"),
+                    dropletProximity: hoverState.dropletVal,
+                    items: hoverState.items.map(function (m) {
+                        return {
+                            mag: Number(m.mag.toFixed(4)),
+                            shiftX: Number(m.shift.toFixed(2)),
+                            iconScale: Number((1 + m.mag * 0.36).toFixed(4)),
+                            labelScale: Number((1 + m.mag * 0.09).toFixed(4))
+                        };
+                    })
+                };
             },
             getState: function () {
                 return {

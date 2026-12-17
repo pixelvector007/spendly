@@ -100,6 +100,8 @@ def test_liquid_glass_styles_and_physics_script_requirements():
     assert "mask-image:" in style_css
     assert ".liquid-dock-shell.is-minimized" in style_css
     assert ".liquid-dock-mini-orb" in style_css
+    assert "--dock-icon-scale" in style_css
+    assert "--dock-label-scale" in style_css
     assert "--ease-apple-spring" in style_css
     assert "width: 54px;" in style_css
 
@@ -110,6 +112,8 @@ def test_liquid_glass_styles_and_physics_script_requirements():
         "setPointerCapture",
         "rubberBand",
         "stepPhysics",
+        "stepHoverPhysics",
+        "is-hover-magnify",
         "is-minimized",
         "prefersReducedMotion",
         "SpendlyLiquidNav",
@@ -363,6 +367,212 @@ assert.strictEqual(sandbox.window.SpendlyLiquidNav.getState().isDragging, false,
 """
     res = subprocess.run([node_bin, "-e", harness], capture_output=True, text=True, check=False)
     assert res.returncode == 0, f"Node physics verification failed:\nSTDOUT: {res.stdout}\nSTDERR: {res.stderr}"
+
+
+def test_liquid_dock_desktop_hover_magnification_and_mobile_guard():
+    """Verify macOS Dock-style continuous spring magnification on desktop pointers, clean exit restoration, and mobile touch/minimize guards."""
+    node_bin = shutil.which("node") or "/opt/homebrew/bin/node"
+    assert Path(node_bin).exists(), "Node binary required for desktop dock magnification test"
+
+    liquid_js_path = (ROOT_DIR / "static" / "js" / "liquid_nav.js").as_posix()
+    harness = f"""
+const fs = require("fs");
+const vm = require("vm");
+const assert = require("assert");
+
+function makeClassList(initial = []) {{
+    const set = new Set(initial);
+    return {{
+        add: (...cls) => cls.forEach((c) => set.add(c)),
+        remove: (...cls) => cls.forEach((c) => set.delete(c)),
+        toggle: (c, force) => {{
+            if (force === undefined) {{
+                if (set.has(c)) {{ set.delete(c); return false; }}
+                set.add(c); return true;
+            }}
+            if (force) set.add(c); else set.delete(c);
+            return Boolean(force);
+        }},
+        contains: (c) => set.has(c),
+    }};
+}}
+
+function makeStyle() {{
+    const props = {{}};
+    return {{
+        setProperty: (k, v) => {{ props[k] = String(v); }},
+        getPropertyValue: (k) => props[k] || "",
+        _props: props,
+    }};
+}}
+
+function makeNode(tag, opts = {{}}) {{
+    const listeners = {{}};
+    const attrs = Object.assign({{}}, opts.attrs || {{}});
+    const el = {{
+        tagName: tag.toUpperCase(),
+        id: opts.id || "",
+        classList: makeClassList(opts.classes || []),
+        style: makeStyle(),
+        children: [],
+        clientWidth: opts.clientWidth || 0,
+        clientHeight: opts.clientHeight || 0,
+        offsetLeft: opts.offsetLeft || 0,
+        offsetWidth: opts.offsetWidth || 0,
+        setAttribute: (k, v) => {{ attrs[k] = String(v); }},
+        getAttribute: (k) => (k in attrs ? attrs[k] : null),
+        removeAttribute: (k) => {{ delete attrs[k]; }},
+        appendChild: (c) => {{ c.parentNode = el; el.children.push(c); return c; }},
+        querySelector: (sel) => sel.startsWith(".") ? (el.children.find((c) => c.classList.contains(sel.slice(1))) || null) : null,
+        querySelectorAll: (sel) => sel.startsWith(".") ? el.children.filter((c) => c.classList.contains(sel.slice(1))) : [],
+        closest: () => null,
+        matches: () => false,
+        focus: () => {{}},
+        cloneNode: () => makeNode(tag, opts),
+        getBoundingClientRect: () => opts.rect || {{ left: 0, top: 100, right: 400, bottom: 158, width: 400, height: 58 }},
+        addEventListener: (ev, fn) => {{
+            listeners[ev] = listeners[ev] || [];
+            listeners[ev].push(fn);
+        }},
+        dispatchEvent: (ev) => {{
+            (listeners[ev.type] || []).forEach((fn) => fn(ev));
+        }},
+    }};
+    return el;
+}}
+
+const dockItems = [0, 1, 2, 3, 4].map((i) => {{
+    const item = makeNode("a", {{
+        classes: i === 0 ? ["liquid-dock-item", "is-active"] : ["liquid-dock-item"],
+        offsetLeft: i * 80,
+        offsetWidth: 80,
+        attrs: {{ "data-dock-path": i === 0 ? "/dashboard" : "/tab-" + i, "href": "/tab-" + i }},
+    }});
+    item.appendChild(makeNode("span", {{ classes: ["liquid-dock-icon"] }}));
+    item.appendChild(makeNode("span", {{ classes: ["liquid-dock-label"] }}));
+    return item;
+}});
+
+const itemsWrap = makeNode("div", {{ id: "liquidDockItems" }});
+dockItems.forEach((it) => itemsWrap.appendChild(it));
+
+const track = makeNode("div", {{
+    id: "liquidDockTrack",
+    clientWidth: 400,
+    clientHeight: 58,
+    rect: {{ left: 0, top: 100, right: 400, bottom: 158, width: 400, height: 58 }},
+}});
+const droplet = makeNode("div", {{ id: "liquidDroplet", classes: ["liquid-droplet"] }});
+const lensStrip = makeNode("div", {{ id: "liquidDropletLensStrip" }});
+const dock = makeNode("div", {{
+    id: "liquidDock",
+    classes: ["liquid-dock"],
+    clientWidth: 408,
+    rect: {{ left: 0, top: 96, right: 408, bottom: 162, width: 408, height: 66 }},
+}});
+const shell = makeNode("div", {{ id: "liquidDockShell", classes: ["liquid-dock-shell"], clientWidth: 408 }});
+const nodesById = {{
+    liquidDockShell: shell,
+    liquidDock: dock,
+    liquidDockTrack: track,
+    liquidDockItems: itemsWrap,
+    liquidDroplet: droplet,
+    liquidDropletLensStrip: lensStrip,
+}};
+
+let nowMs = 1000;
+let rafQueue = new Map();
+let nextRafId = 1;
+let hoverFine = true;
+
+const sandbox = {{
+    Math, Number, Array, Object, Boolean, String, Infinity,
+    performance: {{ now: () => nowMs }},
+    document: {{
+        readyState: "complete",
+        activeElement: null,
+        documentElement: {{ scrollHeight: 1000 }},
+        createElement: (tag) => makeNode(tag),
+        getElementById: (id) => nodesById[id] || null,
+        querySelector: () => null,
+        addEventListener: () => {{}},
+    }},
+    window: {{
+        location: {{ pathname: "/dashboard", hash: "", href: "/dashboard" }},
+        history: {{ replaceState: () => {{}} }},
+        scrollY: 0,
+        innerHeight: 800,
+        scrollTo: () => {{}},
+        matchMedia: (q) => ({{ matches: hoverFine && q.includes("pointer: fine") }}),
+        requestAnimationFrame: (cb) => {{ const id = nextRafId++; rafQueue.set(id, cb); return id; }},
+        cancelAnimationFrame: (id) => rafQueue.delete(id),
+        setTimeout: () => 1,
+        clearTimeout: () => {{}},
+        addEventListener: () => {{}},
+    }},
+}};
+sandbox.window.window = sandbox.window;
+vm.createContext(sandbox);
+vm.runInContext(fs.readFileSync({liquid_js_path!r}, "utf-8"), sandbox);
+
+function stepRaf(dtMs) {{
+    nowMs += dtMs;
+    const pending = Array.from(rafQueue.entries());
+    rafQueue.clear();
+    pending.forEach(([, cb]) => cb(nowMs));
+}}
+
+// 1. Touch events must NOT trigger hover magnification even on hybrid devices
+dock.dispatchEvent({{ type: "pointerenter", pointerType: "touch", clientX: 200, clientY: 129 }});
+dock.dispatchEvent({{ type: "pointermove", pointerType: "touch", clientX: 200, clientY: 129 }});
+for (let i = 0; i < 6; i++) stepRaf(16);
+let hs = sandbox.window.SpendlyLiquidNav.getHoverState();
+assert.strictEqual(hs.isMagnifying, false, "Touch pointer must not activate dock magnification");
+assert.strictEqual(hs.items[2].iconScale, 1);
+
+// 2. Desktop mouse hover centered on slot 2 (x = 200): peak at slot 2, smaller on 1 & 3, untouched at 0 & 4
+dock.dispatchEvent({{ type: "pointerenter", pointerType: "mouse", clientX: 200, clientY: 129 }});
+dock.dispatchEvent({{ type: "pointermove", pointerType: "mouse", clientX: 200, clientY: 129 }});
+for (let i = 0; i < 50; i++) {{
+    if (rafQueue.size === 0) break;
+    stepRaf(16);
+}}
+hs = sandbox.window.SpendlyLiquidNav.getHoverState();
+assert.strictEqual(hs.isMagnifying, true);
+assert(hs.items[2].iconScale > 1.30, "Center hovered slot must enlarge smoothly: " + hs.items[2].iconScale);
+assert(hs.items[2].labelScale > 1.05 && hs.items[2].labelScale < hs.items[2].iconScale, "Label enlarges proportionally less than icon");
+assert(hs.items[1].iconScale > 1.08 && hs.items[1].iconScale < hs.items[2].iconScale, "Adjacent left slot should have partial magnification");
+assert(hs.items[3].iconScale > 1.08 && hs.items[3].iconScale < hs.items[2].iconScale, "Adjacent right slot should have partial magnification");
+assert.strictEqual(hs.items[0].iconScale, 1, "Farther item 0 should stay at 1.0");
+assert.strictEqual(hs.items[4].iconScale, 1, "Farther item 4 should stay at 1.0");
+assert(hs.items[1].shiftX < 0 && hs.items[3].shiftX > 0, "Adjacent neighbors should part subtly outward without overlapping");
+
+// 3. Leaving the dock restores all items smoothly back to 1.0 and settles rAF idle
+dock.dispatchEvent({{ type: "pointerleave", pointerType: "mouse", clientX: 200, clientY: 50 }});
+for (let i = 0; i < 60; i++) {{
+    if (rafQueue.size === 0) break;
+    stepRaf(16);
+}}
+hs = sandbox.window.SpendlyLiquidNav.getHoverState();
+assert.strictEqual(rafQueue.size, 0, "Hover loop must stop cleanly after exit restoration");
+assert.strictEqual(hs.isMagnifying, false);
+hs.items.forEach((it, idx) => {{
+    assert.strictEqual(it.iconScale, 1, "Slot " + idx + " did not reset iconScale to 1");
+    assert.strictEqual(it.labelScale, 1, "Slot " + idx + " did not reset labelScale to 1");
+    assert.strictEqual(it.shiftX, 0, "Slot " + idx + " did not reset shiftX to 0");
+}});
+
+// 4. Minimizing dock immediately resets active hover magnification
+dock.dispatchEvent({{ type: "pointermove", pointerType: "mouse", clientX: 120, clientY: 129 }});
+for (let i = 0; i < 20; i++) stepRaf(16);
+assert.strictEqual(sandbox.window.SpendlyLiquidNav.getHoverState().isMagnifying, true);
+sandbox.window.SpendlyLiquidNav.setMinimized(true);
+hs = sandbox.window.SpendlyLiquidNav.getHoverState();
+assert.strictEqual(hs.isMagnifying, false, "Minimizing dock must immediately clear magnification");
+assert.strictEqual(hs.items[1].iconScale, 1);
+"""
+    res = subprocess.run([node_bin, "-e", harness], capture_output=True, text=True, check=False)
+    assert res.returncode == 0, f"Desktop dock magnification test failed:\nSTDOUT: {res.stdout}\nSTDERR: {res.stderr}"
 
 
 def test_all_seven_time_periods_supported_by_backend_and_ui(client):
