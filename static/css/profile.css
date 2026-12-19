@@ -754,8 +754,9 @@
     transition: opacity 60ms linear, transform 60ms linear;
 }
 
-.spending-card-stage:hover .spending-card-aura {
-    opacity: 0.34;
+.spending-card-stage:hover .spending-card-aura,
+.spending-card-stage.is-pointer-hover .spending-card-aura {
+    opacity: 0.36;
 }
 
 /* Palette-proportional ambient edge glow (lobes extend beyond the card) */
@@ -765,6 +766,8 @@
     z-index: -1;
     border-radius: var(--radius-xl);
     pointer-events: none;
+    transform-origin: 50% 50%;
+    transform: scale(calc(1 + var(--card-glow-hover, 0) * 0.02));
     transition:
         --card-edge-glow-c1 760ms var(--ease-out),
         --card-edge-glow-c2 760ms var(--ease-out),
@@ -777,7 +780,7 @@
     display: block;
     border-radius: inherit;
     pointer-events: none;
-    transition: opacity 360ms var(--ease-out);
+    transition: opacity 240ms var(--ease-out);
 }
 
 .spending-card-glow-lobe--left {
@@ -791,7 +794,7 @@
         radial-gradient(ellipse 46% 68% at 16% 80%, var(--card-edge-glow-c3, transparent) 0%, transparent 76%),
         radial-gradient(ellipse 42% 62% at 34% 22%, var(--card-edge-glow-c4, transparent) 0%, transparent 78%);
     filter: blur(20px);
-    opacity: calc(0.82 + var(--card-glow-left, 0) * 0.18 - var(--card-glow-right, 0) * 0.10);
+    opacity: calc(0.78 + var(--card-glow-hover, 0) * 0.18 + var(--card-glow-left, 0) * 0.22 - var(--card-glow-right, 0) * 0.16);
 }
 
 .spending-card-glow-lobe--right {
@@ -805,7 +808,7 @@
         radial-gradient(ellipse 46% 68% at 84% 80%, var(--card-edge-glow-c3, transparent) 0%, transparent 76%),
         radial-gradient(ellipse 42% 62% at 66% 22%, var(--card-edge-glow-c4, transparent) 0%, transparent 78%);
     filter: blur(20px);
-    opacity: calc(0.82 + var(--card-glow-right, 0) * 0.18 - var(--card-glow-left, 0) * 0.10);
+    opacity: calc(0.78 + var(--card-glow-hover, 0) * 0.18 + var(--card-glow-right, 0) * 0.22 - var(--card-glow-left, 0) * 0.16);
 }
 
 .spending-card-glow-lobe--top {
@@ -817,7 +820,7 @@
         radial-gradient(ellipse 58% 72% at 38% 18%, var(--card-edge-glow-c1, transparent) 0%, transparent 72%),
         radial-gradient(ellipse 52% 66% at 64% 20%, var(--card-edge-glow-c2, transparent) 0%, transparent 74%);
     filter: blur(18px);
-    opacity: calc(0.38 + var(--card-glow-top, 0) * 0.24 - var(--card-glow-bottom, 0) * 0.05);
+    opacity: calc(0.34 + var(--card-glow-hover, 0) * 0.09 + var(--card-glow-top, 0) * 0.20 - var(--card-glow-bottom, 0) * 0.06);
 }
 
 .spending-card-glow-lobe--bottom {
@@ -829,10 +832,11 @@
         radial-gradient(ellipse 58% 72% at 62% 82%, var(--card-edge-glow-c1, transparent) 0%, transparent 72%),
         radial-gradient(ellipse 52% 66% at 36% 80%, var(--card-edge-glow-c2, transparent) 0%, transparent 74%);
     filter: blur(18px);
-    opacity: calc(0.38 + var(--card-glow-bottom, 0) * 0.24 - var(--card-glow-top, 0) * 0.05);
+    opacity: calc(0.34 + var(--card-glow-hover, 0) * 0.09 + var(--card-glow-bottom, 0) * 0.20 - var(--card-glow-top, 0) * 0.06);
 }
 
-.spending-card-stage.has-gyro-active .spending-card-glow-lobe {
+.spending-card-stage.has-gyro-active .spending-card-glow-lobe,
+.spending-card-stage.is-tilting .spending-card-glow-lobe {
     transition: none;
 }
 
@@ -875,8 +879,10 @@
     border: 1px solid var(--border);
     overflow: hidden;
     transform-origin: 50% 50%;
-    transform: rotateX(var(--card-tilt-x, 0deg))
-               rotateY(var(--card-tilt-y, 0deg));
+    transform:
+        perspective(1100px)
+        rotateX(var(--card-tilt-x, 0deg))
+        rotateY(var(--card-tilt-y, 0deg));
     box-shadow: var(--shadow-md);
     transition:
         transform 480ms var(--ease-out),
@@ -952,7 +958,7 @@
 .spending-card-stage.is-pointer-hover .spending-card.spending-visual,
 .spending-card.spending-visual:hover {
     border-color: var(--border-strong);
-    box-shadow: var(--shadow-lg);
+    box-shadow: var(--shadow-lg), 0 10px 26px var(--card-glow-color);
 }
 
 .spending-card.spending-visual:focus-visible {
@@ -1749,30 +1755,69 @@
     inset: 0;
     z-index: 1;
     pointer-events: none;
+    overflow: hidden;
     background:
         radial-gradient(
-            ellipse 54% 66% at var(--card-light-x, 26%) var(--card-light-y, 20%),
-            rgba(255, 255, 255, 0.11) 0%,
-            transparent 70%
+            ellipse 62% 78% at 24% 18%,
+            rgba(255, 255, 255, 0.12) 0%,
+            transparent 66%
         ),
         radial-gradient(
-            ellipse 40% 52% at calc(var(--card-light-x, 26%) - 14%) calc(var(--card-light-y, 20%) + 6%),
+            ellipse 44% 58% at 78% 82%,
             var(--glass-droplet-disp-cool) 0%,
             transparent 72%
         ),
         radial-gradient(
-            ellipse 40% 52% at calc(var(--card-light-x, 26%) + 14%) calc(var(--card-light-y, 20%) + 10%),
+            ellipse 40% 52% at 22% 74%,
             var(--glass-droplet-disp-warm) 0%,
             transparent 72%
         );
-    opacity: 0.35;
+    opacity: 0.32;
     transition: opacity 320ms var(--ease-out);
+}
+
+/* Cursor-following specular reflection + palette halo (GPU transform/opacity only) */
+.spending-card-sheen::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 74%;
+    height: 142%;
+    border-radius: 50%;
+    pointer-events: none;
+    background:
+        radial-gradient(
+            ellipse 20% 24% at 50% 50%,
+            rgba(255, 255, 255, 0.56) 0%,
+            rgba(255, 255, 255, 0.16) 46%,
+            transparent 72%
+        ),
+        radial-gradient(
+            ellipse 50% 50% at 50% 50%,
+            rgba(255, 255, 255, 0.34) 0%,
+            rgba(255, 255, 255, 0.13) 34%,
+            transparent 70%
+        ),
+        radial-gradient(
+            ellipse 50% 50% at 50% 50%,
+            var(--card-glow-color, rgba(148, 163, 184, 0.24)) 0%,
+            transparent 78%
+        );
+    transform:
+        translate3d(var(--card-light-px, 0px), var(--card-light-py, 0px), 0)
+        translate(-50%, -50%);
+    opacity: calc(var(--card-pointer-energy, 0) * 0.92);
+}
+
+.spending-card-stage.is-tilting .spending-card-sheen::before {
+    will-change: transform, opacity;
 }
 
 .spending-card-stage:hover .spending-card-sheen,
 .spending-card-stage.is-pointer-hover .spending-card-sheen,
 .spending-card.spending-visual:hover .spending-card-sheen {
-    opacity: 0.65;
+    opacity: 0.58;
 }
 
 .spending-card.spending-visual.is-shaking .spending-card-sheen,
@@ -5756,9 +5801,10 @@ html[data-resolved-theme="light"] .spending-card.spending-visual {
 html[data-resolved-theme="light"] .spending-card-stage:hover .spending-card.spending-visual,
 html[data-resolved-theme="light"] .spending-card-stage.is-pointer-hover .spending-card.spending-visual,
 html[data-resolved-theme="light"] .spending-card.spending-visual:hover {
-    border-color: rgba(15, 23, 42, 0.09);
+    border-color: rgba(15, 23, 42, 0.10);
     box-shadow: 0 18px 42px -6px rgba(15, 23, 42, 0.13),
-                0 4px 10px rgba(15, 23, 42, 0.05);
+                0 4px 10px rgba(15, 23, 42, 0.05),
+                0 10px 26px var(--card-glow-color);
 }
 
 html[data-resolved-theme="light"] .spending-card.spending-visual.has-gyro-active:not(.is-shaking) {
@@ -5788,19 +5834,40 @@ html[data-resolved-theme="light"] .spending-card-frost {
 html[data-resolved-theme="light"] .spending-card-sheen {
     background:
         radial-gradient(
-            ellipse 54% 66% at var(--card-light-x, 26%) var(--card-light-y, 20%),
-            rgba(255, 255, 255, 0.26) 0%,
-            transparent 70%
+            ellipse 62% 78% at 24% 18%,
+            rgba(255, 255, 255, 0.34) 0%,
+            transparent 66%
         ),
         radial-gradient(
-            ellipse 40% 52% at calc(var(--card-light-x, 26%) - 14%) calc(var(--card-light-y, 20%) + 6%),
+            ellipse 44% 58% at 78% 82%,
             var(--glass-droplet-disp-cool) 0%,
             transparent 72%
         ),
         radial-gradient(
-            ellipse 40% 52% at calc(var(--card-light-x, 26%) + 14%) calc(var(--card-light-y, 20%) + 10%),
+            ellipse 40% 52% at 22% 74%,
             var(--glass-droplet-disp-warm) 0%,
             transparent 72%
+        );
+}
+
+html[data-resolved-theme="light"] .spending-card-sheen::before {
+    background:
+        radial-gradient(
+            ellipse 20% 24% at 50% 50%,
+            rgba(255, 255, 255, 0.80) 0%,
+            rgba(255, 255, 255, 0.24) 46%,
+            transparent 72%
+        ),
+        radial-gradient(
+            ellipse 50% 50% at 50% 50%,
+            rgba(255, 255, 255, 0.46) 0%,
+            rgba(255, 255, 255, 0.18) 34%,
+            transparent 72%
+        ),
+        radial-gradient(
+            ellipse 50% 50% at 50% 50%,
+            var(--card-glow-color, rgba(148, 163, 184, 0.24)) 0%,
+            transparent 78%
         );
 }
 
@@ -5979,8 +6046,14 @@ html[data-resolved-theme="light"] .donut-slice.is-highlighted {
     .spending-card-gyro,
     .spending-card-shake,
     .spending-card-mesh,
+    .spending-card-sheen,
+    .spending-card-sheen::before,
     .spending-visual-sculpture {
         transform: none !important;
+    }
+
+    .spending-card-sheen::before {
+        opacity: 0 !important;
     }
 
     .spending-note,

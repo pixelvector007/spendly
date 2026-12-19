@@ -631,23 +631,35 @@
         }
 
         const reducedMotion = isReducedMotion();
-        const finePointer = window.matchMedia && window.matchMedia("(pointer: fine)").matches;
 
         let cleanupPointerTilt = null;
+        let pointerGlowX = 0;
+        let pointerGlowY = 0;
+        let pointerEnergy = 0;
 
-        if (finePointer && !reducedMotion) {
-            let rafId = null;
-            let lastTs = 0;
-            let isPointerInside = false;
+        if (!reducedMotion) {
+            const POINTER_TILT_Y_DEG = 6.2;
+            const POINTER_TILT_X_DEG = 5.0;
+            const POINTER_SMOOTH_RATE = 12.5;
+            const POINTER_SHIFT_X_PX = 10;
+            const POINTER_SHIFT_Y_PX = 6;
+            const POINTER_MESH_SCALE = 1.03;
             const REST_STATE = {
                 tiltX: 0,
                 tiltY: 0,
                 shiftX: 0,
                 shiftY: 0,
-                lightX: 26,
-                lightY: 20,
-                meshScale: 1
+                lightPx: 0,
+                lightPy: 0,
+                meshScale: 1,
+                energy: 0,
+                glowX: 0,
+                glowY: 0
             };
+            let rafId = null;
+            let lastTs = 0;
+            let isPointerInside = false;
+            const pointerBox = { w: 0, h: 0 };
             const curState = Object.assign({}, REST_STATE);
             const nextState = Object.assign({}, REST_STATE);
 
@@ -656,57 +668,102 @@
                 card.style.setProperty("--card-tilt-y", curState.tiltY.toFixed(2) + "deg");
                 card.style.setProperty("--card-shift-x", curState.shiftX.toFixed(2) + "px");
                 card.style.setProperty("--card-shift-y", curState.shiftY.toFixed(2) + "px");
-                card.style.setProperty("--card-light-x", curState.lightX.toFixed(1) + "%");
-                card.style.setProperty("--card-light-y", curState.lightY.toFixed(1) + "%");
+                card.style.setProperty("--card-light-px", curState.lightPx.toFixed(1) + "px");
+                card.style.setProperty("--card-light-py", curState.lightPy.toFixed(1) + "px");
                 card.style.setProperty("--card-mesh-scale", curState.meshScale.toFixed(4));
+                stage.style.setProperty("--card-pointer-energy", curState.energy.toFixed(3));
+                pointerGlowX = curState.glowX;
+                pointerGlowY = curState.glowY;
+                pointerEnergy = curState.energy;
+                syncDirectionalGlow();
+            }
+
+            function clearPointerVars() {
+                card.style.removeProperty("--card-tilt-x");
+                card.style.removeProperty("--card-tilt-y");
+                card.style.removeProperty("--card-shift-x");
+                card.style.removeProperty("--card-shift-y");
+                card.style.removeProperty("--card-light-px");
+                card.style.removeProperty("--card-light-py");
+                card.style.removeProperty("--card-mesh-scale");
+                stage.style.removeProperty("--card-pointer-energy");
+            }
+
+            function clearPointerDirectional() {
+                pointerGlowX = 0;
+                pointerGlowY = 0;
+                pointerEnergy = 0;
+                syncDirectionalGlow();
             }
 
             function isPointerSettled() {
                 return (
-                    Math.abs(curState.tiltX - nextState.tiltX) < 0.015 &&
-                    Math.abs(curState.tiltY - nextState.tiltY) < 0.015 &&
-                    Math.abs(curState.shiftX - nextState.shiftX) < 0.03 &&
-                    Math.abs(curState.shiftY - nextState.shiftY) < 0.03 &&
-                    Math.abs(curState.lightX - nextState.lightX) < 0.08 &&
-                    Math.abs(curState.lightY - nextState.lightY) < 0.08 &&
-                    Math.abs(curState.meshScale - nextState.meshScale) < 0.0008
+                    Math.abs(curState.tiltX - nextState.tiltX) < 0.012 &&
+                    Math.abs(curState.tiltY - nextState.tiltY) < 0.012 &&
+                    Math.abs(curState.shiftX - nextState.shiftX) < 0.02 &&
+                    Math.abs(curState.shiftY - nextState.shiftY) < 0.02 &&
+                    Math.abs(curState.lightPx - nextState.lightPx) < 0.12 &&
+                    Math.abs(curState.lightPy - nextState.lightPy) < 0.12 &&
+                    Math.abs(curState.energy - nextState.energy) < 0.003 &&
+                    Math.abs(curState.glowX - nextState.glowX) < 0.003 &&
+                    Math.abs(curState.glowY - nextState.glowY) < 0.003 &&
+                    Math.abs(curState.meshScale - nextState.meshScale) < 0.0006
                 );
+            }
+
+            function stopPointerLoop() {
+                rafId = null;
+                lastTs = 0;
+            }
+
+            function settlePointerVisuals() {
+                card.classList.remove("is-tilting");
+                stage.classList.remove("is-tilting");
+                if (!isPointerInside) {
+                    stage.classList.remove("is-pointer-hover");
+                    clearPointerVars();
+                    clearPointerDirectional();
+                }
+                stopPointerLoop();
             }
 
             function stepPointerFrame(ts) {
                 if (destroyed) {
-                    rafId = null;
+                    stopPointerLoop();
                     return;
                 }
-                if (!isPointerInside && (spring.active || !gyro.isResting)) {
-                    card.classList.remove("is-tilting");
-                    card.style.removeProperty("--card-mesh-scale");
-                    rafId = null;
-                    lastTs = 0;
+                if (isReducedMotion()) {
+                    isPointerInside = false;
+                    Object.assign(curState, REST_STATE);
+                    Object.assign(nextState, REST_STATE);
+                    stage.classList.remove("is-pointer-hover");
+                    clearPointerVars();
+                    clearPointerDirectional();
+                    settlePointerVisuals();
                     return;
                 }
 
-                const dt = lastTs ? Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000)) : 0.016;
+                const dt = lastTs ? Math.min(0.04, Math.max(0.001, (ts - lastTs) / 1000)) : 0.016;
                 lastTs = ts;
-                const alpha = 1 - Math.exp(-18 * dt);
+                const alpha = 1 - Math.exp(-POINTER_SMOOTH_RATE * dt);
 
                 curState.tiltX += (nextState.tiltX - curState.tiltX) * alpha;
                 curState.tiltY += (nextState.tiltY - curState.tiltY) * alpha;
                 curState.shiftX += (nextState.shiftX - curState.shiftX) * alpha;
                 curState.shiftY += (nextState.shiftY - curState.shiftY) * alpha;
-                curState.lightX += (nextState.lightX - curState.lightX) * alpha;
-                curState.lightY += (nextState.lightY - curState.lightY) * alpha;
+                curState.lightPx += (nextState.lightPx - curState.lightPx) * alpha;
+                curState.lightPy += (nextState.lightPy - curState.lightPy) * alpha;
                 curState.meshScale += (nextState.meshScale - curState.meshScale) * alpha;
+                curState.energy += (nextState.energy - curState.energy) * alpha;
+                curState.glowX += (nextState.glowX - curState.glowX) * alpha;
+                curState.glowY += (nextState.glowY - curState.glowY) * alpha;
 
                 if (isPointerSettled()) {
                     Object.assign(curState, nextState);
-                    applyPointerState();
-                    if (!isPointerInside) {
-                        card.classList.remove("is-tilting");
-                        card.style.removeProperty("--card-mesh-scale");
+                    if (isPointerInside) {
+                        applyPointerState();
                     }
-                    rafId = null;
-                    lastTs = 0;
+                    settlePointerVisuals();
                     return;
                 }
 
@@ -721,45 +778,68 @@
             }
 
             function updateTargetFromPointer(event) {
+                if (!event) return;
                 // Measure the un-rotated stationary stage so 3D card tilt never shrinks the hitbox or skews nx/ny.
                 const rect = stage.getBoundingClientRect();
                 if (!rect.width || !rect.height) return;
+                pointerBox.w = rect.width;
+                pointerBox.h = rect.height;
                 const nx = clamp((event.clientX - rect.left) / rect.width, 0, 1);
                 const ny = clamp((event.clientY - rect.top) / rect.height, 0, 1);
                 const cx = nx - 0.5;
                 const cy = ny - 0.5;
 
-                nextState.tiltY = cx * 4.8;
-                nextState.tiltX = -cy * 4.0;
-                nextState.shiftX = -cx * 6;
-                nextState.shiftY = -cy * 4;
-                nextState.lightX = nx * 100;
-                nextState.lightY = ny * 100;
-                nextState.meshScale = 1.02;
+                nextState.tiltY = cx * 2 * POINTER_TILT_Y_DEG;
+                nextState.tiltX = -cy * 2 * POINTER_TILT_X_DEG;
+                nextState.shiftX = -cx * POINTER_SHIFT_X_PX;
+                nextState.shiftY = -cy * POINTER_SHIFT_Y_PX;
+                nextState.lightPx = nx * rect.width;
+                nextState.lightPy = ny * rect.height;
+                nextState.meshScale = POINTER_MESH_SCALE;
+                nextState.energy = 1;
+                nextState.glowX = clamp(cx * 2, -1, 1);
+                nextState.glowY = clamp(cy * 2, -1, 1);
                 schedulePointerFrame();
+            }
+
+            function beginPointerHover(event) {
+                if (event && event.pointerType === "touch") return;
+                if (isReducedMotion()) return;
+                isPointerInside = true;
+                stage.classList.add("is-pointer-hover");
+                stage.classList.add("is-tilting");
+                card.classList.add("is-tilting");
+                updateTargetFromPointer(event);
             }
 
             function onStagePointerEnter(event) {
-                if (event && event.pointerType === "touch") return;
-                isPointerInside = true;
-                stage.classList.add("is-pointer-hover");
-                card.classList.add("is-tilting");
-                updateTargetFromPointer(event);
+                beginPointerHover(event);
             }
 
             function onStagePointerMove(event) {
-                if (event && event.pointerType === "touch") return;
-                isPointerInside = true;
-                stage.classList.add("is-pointer-hover");
-                card.classList.add("is-tilting");
-                updateTargetFromPointer(event);
+                beginPointerHover(event);
             }
 
             function resetPointer() {
+                const wasActive = isPointerInside || card.classList.contains("is-tilting") || stage.classList.contains("is-tilting");
                 isPointerInside = false;
                 stage.classList.remove("is-pointer-hover");
                 Object.assign(nextState, REST_STATE);
-                schedulePointerFrame();
+                if (pointerBox.w && pointerBox.h) {
+                    nextState.lightPx = pointerBox.w * 0.26;
+                    nextState.lightPy = pointerBox.h * 0.2;
+                }
+                if (wasActive) {
+                    card.classList.add("is-tilting");
+                    stage.classList.add("is-tilting");
+                    schedulePointerFrame();
+                }
+            }
+
+            function onPointerVisibilityChange() {
+                if (document.visibilityState === "hidden") {
+                    resetPointer();
+                }
             }
 
             stage.addEventListener("pointerenter", onStagePointerEnter);
@@ -767,21 +847,30 @@
             stage.addEventListener("pointerleave", resetPointer);
             stage.addEventListener("pointercancel", resetPointer);
             card.addEventListener("blur", resetPointer);
+            window.addEventListener("blur", resetPointer);
+            document.addEventListener("visibilitychange", onPointerVisibilityChange);
 
             cleanupPointerTilt = function () {
                 isPointerInside = false;
                 stage.classList.remove("is-pointer-hover");
+                stage.classList.remove("is-tilting");
                 card.classList.remove("is-tilting");
                 if (rafId) {
                     window.cancelAnimationFrame(rafId);
                     rafId = null;
                 }
                 lastTs = 0;
+                Object.assign(curState, REST_STATE);
+                Object.assign(nextState, REST_STATE);
+                clearPointerVars();
+                clearPointerDirectional();
                 stage.removeEventListener("pointerenter", onStagePointerEnter);
                 stage.removeEventListener("pointermove", onStagePointerMove);
                 stage.removeEventListener("pointerleave", resetPointer);
                 stage.removeEventListener("pointercancel", resetPointer);
                 card.removeEventListener("blur", resetPointer);
+                window.removeEventListener("blur", resetPointer);
+                document.removeEventListener("visibilitychange", onPointerVisibilityChange);
             };
         }
 
@@ -1029,6 +1118,41 @@
             motionChipEl = null;
         }
 
+        function syncDirectionalGlow() {
+            if (!glowEl) return;
+            const maxTiltX = gyroConfig.maxTiltXDeg || 1;
+            const maxTiltY = gyroConfig.maxTiltYDeg || 1;
+            const gyroX = clamp(gyro.tiltY / maxTiltY, -1, 1);
+            const gyroY = clamp(gyro.tiltX / maxTiltX, -1, 1);
+            const dirX = clamp(pointerGlowX * 0.96 + gyroX * 0.82, -1, 1);
+            const dirY = clamp(pointerGlowY * 0.84 + gyroY * 0.62, -1, 1);
+            const boostEnergy = clamp(Math.max(pointerEnergy, gyro.energy * 0.9), 0, 1);
+            const leftBoost = clamp(-dirX, 0, 1);
+            const rightBoost = clamp(dirX, 0, 1);
+            const topBoost = clamp(-dirY, 0, 1);
+            const bottomBoost = clamp(dirY, 0, 1);
+            const isActive =
+                boostEnergy > 0.001 ||
+                leftBoost > 0.001 ||
+                rightBoost > 0.001 ||
+                topBoost > 0.001 ||
+                bottomBoost > 0.001;
+
+            if (isActive) {
+                glowEl.style.setProperty("--card-glow-hover", boostEnergy.toFixed(3));
+                glowEl.style.setProperty("--card-glow-left", leftBoost.toFixed(3));
+                glowEl.style.setProperty("--card-glow-right", rightBoost.toFixed(3));
+                glowEl.style.setProperty("--card-glow-top", topBoost.toFixed(3));
+                glowEl.style.setProperty("--card-glow-bottom", bottomBoost.toFixed(3));
+            } else {
+                glowEl.style.removeProperty("--card-glow-hover");
+                glowEl.style.removeProperty("--card-glow-left");
+                glowEl.style.removeProperty("--card-glow-right");
+                glowEl.style.removeProperty("--card-glow-top");
+                glowEl.style.removeProperty("--card-glow-bottom");
+            }
+        }
+
         function syncCombinedOpticalState() {
             const shakeEnergy = spring.active ? spring.energy : 0;
             const gyroEnergy = gyro.energy;
@@ -1038,29 +1162,7 @@
             stage.style.setProperty("--card-shake-energy", shakeEnergy.toFixed(3));
             card.style.setProperty("--card-shake-energy", shakeEnergy.toFixed(3));
             card.style.setProperty("--card-gyro-energy", gyroEnergy.toFixed(3));
-
-            if (glowEl) {
-                const maxTiltX = gyroConfig.maxTiltXDeg || 1;
-                const maxTiltY = gyroConfig.maxTiltYDeg || 1;
-                const nx = clamp(gyro.tiltX / maxTiltX, -1, 1);
-                const ny = clamp(gyro.tiltY / maxTiltY, -1, 1);
-                const leftBoost = clamp(-ny * 1.15, 0, 1);
-                const rightBoost = clamp(ny * 1.15, 0, 1);
-                const topBoost = clamp(-nx * 1.15, 0, 1);
-                const bottomBoost = clamp(nx * 1.15, 0, 1);
-
-                if (leftBoost > 0.001 || rightBoost > 0.001 || topBoost > 0.001 || bottomBoost > 0.001) {
-                    glowEl.style.setProperty("--card-glow-left", leftBoost.toFixed(3));
-                    glowEl.style.setProperty("--card-glow-right", rightBoost.toFixed(3));
-                    glowEl.style.setProperty("--card-glow-top", topBoost.toFixed(3));
-                    glowEl.style.setProperty("--card-glow-bottom", bottomBoost.toFixed(3));
-                } else {
-                    glowEl.style.removeProperty("--card-glow-left");
-                    glowEl.style.removeProperty("--card-glow-right");
-                    glowEl.style.removeProperty("--card-glow-top");
-                    glowEl.style.removeProperty("--card-glow-bottom");
-                }
-            }
+            syncDirectionalGlow();
 
             if (!card.classList.contains("is-tilting")) {
                 const shiftX = clamp(-gyro.tiltY * 0.85 - spring.tiltY * 1.4 - spring.x * 0.35, -24, 24);
