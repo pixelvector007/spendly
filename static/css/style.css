@@ -81,10 +81,26 @@
     initial-value: rgba(142, 142, 147, 0.85);
 }
 
-@property --card-edge-glow-c1 { syntax: "<color>"; inherits: true; initial-value: rgba(148, 163, 184, 0.22); }
-@property --card-edge-glow-c2 { syntax: "<color>"; inherits: true; initial-value: rgba(148, 163, 184, 0.12); }
-@property --card-edge-glow-c3 { syntax: "<color>"; inherits: true; initial-value: rgba(148, 163, 184, 0.00); }
-@property --card-edge-glow-c4 { syntax: "<color>"; inherits: true; initial-value: rgba(148, 163, 184, 0.00); }
+@property --card-edge-top-1 { syntax: "<color>"; inherits: true; initial-value: rgba(148, 163, 184, 0); }
+@property --card-edge-top-2 { syntax: "<color>"; inherits: true; initial-value: rgba(148, 163, 184, 0); }
+@property --card-edge-top-3 { syntax: "<color>"; inherits: true; initial-value: rgba(148, 163, 184, 0); }
+@property --card-edge-top-4 { syntax: "<color>"; inherits: true; initial-value: rgba(148, 163, 184, 0); }
+@property --card-edge-top-5 { syntax: "<color>"; inherits: true; initial-value: rgba(148, 163, 184, 0); }
+@property --card-edge-right-1 { syntax: "<color>"; inherits: true; initial-value: rgba(148, 163, 184, 0); }
+@property --card-edge-right-2 { syntax: "<color>"; inherits: true; initial-value: rgba(148, 163, 184, 0); }
+@property --card-edge-right-3 { syntax: "<color>"; inherits: true; initial-value: rgba(148, 163, 184, 0); }
+@property --card-edge-right-4 { syntax: "<color>"; inherits: true; initial-value: rgba(148, 163, 184, 0); }
+@property --card-edge-right-5 { syntax: "<color>"; inherits: true; initial-value: rgba(148, 163, 184, 0); }
+@property --card-edge-bottom-1 { syntax: "<color>"; inherits: true; initial-value: rgba(148, 163, 184, 0); }
+@property --card-edge-bottom-2 { syntax: "<color>"; inherits: true; initial-value: rgba(148, 163, 184, 0); }
+@property --card-edge-bottom-3 { syntax: "<color>"; inherits: true; initial-value: rgba(148, 163, 184, 0); }
+@property --card-edge-bottom-4 { syntax: "<color>"; inherits: true; initial-value: rgba(148, 163, 184, 0); }
+@property --card-edge-bottom-5 { syntax: "<color>"; inherits: true; initial-value: rgba(148, 163, 184, 0); }
+@property --card-edge-left-1 { syntax: "<color>"; inherits: true; initial-value: rgba(148, 163, 184, 0); }
+@property --card-edge-left-2 { syntax: "<color>"; inherits: true; initial-value: rgba(148, 163, 184, 0); }
+@property --card-edge-left-3 { syntax: "<color>"; inherits: true; initial-value: rgba(148, 163, 184, 0); }
+@property --card-edge-left-4 { syntax: "<color>"; inherits: true; initial-value: rgba(148, 163, 184, 0); }
+@property --card-edge-left-5 { syntax: "<color>"; inherits: true; initial-value: rgba(148, 163, 184, 0); }
 
 @property --card-g1-color { syntax: "<color>"; inherits: true; initial-value: rgba(142, 142, 147, 0.14); }
 @property --card-g1-mid   { syntax: "<color>"; inherits: true; initial-value: rgba(142, 142, 147, 0.05); }

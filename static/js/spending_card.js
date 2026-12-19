@@ -274,75 +274,167 @@
         };
     }
 
-    function buildEdgeGlowLayers(cardData, dark) {
-        const palette = dark ? DARK_PALETTE : PALETTE;
-        const baseStrength = dark ? 0.82 : 0.72;
-        const groups = (cardData && Array.isArray(cardData.categories) ? cardData.categories : [])
-            .map(function (item) {
-                return {
-                    key: item && PALETTE[item.key] ? item.key : "other",
-                    share: clamp(Number(item && item.share) || 0, 0, 1)
-                };
-            })
-            .filter(function (item) {
-                return item.share > 0;
-            })
-            .sort(function (a, b) {
-                return b.share - a.share;
-            });
+    function parseCssColor(value) {
+        if (!value) return null;
+        const match = /^rgba?\(\s*([+-]?\d*\.?\d+)\s*[,\s]\s*([+-]?\d*\.?\d+)\s*[,\s]\s*([+-]?\d*\.?\d+)(?:\s*[,/]\s*([+-]?\d*\.?\d+))?\s*\)$/i.exec(String(value).trim());
+        if (!match) return null;
+        return {
+            r: Number(match[1]),
+            g: Number(match[2]),
+            b: Number(match[3]),
+            a: match[4] !== undefined ? Number(match[4]) : 1
+        };
+    }
 
-        if (!groups.length) {
-            const neutral = palette.default || PALETTE.default;
-            return [
-                { rgb: neutral.primary, alpha: baseStrength * 0.52 },
-                { rgb: neutral.tint, alpha: baseStrength * 0.28 },
-                { rgb: neutral.primary, alpha: baseStrength * 0.16 }
-            ];
-        }
-
-        if (groups.length === 1) {
-            const pal = palette[groups[0].key] || palette.other || PALETTE.other;
-            const strength = baseStrength * clamp(groups[0].share, 0.35, 1);
-            return [
-                { rgb: pal.primary, alpha: strength },
-                { rgb: pal.tint, alpha: strength * 0.48 },
-                { rgb: pal.primary, alpha: strength * 0.24 }
-            ];
-        }
-
-        const merged = groups.slice(0, 4).map(function (item) {
-            const pal = palette[item.key] || palette.other || PALETTE.other;
-            return { share: item.share, rgb: pal.primary.slice() };
-        });
-
-        if (groups.length > 4) {
-            const tail = groups.slice(4);
-            const tailShare = tail.reduce(function (sum, item) { return sum + item.share; }, 0);
-            if (tailShare > 0) {
-                const tailRgb = [0, 0, 0];
-                tail.forEach(function (item) {
-                    const pal = palette[item.key] || palette.other || PALETTE.other;
-                    tailRgb[0] += pal.primary[0] * item.share;
-                    tailRgb[1] += pal.primary[1] * item.share;
-                    tailRgb[2] += pal.primary[2] * item.share;
-                });
-                tailRgb[0] /= tailShare;
-                tailRgb[1] /= tailShare;
-                tailRgb[2] /= tailShare;
-                const last = merged[3];
-                const combinedShare = last.share + tailShare;
-                last.rgb = [
-                    (last.rgb[0] * last.share + tailRgb[0] * tailShare) / combinedShare,
-                    (last.rgb[1] * last.share + tailRgb[1] * tailShare) / combinedShare,
-                    (last.rgb[2] * last.share + tailRgb[2] * tailShare) / combinedShare
-                ];
-                last.share = combinedShare;
+    function rgbToHsl(r, g, b) {
+        const rn = clamp(r, 0, 255) / 255;
+        const gn = clamp(g, 0, 255) / 255;
+        const bn = clamp(b, 0, 255) / 255;
+        const max = Math.max(rn, gn, bn);
+        const min = Math.min(rn, gn, bn);
+        const l = (max + min) / 2;
+        let h = 0;
+        let s = 0;
+        if (max !== min) {
+            const d = max - min;
+            s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+            if (max === rn) {
+                h = (gn - bn) / d + (gn < bn ? 6 : 0);
+            } else if (max === gn) {
+                h = (bn - rn) / d + 2;
+            } else {
+                h = (rn - gn) / d + 4;
             }
+            h /= 6;
+        }
+        return { h: h, s: s, l: l };
+    }
+
+    function hslToRgb(h, s, l) {
+        if (s <= 0.0001) {
+            const gray = Math.round(clamp(l, 0, 1) * 255);
+            return { r: gray, g: gray, b: gray };
+        }
+        const hue = ((h % 1) + 1) % 1;
+        const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+        const p = 2 * l - q;
+        function channel(t) {
+            let tt = t;
+            if (tt < 0) tt += 1;
+            if (tt > 1) tt -= 1;
+            if (tt < 1 / 6) return p + (q - p) * 6 * tt;
+            if (tt < 1 / 2) return q;
+            if (tt < 2 / 3) return p + (q - p) * (2 / 3 - tt) * 6;
+            return p;
+        }
+        return {
+            r: Math.round(clamp(channel(hue + 1 / 3), 0, 1) * 255),
+            g: Math.round(clamp(channel(hue), 0, 1) * 255),
+            b: Math.round(clamp(channel(hue - 1 / 3), 0, 1) * 255)
+        };
+    }
+
+    // Sample the six radial card slots at a normalized card point (u, v).
+    // The mesh is inset -12%, so visible card coordinates map into (0.12 .. 0.88) of the mesh.
+    function sampleRadialSlots(slots, u, v) {
+        const mx = (u + 0.12) / 1.24;
+        const my = (v + 0.12) / 1.24;
+        let premR = 0;
+        let premG = 0;
+        let premB = 0;
+        let accA = 0;
+
+        for (let i = slots.length - 1; i >= 0; i -= 1) {
+            const slot = slots[i];
+            if (!slot || !(slot.a > 0.004) || !(slot.rx > 0) || !(slot.ry > 0)) continue;
+            const nx = (mx - slot.x / 100) / (slot.rx / 100);
+            const ny = (my - slot.y / 100) / (slot.ry / 100);
+            const d = Math.sqrt(nx * nx + ny * ny);
+            if (d >= 1) continue;
+            let a;
+            if (d <= 0.44) {
+                a = slot.a * (1 - 0.56 * (d / 0.44));
+            } else {
+                a = slot.a * 0.44 * (1 - (d - 0.44) / 0.56);
+            }
+            if (!(a > 0)) continue;
+            premR = premR * (1 - a) + slot.r * a;
+            premG = premG * (1 - a) + slot.g * a;
+            premB = premB * (1 - a) + slot.b * a;
+            accA = a + accA * (1 - a);
         }
 
-        return merged.map(function (item) {
-            return { rgb: item.rgb, alpha: baseStrength * item.share };
+        if (accA <= 0) return { r: 0, g: 0, b: 0, a: 0 };
+        return {
+            r: premR / accA,
+            g: premG / accA,
+            b: premB / accA,
+            a: accA
+        };
+    }
+
+    function sampleBaseGradientColor(baseStart, baseEnd, u, v) {
+        const start = baseStart || { r: 248, g: 249, b: 252, a: 1 };
+        const end = baseEnd || { r: 235, g: 239, b: 246, a: 1 };
+        // Approximate the 135deg linear base over the card's ~2:1 aspect ratio.
+        const t = clamp((u * 2 + v) / 3, 0, 1);
+        return {
+            r: start.r + (end.r - start.r) * t,
+            g: start.g + (end.g - start.g) * t,
+            b: start.b + (end.b - start.b) * t
+        };
+    }
+
+    // Build four independent edge colour sequences by sampling the actual card gradient
+    // along each edge. Shared inset corner samples keep adjacent edges colour-matched.
+    function buildEdgeGlowMapping(options) {
+        const opts = options || {};
+        const slots = Array.isArray(opts.slots) ? opts.slots : [];
+        const dark = Boolean(opts.dark);
+        const isEmpty = Boolean(opts.isEmpty);
+        const strength = isEmpty ? (dark ? 0.44 : 0.40) : (dark ? 0.80 : 0.72);
+        const inset = 0.06;
+        const stopCount = 5;
+        const edgeDefs = [
+            { name: "top", point: function (t) { return [inset + t * (1 - 2 * inset), inset]; } },
+            { name: "right", point: function (t) { return [1 - inset, inset + t * (1 - 2 * inset)]; } },
+            { name: "bottom", point: function (t) { return [inset + t * (1 - 2 * inset), 1 - inset]; } },
+            { name: "left", point: function (t) { return [inset, inset + t * (1 - 2 * inset)]; } }
+        ];
+        const mapping = {};
+
+        edgeDefs.forEach(function (edge) {
+            const stops = [];
+            for (let i = 0; i < stopCount; i += 1) {
+                const t = stopCount > 1 ? i / (stopCount - 1) : 0;
+                const point = edge.point(t);
+                const local = sampleRadialSlots(slots, point[0], point[1]);
+                let rgb;
+                if (local.a > 0.012) {
+                    rgb = [local.r, local.g, local.b];
+                } else if (isEmpty) {
+                    rgb = [148, 163, 184];
+                } else {
+                    const base = sampleBaseGradientColor(opts.baseStart, opts.baseEnd, point[0], point[1]);
+                    rgb = [base.r, base.g, base.b];
+                }
+
+                const hsl = rgbToHsl(rgb[0], rgb[1], rgb[2]);
+                const sat = isEmpty
+                    ? clamp(hsl.s * 0.75 + 0.03, 0.03, 0.14)
+                    : clamp(hsl.s * 1.28 + 0.12, 0.28, 0.86);
+                const light = isEmpty
+                    ? clamp(hsl.l + (0.62 - hsl.l) * 0.3, 0.50, 0.72)
+                    : clamp(hsl.l + (0.60 - hsl.l) * 0.5, 0.52, 0.70);
+                const finalRgb = hslToRgb(hsl.h, sat, light);
+                const presence = isEmpty ? 0.30 : Math.max(local.a, 0.12);
+                const alpha = clamp((0.26 + presence * 0.96) * strength, 0.10, 0.80);
+                stops.push(rgba([finalRgb.r, finalRgb.g, finalRgb.b], alpha));
+            }
+            mapping[edge.name] = stops;
         });
+
+        return mapping;
     }
 
     function initSpendingCard() {
@@ -369,20 +461,11 @@
             lastCardData = cardData;
             const dark = isDarkTheme();
             const slots = Array.isArray(cardData.slots) ? cardData.slots : [];
+            const resolvedSlots = [];
+            const baseGradient = { start: null, end: null };
 
             stage.setAttribute("data-dominant-category", cardData.dominant_category_key || "default");
             stage.setAttribute("data-empty", cardData.is_empty ? "true" : "false");
-
-            if (glowEl) {
-                const glowLayers = buildEdgeGlowLayers(cardData, dark);
-                for (let i = 0; i < 4; i += 1) {
-                    const layer = glowLayers[i];
-                    glowEl.style.setProperty(
-                        "--card-edge-glow-c" + (i + 1),
-                        layer && layer.alpha > 0.004 ? rgba(layer.rgb, layer.alpha) : "rgba(0, 0, 0, 0)"
-                    );
-                }
-            }
 
             if (dark) {
                 const domKey = cardData.dominant_category_key || "default";
@@ -399,8 +482,13 @@
                     ? [22, 22, 24]
                     : mixOverPearl(secRgb, 0.10, [18, 18, 22]);
 
-                stage.style.setProperty("--card-base-start", rgba(darkStart, 0.98));
-                stage.style.setProperty("--card-base-end", rgba(darkEnd, 0.96));
+                const darkStartCss = rgba(darkStart, 0.98);
+                const darkEndCss = rgba(darkEnd, 0.96);
+                baseGradient.start = darkStartCss;
+                baseGradient.end = darkEndCss;
+
+                stage.style.setProperty("--card-base-start", darkStartCss);
+                stage.style.setProperty("--card-base-end", darkEndCss);
                 stage.style.setProperty(
                     "--card-glow-color",
                     cardData.is_empty ? "rgba(142, 142, 147, 0.14)" : rgba(domPal.primary, clamp(0.18 + topShare * 0.16, 0.18, 0.34))
@@ -413,6 +501,7 @@
                 for (let i = 0; i < 6; i += 1) {
                     const rawSlot = slots[i] || makeSlot(i, [255, 255, 255], 0, 0, "default");
                     let slot = rawSlot;
+                    let resolvedSlot;
                     if (rawSlot.alpha > 0) {
                         const slotPal = DARK_PALETTE[rawSlot.key] || DARK_PALETTE.other;
                         const slotRgb = i === 1 || i === 3 ? slotPal.tint : slotPal.primary;
@@ -425,7 +514,30 @@
                             x: rawSlot.x,
                             y: rawSlot.y
                         };
+                        resolvedSlot = {
+                            r: slotRgb[0],
+                            g: slotRgb[1],
+                            b: slotRgb[2],
+                            a: darkAlpha,
+                            rx: Number.isFinite(rawSlot.rx) ? rawSlot.rx : 0,
+                            ry: Number.isFinite(rawSlot.ry) ? rawSlot.ry : 0,
+                            x: Number.isFinite(rawSlot.x) ? rawSlot.x : 50,
+                            y: Number.isFinite(rawSlot.y) ? rawSlot.y : 50
+                        };
+                    } else {
+                        const parsedSlot = parseCssColor(rawSlot.color);
+                        resolvedSlot = {
+                            r: parsedSlot ? parsedSlot.r : 255,
+                            g: parsedSlot ? parsedSlot.g : 255,
+                            b: parsedSlot ? parsedSlot.b : 255,
+                            a: 0,
+                            rx: Number.isFinite(rawSlot.rx) ? rawSlot.rx : 0,
+                            ry: Number.isFinite(rawSlot.ry) ? rawSlot.ry : 0,
+                            x: Number.isFinite(rawSlot.x) ? rawSlot.x : 50,
+                            y: Number.isFinite(rawSlot.y) ? rawSlot.y : 50
+                        };
                     }
+                    resolvedSlots.push(resolvedSlot);
                     const n = i + 1;
                     stage.style.setProperty("--card-g" + n + "-color", slot.color);
                     stage.style.setProperty("--card-g" + n + "-mid", slot.mid);
@@ -451,8 +563,12 @@
 
                 // Light mode consumes the same dynamic base, glow, and radial slot data
                 // as dark mode so spending composition drives the card in both themes.
-                stage.style.setProperty("--card-base-start", cardData.base_start || rgba(lightStart, 0.98));
-                stage.style.setProperty("--card-base-end", cardData.base_end || rgba(lightEnd, 0.96));
+                const lightStartCss = cardData.base_start || rgba(lightStart, 0.98);
+                const lightEndCss = cardData.base_end || rgba(lightEnd, 0.96);
+                baseGradient.start = lightStartCss;
+                baseGradient.end = lightEndCss;
+                stage.style.setProperty("--card-base-start", lightStartCss);
+                stage.style.setProperty("--card-base-end", lightEndCss);
                 stage.style.setProperty(
                     "--card-glow-color",
                     cardData.glow_color || (cardData.is_empty
@@ -473,6 +589,18 @@
                     const slotRy = Number.isFinite(rawSlot.ry) ? rawSlot.ry : 0;
                     const slotX = Number.isFinite(rawSlot.x) ? rawSlot.x : 50;
                     const slotY = Number.isFinite(rawSlot.y) ? rawSlot.y : 50;
+                    const parsedSlot = parseCssColor(slotColor);
+                    const slotRgb = parsedSlot ? [parsedSlot.r, parsedSlot.g, parsedSlot.b] : fallbackRgb;
+                    resolvedSlots.push({
+                        r: slotRgb[0],
+                        g: slotRgb[1],
+                        b: slotRgb[2],
+                        a: parsedSlot ? parsedSlot.a : slotAlpha,
+                        rx: slotRx,
+                        ry: slotRy,
+                        x: slotX,
+                        y: slotY
+                    });
 
                     const n = i + 1;
                     stage.style.setProperty("--card-g" + n + "-color", slotColor);
@@ -482,6 +610,22 @@
                     stage.style.setProperty("--card-g" + n + "-x", slotX + "%");
                     stage.style.setProperty("--card-g" + n + "-y", slotY + "%");
                 }
+            }
+
+            if (glowEl) {
+                const edgeMapping = buildEdgeGlowMapping({
+                    slots: resolvedSlots,
+                    baseStart: parseCssColor(baseGradient.start),
+                    baseEnd: parseCssColor(baseGradient.end),
+                    isEmpty: Boolean(cardData.is_empty),
+                    dark: dark
+                });
+                ["top", "right", "bottom", "left"].forEach(function (edge) {
+                    const edgeColors = edgeMapping[edge] || [];
+                    for (let i = 0; i < edgeColors.length; i += 1) {
+                        glowEl.style.setProperty("--card-edge-" + edge + "-" + (i + 1), edgeColors[i]);
+                    }
+                });
             }
         }
 
