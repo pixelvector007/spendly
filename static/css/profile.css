@@ -3214,6 +3214,15 @@
     position: relative;
 }
 
+.mobile-filter-dropdown,
+.category-mobile-filter-wrap {
+    display: none;
+}
+
+.mobile-filter-dropdown[hidden] {
+    display: none !important;
+}
+
 .sort-trigger {
     position: relative;
     display: inline-flex;
@@ -6988,6 +6997,244 @@ html[data-resolved-theme="light"] .donut-slice.is-highlighted {
     .expense-category-grid .expense-cat-pill > span:last-child {
         min-width: 0;
         overflow-wrap: anywhere;
+    }
+}
+
+/* ------------------------------------------------------------------ */
+/* Mobile Browser Only: Compact Filter Dropdowns & Spacing             */
+/* ------------------------------------------------------------------ */
+
+@media (max-width: 600px) {
+    .financial-page:not(.dash-minimal-page) .period-toolbar {
+        width: 100%;
+        align-items: center;
+        justify-content: flex-start;
+        gap: 0.55rem;
+    }
+
+    .financial-page:not(.dash-minimal-page) .period-toolbar .period-segmented,
+    .tx-ledger-section .tx-filter-bar,
+    .tx-ledger-section .tx-filter-bar.liquid-slider {
+        display: none;
+    }
+
+    .mobile-filter-dropdown {
+        display: inline-flex;
+        align-items: center;
+        min-width: 0;
+        max-width: 100%;
+    }
+
+    .mobile-filter-dropdown[hidden] {
+        display: none !important;
+    }
+
+    .mobile-period-dropdown {
+        flex: 0 1 auto;
+    }
+
+    .mobile-period-dropdown .sort-trigger {
+        min-width: 146px;
+        justify-content: space-between;
+        gap: 0.65rem;
+        padding: 0.44rem 0.78rem;
+    }
+
+    .financial-page:not(.dash-minimal-page) .period-toolbar .period-custom-range {
+        flex: 1 1 100%;
+        width: 100%;
+        justify-content: space-between;
+        gap: 0.45rem;
+    }
+
+    .financial-page:not(.dash-minimal-page) .period-toolbar .period-custom-range .period-date-input {
+        flex: 1 1 118px;
+        min-width: 0;
+        min-height: 44px;
+    }
+
+    .financial-page:not(.dash-minimal-page) .period-toolbar .period-custom-range .period-date-sep {
+        flex: 0 0 auto;
+    }
+
+    .financial-page:not(.dash-minimal-page) .period-toolbar .period-custom-range .period-apply-btn {
+        min-height: 44px;
+        padding-inline: 0.9rem;
+    }
+
+    .sort-trigger-label {
+        display: block;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .tx-ledger-section {
+        padding: 1.1rem 1rem;
+    }
+
+    .tx-ledger-section .profile-card-header {
+        gap: 0.55rem;
+        margin-bottom: 0.9rem;
+    }
+
+    .tx-toolbar-controls {
+        width: 100%;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+    }
+
+    .tx-toolbar-controls .tx-search-box {
+        order: 1;
+        flex: 1 1 100%;
+        max-width: none;
+        min-height: 44px;
+        height: auto;
+    }
+
+    .tx-toolbar-controls .tx-search-input {
+        min-height: 42px;
+    }
+
+    #txSortDropdown {
+        order: 2;
+    }
+
+    .tx-toolbar-controls .mobile-category-dropdown {
+        order: 3;
+    }
+
+    .tx-toolbar-controls .sort-dropdown {
+        flex: 1 1 0;
+        min-width: 0;
+    }
+
+    .tx-toolbar-controls .sort-trigger {
+        width: 100%;
+        min-width: 0;
+        justify-content: space-between;
+        gap: 0.4rem;
+        padding-inline: 0.72rem;
+    }
+
+    #txAddExpenseBtn {
+        display: none;
+    }
+
+    .tx-ledger-section .tx-filter-stack {
+        display: none;
+    }
+
+    .category-mobile-filter-wrap {
+        display: flex;
+        align-items: center;
+        justify-content: flex-start;
+        margin: -0.45rem 0 0.95rem;
+    }
+
+    .category-mobile-filter-wrap .mobile-category-dropdown .sort-trigger {
+        min-width: 146px;
+        justify-content: space-between;
+        gap: 0.65rem;
+        padding: 0.44rem 0.78rem;
+    }
+
+    .mobile-filter-dropdown .sort-menu {
+        max-width: calc(100vw - 2rem);
+        max-height: min(360px, calc(100dvh - 8.5rem));
+        overflow-y: auto;
+        overscroll-behavior: contain;
+    }
+
+    #txSortDropdown .sort-menu,
+    .mobile-filter-dropdown .sort-menu {
+        z-index: 170;
+    }
+
+    .mobile-period-dropdown .sort-menu {
+        left: 0;
+        right: auto;
+        transform-origin: top left;
+    }
+
+    .tx-toolbar-controls .sort-dropdown .sort-menu {
+        left: 0;
+        right: auto;
+        transform-origin: top left;
+    }
+
+    .tx-toolbar-controls .mobile-category-dropdown .sort-menu {
+        left: auto;
+        right: 0;
+        transform-origin: top right;
+    }
+
+    .category-mobile-filter-wrap .sort-menu {
+        left: 0;
+        right: auto;
+        transform-origin: top left;
+    }
+
+    .sort-dropdown.is-dropup .sort-menu {
+        top: auto;
+        bottom: calc(100% + 8px);
+        transform: translateY(6px) scale(0.94);
+    }
+
+    .sort-dropdown.is-dropup.is-open .sort-menu {
+        transform: translateY(0) scale(1);
+    }
+
+    .mobile-period-dropdown.is-dropup .sort-menu,
+    .tx-toolbar-controls .sort-dropdown.is-dropup .sort-menu,
+    .category-mobile-filter-wrap .sort-dropdown.is-dropup .sort-menu {
+        transform-origin: bottom left;
+    }
+
+    .tx-toolbar-controls .mobile-category-dropdown.is-dropup .sort-menu {
+        transform-origin: bottom right;
+    }
+
+    #expensesPage > .profile-container,
+    #analyticsPage > .profile-container {
+        gap: 1.05rem;
+    }
+
+    #expensesPage .dash-page-header,
+    #analyticsPage .dash-page-header {
+        gap: 0.65rem;
+        margin-bottom: 0;
+    }
+
+    #expensesPage .dash-page-title,
+    #analyticsPage .dash-page-title {
+        font-size: clamp(1.5rem, 6.4vw, 1.85rem);
+        letter-spacing: -0.028em;
+    }
+
+    #expensesPage .dash-page-subtitle,
+    #analyticsPage .dash-page-subtitle {
+        margin-top: 0.2rem;
+        font-size: 0.83rem;
+        line-height: 1.42;
+    }
+
+    #expensesPage .dash-quick-actions,
+    #analyticsPage .dash-quick-actions {
+        width: auto;
+    }
+
+    #expensesPage .dash-quick-actions .dash-action-btn,
+    #analyticsPage .dash-quick-actions .dash-action-btn {
+        flex: 0 0 auto;
+    }
+
+    #expensesPage .dash-action-btn,
+    #analyticsPage .dash-action-btn {
+        min-height: 44px;
+        padding: 0.48rem 0.92rem;
+        font-size: 0.82rem;
     }
 }
 

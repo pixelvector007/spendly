@@ -65,6 +65,27 @@
                 <span class="profile-card-meta profile-tabular" id="categoryCountMeta">{{ categories|length }} categories</span>
             </div>
 
+            <div class="category-mobile-filter-wrap">
+                <div class="sort-dropdown mobile-filter-dropdown mobile-category-dropdown" id="analyticsCategoryDropdown" {% if not categories %}hidden{% endif %}>
+                    <button type="button"
+                            class="sort-trigger"
+                            id="analyticsCategoryTrigger"
+                            aria-haspopup="listbox"
+                            aria-expanded="false"
+                            aria-controls="analyticsCategoryMenu"
+                            aria-label="Filter category: All Categories">
+                        <span id="analyticsCategoryLabel" class="sort-trigger-label">All Categories</span>
+                        <span class="sort-chevron" aria-hidden="true">▾</span>
+                    </button>
+                    <div class="sort-menu glass-elevated" id="analyticsCategoryMenu" role="listbox" aria-label="Filter analytics by category">
+                        <button type="button" class="sort-option is-selected" role="option" aria-selected="true" data-filter-category="all">All Categories</button>
+                        {% for item in categories %}
+                        <button type="button" class="sort-option" role="option" aria-selected="false" data-filter-category="{{ item.key }}">{{ item.category }}</button>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
             <div class="category-skeleton-wrap" id="categorySkeletonLoader" hidden aria-hidden="true">
                 <div class="category-skeleton-charts">
                     <div class="skeleton-circle"></div>

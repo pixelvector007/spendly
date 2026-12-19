@@ -1,4 +1,46 @@
 <div class="period-toolbar" data-reveal>
+    {% if active_page != 'dashboard' %}
+    {% set mobile_period_options = [
+        ("all", "All Time"),
+        ("today", "Today"),
+        ("this-week", "This Week"),
+        ("this-month", "This Month"),
+        ("last-month", "Last Month"),
+        ("this-year", "This Year"),
+        ("custom", "Custom Range")
+    ] %}
+    {% set active_mobile_period = namespace(label="All Time") %}
+    {% for p_key, p_label in mobile_period_options %}
+        {% if p_key == selected_period %}
+            {% set active_mobile_period.label = p_label %}
+        {% endif %}
+    {% endfor %}
+    <div class="sort-dropdown mobile-filter-dropdown mobile-period-dropdown" id="mobilePeriodDropdown">
+        <button type="button"
+                class="sort-trigger"
+                id="mobilePeriodTrigger"
+                aria-haspopup="listbox"
+                aria-expanded="false"
+                aria-controls="mobilePeriodMenu"
+                aria-label="Filter duration: {{ active_mobile_period.label }}">
+            <span id="mobilePeriodLabel" class="sort-trigger-label">{{ active_mobile_period.label }}</span>
+            <span class="sort-chevron" aria-hidden="true">▾</span>
+        </button>
+        <div class="sort-menu glass-elevated"
+             id="mobilePeriodMenu"
+             role="listbox"
+             aria-label="Filter financial data by time period">
+            {% for p_key, p_label in mobile_period_options %}
+            <button type="button"
+                    class="sort-option{% if selected_period == p_key %} is-selected{% endif %}"
+                    role="option"
+                    aria-selected="{{ 'true' if selected_period == p_key else 'false' }}"
+                    data-period="{{ p_key }}">{{ p_label }}</button>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
     <div class="period-segmented liquid-slider"
          role="group"
          aria-label="Filter financial data by time period"

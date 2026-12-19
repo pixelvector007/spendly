@@ -19,13 +19,38 @@
 
             <div class="sort-dropdown" id="txSortDropdown">
                 <button type="button" class="sort-trigger" id="txSortTrigger" aria-haspopup="listbox" aria-expanded="false">
-                    <span id="txSortLabel">Sort: Newest</span>
+                    <span id="txSortLabel" class="sort-trigger-label">Sort: Newest</span>
                     <span class="sort-chevron" aria-hidden="true">&#9662;</span>
                 </button>
                 <div class="sort-menu glass-elevated" id="txSortMenu" role="listbox" aria-label="Sort expenses">
                     <button type="button" class="sort-option is-selected" role="option" aria-selected="true" data-sort="newest">Newest first</button>
                     <button type="button" class="sort-option" role="option" aria-selected="false" data-sort="amount-desc">Highest amount</button>
                     <button type="button" class="sort-option" role="option" aria-selected="false" data-sort="amount-asc">Lowest amount</button>
+                </div>
+            </div>
+
+            {% set mobile_category_source = categories if categories else recent_expenses %}
+            <div class="sort-dropdown mobile-filter-dropdown mobile-category-dropdown" id="txCategoryDropdown" {% if not mobile_category_source %}hidden{% endif %}>
+                <button type="button"
+                        class="sort-trigger"
+                        id="txCategoryTrigger"
+                        aria-haspopup="listbox"
+                        aria-expanded="false"
+                        aria-controls="txCategoryMenu"
+                        aria-label="Filter category: All Categories">
+                    <span id="txCategoryLabel" class="sort-trigger-label">All Categories</span>
+                    <span class="sort-chevron" aria-hidden="true">▾</span>
+                </button>
+                <div class="sort-menu glass-elevated" id="txCategoryMenu" role="listbox" aria-label="Filter expenses by category">
+                    <button type="button" class="sort-option is-selected" role="option" aria-selected="true" data-filter-category="all">All Categories</button>
+                    {% set mobile_seen_category_keys = [] %}
+                    {% for item in mobile_category_source %}
+                        {% set mobile_cat_key = item.key if item.key is defined else item.category_key %}
+                        {% if mobile_cat_key and mobile_cat_key not in mobile_seen_category_keys %}
+                            {% set _ = mobile_seen_category_keys.append(mobile_cat_key) %}
+                            <button type="button" class="sort-option" role="option" aria-selected="false" data-filter-category="{{ mobile_cat_key }}">{{ item.category }}</button>
+                        {% endif %}
+                    {% endfor %}
                 </div>
             </div>
 

@@ -232,7 +232,27 @@
         const sortDropdown = document.getElementById("txSortDropdown");
         const sortTrigger = document.getElementById("txSortTrigger");
         const sortLabel = document.getElementById("txSortLabel");
+        const sortMenu = document.getElementById("txSortMenu");
         const sortOptions = Array.from(document.querySelectorAll(".sort-option[data-sort]"));
+
+        const pagePeriodDropdown = document.getElementById("mobilePeriodDropdown");
+        const pagePeriodTrigger = document.getElementById("mobilePeriodTrigger");
+        const pagePeriodLabel = document.getElementById("mobilePeriodLabel");
+        const pagePeriodMenu = document.getElementById("mobilePeriodMenu");
+
+        const txCategoryDropdown = document.getElementById("txCategoryDropdown");
+        const txCategoryTrigger = document.getElementById("txCategoryTrigger");
+        const txCategoryLabel = document.getElementById("txCategoryLabel");
+        const txCategoryMenu = document.getElementById("txCategoryMenu");
+
+        const analyticsCategoryDropdown = document.getElementById("analyticsCategoryDropdown");
+        const analyticsCategoryTrigger = document.getElementById("analyticsCategoryTrigger");
+        const analyticsCategoryLabel = document.getElementById("analyticsCategoryLabel");
+        const analyticsCategoryMenu = document.getElementById("analyticsCategoryMenu");
+
+        let pagePeriodController = null;
+        let txCategoryController = null;
+        let analyticsCategoryController = null;
 
         const periodSelector = document.getElementById("periodSelector");
         const periodActivePill = document.getElementById("periodActivePill");
@@ -377,6 +397,7 @@
         /* -------------------------------------------------------------- */
 
         let activeCategory = "all";
+        const categoryLabelMap = { all: "All Categories" };
         let lastExpenseCategory = "Food & Dining";
         let activeSort = "newest";
         let activeSearch = "";
@@ -586,6 +607,91 @@
 
         function getCategoryItems() {
             return Array.from(document.querySelectorAll(".category-item[data-category-filter]"));
+        }
+
+        function collectCategoryOptionEntries(source) {
+            const seen = {};
+            const entries = [];
+            const list = Array.isArray(source) ? source : [];
+            list.forEach(function (entry) {
+                if (!entry) return;
+                const key = String(entry.key || entry.category_key || "other");
+                const label = String(entry.category || "Other");
+                if (seen[key]) return;
+                seen[key] = true;
+                entries.push({ key: key, label: label });
+            });
+            return entries;
+        }
+
+        function renderCategoryDropdownOptions(menu, entries, currentCategory) {
+            if (!menu) return;
+            const normalized = currentCategory || "all";
+            const optionsHtml = [
+                '<button type="button" class="sort-option' + (normalized === "all" ? " is-selected" : "") +
+                    '" role="option" aria-selected="' + (normalized === "all" ? "true" : "false") +
+                    '" data-filter-category="all">All Categories</button>'
+            ];
+            categoryLabelMap.all = "All Categories";
+            (entries || []).forEach(function (entry) {
+                categoryLabelMap[entry.key] = entry.label;
+                const isSelected = normalized === entry.key;
+                optionsHtml.push(
+                    '<button type="button" class="sort-option' + (isSelected ? " is-selected" : "") +
+                    '" role="option" aria-selected="' + (isSelected ? "true" : "false") +
+                    '" data-filter-category="' + escapeHtml(entry.key) + '">' + escapeHtml(entry.label) + "</button>"
+                );
+            });
+            menu.innerHTML = optionsHtml.join("");
+        }
+
+        function getCategoryDropdownConfigs() {
+            return [
+                { dropdown: txCategoryDropdown, trigger: txCategoryTrigger, label: txCategoryLabel, menu: txCategoryMenu },
+                { dropdown: analyticsCategoryDropdown, trigger: analyticsCategoryTrigger, label: analyticsCategoryLabel, menu: analyticsCategoryMenu }
+            ];
+        }
+
+        function setCategoryDropdownAvailability(dropdown, trigger, hasOptions) {
+            if (!dropdown) return;
+            const available = Boolean(hasOptions);
+            dropdown.hidden = !available;
+            if (!available) {
+                dropdown.classList.remove("is-open", "is-dropup");
+                if (trigger) trigger.setAttribute("aria-expanded", "false");
+            }
+        }
+
+        function syncCategoryDropdownSelection() {
+            getCategoryDropdownConfigs().forEach(function (config) {
+                if (!config.dropdown || !config.menu) return;
+                const options = Array.from(config.menu.querySelectorAll(".sort-option[data-filter-category]"));
+                let selectedLabel = "All Categories";
+                let foundSelected = false;
+                options.forEach(function (option) {
+                    const key = option.getAttribute("data-filter-category") || "all";
+                    const isSelected = key === activeCategory;
+                    option.classList.toggle("is-selected", isSelected);
+                    option.setAttribute("aria-selected", isSelected ? "true" : "false");
+                    const optionLabel = (option.textContent || "").trim();
+                    if (optionLabel) {
+                        categoryLabelMap[key] = optionLabel;
+                    }
+                    if (isSelected) {
+                        foundSelected = true;
+                        selectedLabel = optionLabel || categoryLabelMap[key] || "All Categories";
+                    }
+                });
+                if (!foundSelected) {
+                    selectedLabel = categoryLabelMap[activeCategory] || "All Categories";
+                }
+                if (config.label) {
+                    config.label.textContent = selectedLabel;
+                }
+                if (config.trigger) {
+                    config.trigger.setAttribute("aria-label", "Filter category: " + selectedLabel);
+                }
+            });
         }
 
         function parseAmount(row) {
@@ -815,6 +921,8 @@
                 item.classList.toggle("is-active", isMatch);
             });
 
+            syncCategoryDropdownSelection();
+
             if (window.SpendlySpendingCard && typeof window.SpendlySpendingCard.syncActiveFilter === "function") {
                 window.SpendlySpendingCard.syncActiveFilter(activeCategory);
             }
@@ -859,10 +967,71 @@
         /* Sort Dropdown with Keyboard Navigation                         */
         /* -------------------------------------------------------------- */
 
+        const MOBILE_FILTER_MQ = "(max-width: 600px)";
+
+        function resetFilterMenuPlacement(dropdown, menu) {
+            if (dropdown) dropdown.classList.remove("is-dropup");
+            if (menu && menu.style && typeof menu.style.removeProperty === "function") {
+                menu.style.removeProperty("max-height");
+            }
+        }
+
+        function updateFilterMenuPlacement(dropdown, trigger, menu) {
+            if (!dropdown || !trigger || !menu) return;
+            if (typeof window.matchMedia === "function" && !window.matchMedia(MOBILE_FILTER_MQ).matches) {
+                resetFilterMenuPlacement(dropdown, menu);
+                return;
+            }
+            if (typeof trigger.getBoundingClientRect !== "function" || typeof menu.getBoundingClientRect !== "function") {
+                return;
+            }
+            const triggerRect = trigger.getBoundingClientRect();
+            const menuRect = menu.getBoundingClientRect();
+            const menuHeight = Math.max(Number(menu.offsetHeight) || 0, Number(menuRect.height) || 0);
+            const viewportHeight = window.innerHeight || (document.documentElement && document.documentElement.clientHeight) || 0;
+            if (!viewportHeight || !menuHeight) return;
+            const gap = 8;
+            const dockClearance = 96;
+            const spaceBelow = viewportHeight - triggerRect.bottom - dockClearance;
+            const spaceAbove = triggerRect.top - gap;
+            const shouldOpenUp = spaceBelow < menuHeight + gap && spaceAbove > spaceBelow;
+            dropdown.classList.toggle("is-dropup", shouldOpenUp);
+            if (menu.style && typeof menu.style.setProperty === "function") {
+                if (shouldOpenUp) {
+                    const availableHeight = Math.max(160, Math.floor(spaceAbove));
+                    const viewportLimit = Math.max(160, viewportHeight - 136);
+                    menu.style.setProperty("max-height", Math.min(360, availableHeight, viewportLimit) + "px");
+                } else {
+                    menu.style.removeProperty("max-height");
+                }
+            }
+        }
+
         function setDropdownOpen(isOpen) {
             if (!sortDropdown || !sortTrigger) return;
-            sortDropdown.classList.toggle("is-open", isOpen);
-            sortTrigger.setAttribute("aria-expanded", isOpen ? "true" : "false");
+            const nextOpen = Boolean(isOpen);
+            sortDropdown.classList.toggle("is-open", nextOpen);
+            sortTrigger.setAttribute("aria-expanded", nextOpen ? "true" : "false");
+            if (nextOpen) {
+                updateFilterMenuPlacement(sortDropdown, sortTrigger, sortMenu);
+            } else {
+                resetFilterMenuPlacement(sortDropdown, sortMenu);
+            }
+        }
+
+        function closeOtherFilterDropdowns(activeName) {
+            if (activeName !== "sort") {
+                setDropdownOpen(false);
+            }
+            if (activeName !== "pagePeriod" && pagePeriodController) {
+                pagePeriodController.close();
+            }
+            if (activeName !== "txCategory" && txCategoryController) {
+                txCategoryController.close();
+            }
+            if (activeName !== "analyticsCategory" && analyticsCategoryController) {
+                analyticsCategoryController.close();
+            }
         }
 
         function selectSortOption(option) {
@@ -889,6 +1058,7 @@
             sortTrigger.addEventListener("click", function (event) {
                 event.stopPropagation();
                 const willOpen = !sortDropdown.classList.contains("is-open");
+                if (willOpen) closeOtherFilterDropdowns("sort");
                 setDropdownOpen(willOpen);
                 if (willOpen) {
                     const activeOpt = sortOptions.find(function (o) { return o.classList.contains("is-selected"); }) || sortOptions[0];
@@ -946,7 +1116,208 @@
                     sortTrigger.focus();
                 }
             });
+
+            window.addEventListener("resize", function () {
+                if (sortDropdown.classList.contains("is-open")) {
+                    updateFilterMenuPlacement(sortDropdown, sortTrigger, sortMenu);
+                }
+            });
         }
+
+        /* -------------------------------------------------------------- */
+        /* Mobile Compact Filter Dropdowns                                */
+        /* -------------------------------------------------------------- */
+
+        function createFilterDropdown(options) {
+            const config = options || {};
+            const dropdown = config.dropdown;
+            const trigger = config.trigger;
+            const menu = config.menu;
+            const optionSelector = config.optionSelector || ".sort-option";
+            const optionAttribute = config.optionAttribute || "data-value";
+            if (!dropdown || !trigger || !menu) return null;
+
+            function getOptions() {
+                return Array.from(menu.querySelectorAll(optionSelector));
+            }
+
+            function findOption(target) {
+                let current = target;
+                while (current && current !== menu) {
+                    if (current.getAttribute && current.getAttribute(optionAttribute) !== null) {
+                        return current;
+                    }
+                    if (typeof current.closest === "function") {
+                        const match = current.closest(optionSelector);
+                        if (match && menu.contains(match)) return match;
+                    }
+                    current = current.parentNode;
+                }
+                return null;
+            }
+
+            function setOpen(isOpen) {
+                const nextOpen = Boolean(isOpen);
+                dropdown.classList.toggle("is-open", nextOpen);
+                trigger.setAttribute("aria-expanded", nextOpen ? "true" : "false");
+                if (nextOpen) {
+                    updateFilterMenuPlacement(dropdown, trigger, menu);
+                } else {
+                    resetFilterMenuPlacement(dropdown, menu);
+                }
+            }
+
+            function focusOption(option) {
+                if (!option) return;
+                try {
+                    option.focus({ preventScroll: true });
+                } catch (_err) {
+                    option.focus();
+                }
+            }
+
+            trigger.addEventListener("click", function (event) {
+                event.stopPropagation();
+                const willOpen = !dropdown.classList.contains("is-open");
+                if (willOpen && typeof config.beforeOpen === "function") {
+                    config.beforeOpen();
+                }
+                setOpen(willOpen);
+                if (willOpen) {
+                    const options = getOptions();
+                    const selected = options.find(function (opt) {
+                        return opt.classList.contains("is-selected");
+                    }) || options[0];
+                    if (selected) {
+                        window.requestAnimationFrame(function () { focusOption(selected); });
+                    }
+                }
+            });
+
+            trigger.addEventListener("keydown", function (event) {
+                if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+                event.preventDefault();
+                if (typeof config.beforeOpen === "function") {
+                    config.beforeOpen();
+                }
+                setOpen(true);
+                const options = getOptions();
+                const target = event.key === "ArrowUp" ? options[options.length - 1] : options[0];
+                focusOption(target);
+            });
+
+            menu.addEventListener("click", function (event) {
+                const option = findOption(event.target);
+                if (!option) return;
+                event.stopPropagation();
+                setOpen(false);
+                if (typeof config.onSelect === "function") {
+                    config.onSelect(option);
+                }
+                trigger.focus();
+            });
+
+            menu.addEventListener("keydown", function (event) {
+                const option = findOption(event.target);
+                if (!option) return;
+                const options = getOptions();
+                const idx = options.indexOf(option);
+                if (event.key === "ArrowDown") {
+                    event.preventDefault();
+                    focusOption(options[(idx + 1) % options.length]);
+                } else if (event.key === "ArrowUp") {
+                    event.preventDefault();
+                    focusOption(options[(idx - 1 + options.length) % options.length]);
+                } else if (event.key === "Home") {
+                    event.preventDefault();
+                    focusOption(options[0]);
+                } else if (event.key === "End") {
+                    event.preventDefault();
+                    focusOption(options[options.length - 1]);
+                } else if (event.key === "Escape") {
+                    event.preventDefault();
+                    setOpen(false);
+                    trigger.focus();
+                }
+            });
+
+            function closeFromOutside(event) {
+                if (dropdown.classList.contains("is-open") && !dropdown.contains(event.target)) {
+                    setOpen(false);
+                }
+            }
+
+            document.addEventListener("pointerdown", closeFromOutside);
+            document.addEventListener("click", closeFromOutside);
+            document.addEventListener("keydown", function (event) {
+                if (event.key === "Escape" && dropdown.classList.contains("is-open")) {
+                    setOpen(false);
+                    trigger.focus();
+                }
+            });
+
+            if (window.matchMedia) {
+                const desktopMq = window.matchMedia("(min-width: 601px)");
+                const closeOnDesktop = function (event) {
+                    if (event && event.matches) {
+                        setOpen(false);
+                    }
+                };
+                if (typeof desktopMq.addEventListener === "function") {
+                    desktopMq.addEventListener("change", closeOnDesktop);
+                } else if (typeof desktopMq.addListener === "function") {
+                    desktopMq.addListener(closeOnDesktop);
+                }
+            }
+
+            window.addEventListener("resize", function () {
+                if (dropdown.classList.contains("is-open")) {
+                    updateFilterMenuPlacement(dropdown, trigger, menu);
+                }
+            });
+
+            return {
+                open: function () { setOpen(true); },
+                close: function () { setOpen(false); },
+                toggle: function () { setOpen(!dropdown.classList.contains("is-open")); }
+            };
+        }
+
+        pagePeriodController = createFilterDropdown({
+            dropdown: pagePeriodDropdown,
+            trigger: pagePeriodTrigger,
+            menu: pagePeriodMenu,
+            optionSelector: ".sort-option[data-period]",
+            optionAttribute: "data-period",
+            beforeOpen: function () { closeOtherFilterDropdowns("pagePeriod"); },
+            onSelect: function (option) {
+                selectPeriod(option.getAttribute("data-period") || "all");
+            }
+        });
+
+        txCategoryController = createFilterDropdown({
+            dropdown: txCategoryDropdown,
+            trigger: txCategoryTrigger,
+            menu: txCategoryMenu,
+            optionSelector: ".sort-option[data-filter-category]",
+            optionAttribute: "data-filter-category",
+            beforeOpen: function () { closeOtherFilterDropdowns("txCategory"); },
+            onSelect: function (option) {
+                setCategoryFilter(option.getAttribute("data-filter-category") || "all");
+            }
+        });
+
+        analyticsCategoryController = createFilterDropdown({
+            dropdown: analyticsCategoryDropdown,
+            trigger: analyticsCategoryTrigger,
+            menu: analyticsCategoryMenu,
+            optionSelector: ".sort-option[data-filter-category]",
+            optionAttribute: "data-filter-category",
+            beforeOpen: function () { closeOtherFilterDropdowns("analyticsCategory"); },
+            onSelect: function (option) {
+                setCategoryFilter(option.getAttribute("data-filter-category") || "all");
+            }
+        });
 
         /* -------------------------------------------------------------- */
         /* Transaction Detail & Inline Delete Confirmation                */
@@ -2205,29 +2576,39 @@
                 categoryEmptyState.hidden = hasSpendingData;
             }
 
+            const filterEntries = collectCategoryOptionEntries(categories.length ? categories : transactions);
+            const hasFilterOptions = categories.length > 0 || transactions.length > 0;
             if (txFilterBar) {
-                if (categories.length === 0 && transactions.length === 0) {
+                if (!hasFilterOptions) {
                     txFilterBar.hidden = true;
                 } else {
                     txFilterBar.hidden = false;
-                    const seen = {};
                     const chipsHtml = [
                         '<span class="liquid-slider-pill" aria-hidden="true"></span>',
                         '<button type="button" class="tx-filter-chip liquid-slider-option' + (activeCategory === "all" ? " is-active" : "") + '" aria-pressed="' + (activeCategory === "all" ? "true" : "false") + '" data-filter-category="all">All Categories</button>'
                     ];
-                    const chipSource = categories.length ? categories : transactions;
-                    chipSource.forEach(function (entry) {
-                        const key = entry.key || entry.category_key || "other";
-                        const label = entry.category || "Other";
-                        if (!seen[key]) {
-                            seen[key] = true;
-                            chipsHtml.push(
-                                '<button type="button" class="tx-filter-chip liquid-slider-option' + (activeCategory === key ? " is-active" : "") + '" aria-pressed="' + (activeCategory === key ? "true" : "false") + '" data-filter-category="' + escapeHtml(key) + '">' + escapeHtml(label) + "</button>"
-                            );
-                        }
+                    filterEntries.forEach(function (entry) {
+                        chipsHtml.push(
+                            '<button type="button" class="tx-filter-chip liquid-slider-option' + (activeCategory === entry.key ? " is-active" : "") + '" aria-pressed="' + (activeCategory === entry.key ? "true" : "false") + '" data-filter-category="' + escapeHtml(entry.key) + '">' + escapeHtml(entry.label) + "</button>"
+                        );
                     });
                     txFilterBar.innerHTML = chipsHtml.join("");
                     if (txCategorySlider) txCategorySlider.refresh();
+                }
+            }
+
+            if (txCategoryDropdown) {
+                setCategoryDropdownAvailability(txCategoryDropdown, txCategoryTrigger, hasFilterOptions);
+                if (hasFilterOptions) {
+                    renderCategoryDropdownOptions(txCategoryMenu, filterEntries, activeCategory);
+                }
+            }
+
+            if (analyticsCategoryDropdown) {
+                const hasAnalyticsCategories = categories.length > 0;
+                setCategoryDropdownAvailability(analyticsCategoryDropdown, analyticsCategoryTrigger, hasAnalyticsCategories);
+                if (hasAnalyticsCategories) {
+                    renderCategoryDropdownOptions(analyticsCategoryMenu, collectCategoryOptionEntries(categories), activeCategory);
                 }
             }
 
@@ -2591,13 +2972,30 @@
             });
             positionPeriodIndicator(false);
 
+            const periodLabel = PERIOD_UI_LABELS[normalized] || "All Time";
+
+            if (pagePeriodDropdown) {
+                if (pagePeriodLabel) {
+                    pagePeriodLabel.textContent = periodLabel;
+                }
+                if (pagePeriodTrigger) {
+                    pagePeriodTrigger.setAttribute("aria-label", "Filter duration: " + periodLabel);
+                }
+                if (pagePeriodMenu) {
+                    pagePeriodMenu.querySelectorAll(".sort-option[data-period]").forEach(function (opt) {
+                        const selected = (opt.getAttribute("data-period") || "all") === normalized;
+                        opt.classList.toggle("is-selected", selected);
+                        opt.setAttribute("aria-selected", selected ? "true" : "false");
+                    });
+                }
+            }
+
             if (mobilePeriodDropdown) {
-                const label = PERIOD_UI_LABELS[normalized] || "All Time";
                 if (mobilePeriodLabel) {
-                    mobilePeriodLabel.textContent = label;
+                    mobilePeriodLabel.textContent = periodLabel;
                 }
                 if (mobilePeriodTrigger) {
-                    mobilePeriodTrigger.setAttribute("aria-label", "Filter duration: " + label);
+                    mobilePeriodTrigger.setAttribute("aria-label", "Filter duration: " + periodLabel);
                 }
                 mobilePeriodOptions.forEach(function (opt) {
                     const selected = (opt.getAttribute("data-period") || "all") === normalized;
@@ -2638,6 +3036,7 @@
             pill.addEventListener("click", function () {
                 const period = pill.getAttribute("data-period") || "all";
                 setMobilePeriodDropdownOpen(false);
+                if (pagePeriodController) pagePeriodController.close();
                 selectPeriod(period);
             });
         });
@@ -2910,6 +3309,7 @@
         bindRowListeners();
         syncSearchClearBtn();
         syncDayFilterPill();
+        syncCategoryDropdownSelection();
         initDockScrollSync();
 
         if (txLimitToggleBtn) {
