@@ -36,6 +36,12 @@
                  data-dominant-category="{{ spending_card.dominant_category_key }}"
                  data-empty="{{ 'true' if spending_card.is_empty else 'false' }}">
                 <div class="spending-card-aura" aria-hidden="true"></div>
+                <div class="spending-card-edge-glow" id="spendingCardGlow" aria-hidden="true">
+                    <span class="spending-card-glow-lobe spending-card-glow-lobe--left"></span>
+                    <span class="spending-card-glow-lobe spending-card-glow-lobe--right"></span>
+                    <span class="spending-card-glow-lobe spending-card-glow-lobe--top"></span>
+                    <span class="spending-card-glow-lobe spending-card-glow-lobe--bottom"></span>
+                </div>
                 <div class="spending-card-gyro" id="spendingCardGyro">
                 <div class="spending-card-shake" id="spendingCardShake">
                 <article class="spending-card spending-visual" id="dynamicSpendingCard" tabindex="0">

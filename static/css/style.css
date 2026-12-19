@@ -81,6 +81,11 @@
     initial-value: rgba(142, 142, 147, 0.85);
 }
 
+@property --card-edge-glow-c1 { syntax: "<color>"; inherits: true; initial-value: rgba(148, 163, 184, 0.22); }
+@property --card-edge-glow-c2 { syntax: "<color>"; inherits: true; initial-value: rgba(148, 163, 184, 0.12); }
+@property --card-edge-glow-c3 { syntax: "<color>"; inherits: true; initial-value: rgba(148, 163, 184, 0.00); }
+@property --card-edge-glow-c4 { syntax: "<color>"; inherits: true; initial-value: rgba(148, 163, 184, 0.00); }
+
 @property --card-g1-color { syntax: "<color>"; inherits: true; initial-value: rgba(142, 142, 147, 0.14); }
 @property --card-g1-mid   { syntax: "<color>"; inherits: true; initial-value: rgba(142, 142, 147, 0.05); }
 @property --card-g1-rx    { syntax: "<percentage>"; inherits: true; initial-value: 76%; }
