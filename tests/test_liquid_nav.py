@@ -899,10 +899,13 @@ def test_desktop_dock_add_expense_button_and_active_route_separation(client):
     budgets_dock = budgets_html[budgets_html.index('id="liquidDockItems"') : budgets_html.index("</nav>")]
     assert "is-active" not in budgets_dock
 
-    # CSS enforces hover blue color on fine pointers, desktop Add button styling, and mobile non-duplication
+    # CSS reserves the accent colour for the active/target slot on every pointer type
     style_css = (ROOT_DIR / "static" / "css" / "style.css").read_text(encoding="utf-8")
     assert ".desktop-dock-add-btn" in style_css
-    assert ".liquid-dock-item:hover {\n        color: var(--theme-accent-text);" in style_css
+    assert ".liquid-dock-item:hover {\n        color: var(--theme-accent-text);" not in style_css
+    assert ".liquid-dock-item:hover .dock-user-avatar-img" not in style_css
+    assert "@media (min-width: 601px) {" in style_css
+    assert ".liquid-dock.has-target-slot .liquid-dock-item.is-active:not(.is-target) {" in style_css
 
 
 def test_liquid_dock_route_priority_and_pageshow_bfcache_restore():
@@ -1061,6 +1064,19 @@ assert.strictEqual(sandbox.window.SpendlyLiquidNav.getState().activeIndex, 2, "p
 assert.strictEqual(dockItems[0].classList.contains("is-active"), false);
 assert.strictEqual(dockItems[2].classList.contains("is-active"), true);
 assert.strictEqual(mainContent.classList.contains("is-leaving"), false);
+
+// 3. Repeated desktop navigation must always leave exactly one active slot and one aria-current
+[1, 2, 3, 0, 3, 1].forEach((idx) => {{
+    sandbox.window.SpendlyLiquidNav.selectIndex(idx);
+    const activeItems = dockItems.filter((el) => el.classList.contains("is-active"));
+    assert.strictEqual(activeItems.length, 1, "Exactly one dock item may be active after selecting index " + idx);
+    assert.strictEqual(activeItems[0], dockItems[idx], "Wrong dock item active after selecting index " + idx);
+    const currentItems = dockItems.filter((el) => el.getAttribute("aria-current") === "page");
+    assert.strictEqual(currentItems.length, 1, "Exactly one aria-current dock item allowed");
+    dockItems.forEach((el, i) => {{
+        if (i !== idx) assert.strictEqual(el.getAttribute("aria-current"), null);
+    }});
+}});
 """
     res = subprocess.run([node_bin, "-e", harness], capture_output=True, text=True, check=False)
     assert res.returncode == 0, f"Route/bfcache test failed:\nSTDOUT: {res.stdout}\nSTDERR: {res.stderr}"

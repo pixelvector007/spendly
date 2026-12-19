@@ -2483,16 +2483,9 @@ html.has-svg-backdrop-lens .liquid-dock-glass {
 }
 
 @media (hover: hover) and (pointer: fine) {
+    /* Hover keeps the glass glow only: the accent colour is reserved for the active page */
     .liquid-dock-item:hover::before {
         opacity: 1;
-    }
-
-    .liquid-dock-item:hover {
-        color: var(--theme-accent-text);
-    }
-
-    .liquid-dock-item:hover .dock-user-avatar-img {
-        border-color: var(--theme-accent-text);
     }
 }
 
@@ -4423,6 +4416,37 @@ html.has-svg-backdrop-lens .liquid-droplet-refract {
     .liquid-dock-icon .dock-default-avatar-dollar {
         width: 17px;
         height: 17px;
+    }
+}
+
+/* ------------------------------------------------------------------ */
+/* Desktop: Dock Active State Parity                                   */
+/* ------------------------------------------------------------------ */
+
+@media (min-width: 601px) {
+    /* Match mobile: the accent handoff is instant, so the old icon drops blue immediately */
+    .liquid-dock-item {
+        transition: transform 150ms var(--ease-spring);
+    }
+
+    /* While a slot is being selected, the previous page icon must drop its accent colour */
+    .liquid-dock.has-target-slot .liquid-dock-item.is-active:not(.is-target) {
+        color: var(--ink-muted);
+        font-weight: 400;
+        background: transparent;
+        box-shadow: none;
+    }
+
+    .liquid-dock.has-target-slot .liquid-dock-item.is-active:not(.is-target)::before {
+        opacity: 0;
+    }
+
+    .liquid-dock.has-target-slot .liquid-dock-item.is-active:not(.is-target) .liquid-dock-icon svg {
+        stroke-width: 1.75;
+    }
+
+    .liquid-dock.has-target-slot .liquid-dock-item.is-active:not(.is-target) .dock-user-avatar-img {
+        border-color: var(--border-strong);
     }
 }
 

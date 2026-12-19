@@ -609,9 +609,8 @@
                 "translate3d(" + tx.toFixed(2) + "px, 0px, 0)";
 
             const hasActiveTarget = Boolean(state.isDragging && state.hoverIdx !== null && state.hoverIdx >= 0);
-            const suppressPreviousActive = Boolean(
-                hasActiveTarget && (state.gestureMode === "touch" || isMobileDockContext())
-            );
+            /* Any in-progress selection (touch or mouse) owns the single accent slot */
+            const suppressPreviousActive = hasActiveTarget;
             dock.classList.toggle("has-target-slot", suppressPreviousActive);
 
             slots.forEach(function (slot, idx) {
