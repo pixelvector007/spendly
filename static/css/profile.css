@@ -6827,4 +6827,168 @@ html[data-resolved-theme="light"] .donut-slice.is-highlighted {
     }
 }
 
+/* ------------------------------------------------------------------ */
+/* Mobile Tap-to-Select Segmented Controls (Expenses Section)          */
+/* ------------------------------------------------------------------ */
+
+@media (max-width: 768px) {
+    .period-segmented.liquid-slider,
+    .tx-filter-bar.liquid-slider,
+    .expense-category-grid.liquid-slider {
+        position: relative;
+        display: grid;
+        width: 100%;
+        max-width: 100%;
+        overflow: visible;
+        gap: 4px;
+        padding: 4px;
+        border-radius: 16px;
+        background: var(--surface-tertiary);
+        border: 1px solid var(--border-soft);
+        box-shadow: none;
+        cursor: default;
+        touch-action: manipulation;
+        overscroll-behavior-x: auto;
+    }
+
+    .period-segmented .liquid-slider-pill,
+    .tx-filter-bar .liquid-slider-pill,
+    .expense-category-grid .liquid-slider-pill {
+        display: none !important;
+    }
+
+    .expense-category-grid::before,
+    .expense-category-grid::after {
+        content: none !important;
+        display: none !important;
+    }
+
+    .period-segmented .period-pill,
+    .tx-filter-bar .tx-filter-chip,
+    .expense-category-grid .expense-cat-pill {
+        position: relative;
+        z-index: 2;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        min-width: 0;
+        min-height: 44px;
+        margin: 0;
+        padding: 0.42rem 0.5rem;
+        border-radius: 12px;
+        border: 1px solid transparent;
+        background: transparent;
+        color: var(--ink-muted);
+        font-family: var(--font-body);
+        font-size: 0.78rem;
+        font-weight: 500;
+        line-height: 1.16;
+        text-align: center;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        cursor: pointer;
+        touch-action: manipulation;
+        -webkit-tap-highlight-color: transparent;
+        transition:
+            background-color 180ms var(--ease-out),
+            border-color 180ms var(--ease-out),
+            color 160ms var(--ease-out),
+            transform 140ms var(--ease-spring);
+    }
+
+    .period-segmented .period-pill:hover,
+    .period-segmented .period-pill.is-drag-target,
+    .tx-filter-bar .tx-filter-chip:hover,
+    .expense-category-grid .expense-cat-pill:hover {
+        background: var(--surface-hover);
+        color: var(--ink);
+    }
+
+    .period-segmented .period-pill:active,
+    .tx-filter-bar .tx-filter-chip:active,
+    .expense-category-grid .expense-cat-pill:active {
+        transform: scale(0.97);
+    }
+
+    .period-segmented.liquid-slider .period-pill.liquid-slider-option.is-active,
+    .tx-filter-bar.liquid-slider .tx-filter-chip.liquid-slider-option.is-active,
+    .expense-category-grid.liquid-slider .expense-cat-pill.liquid-slider-option.is-selected {
+        background: var(--theme-accent-soft) !important;
+        border-color: var(--theme-accent-border) !important;
+        box-shadow: none !important;
+        color: var(--theme-accent-text) !important;
+        font-weight: 600;
+    }
+
+    .period-segmented.liquid-slider .period-pill.liquid-slider-option.is-active:hover,
+    .tx-filter-bar.liquid-slider .tx-filter-chip.liquid-slider-option.is-active:hover,
+    .expense-category-grid.liquid-slider .expense-cat-pill.liquid-slider-option.is-selected:hover {
+        background: var(--theme-accent-soft) !important;
+        color: var(--theme-accent-text) !important;
+    }
+
+    .period-segmented.liquid-slider .period-pill.liquid-slider-option:focus-visible,
+    .tx-filter-bar.liquid-slider .tx-filter-chip.liquid-slider-option:focus-visible,
+    .expense-category-grid.liquid-slider .expense-cat-pill.liquid-slider-option:focus-visible {
+        outline: none;
+        box-shadow: var(--focus-ring) !important;
+    }
+
+    /* Time-period selector: compact wrapped 4 + 3 segmented layout */
+    .period-segmented.liquid-slider {
+        grid-template-columns: repeat(12, minmax(0, 1fr));
+    }
+
+    .period-segmented .period-pill {
+        grid-column: span 3;
+        padding: 0.36rem 0.18rem;
+        font-size: clamp(0.62rem, 2.75vw, 0.78rem);
+        line-height: 1.16;
+        letter-spacing: -0.01em;
+        text-align: center;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+
+    .period-segmented .period-pill:nth-of-type(n+5) {
+        grid-column: span 4;
+    }
+
+    /* Category filter chips: wrap naturally without horizontal scrolling */
+    .tx-filter-bar.liquid-slider {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: stretch;
+        gap: 4px;
+        margin-bottom: 0.35rem;
+    }
+
+    .tx-filter-bar .tx-filter-chip {
+        flex: 0 1 auto;
+        width: auto;
+        max-width: 100%;
+        padding: 0.42rem 0.72rem;
+        font-size: 0.78rem;
+        line-height: 1.2;
+    }
+
+    /* Expense form category picker: clean two-column tap targets */
+    .expense-category-grid.liquid-slider {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .expense-category-grid .expense-cat-pill {
+        justify-content: flex-start;
+        gap: 0.42rem;
+        padding: 0.46rem 0.56rem;
+        text-align: left;
+    }
+
+    .expense-category-grid .expense-cat-pill > span:last-child {
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+}
+
 

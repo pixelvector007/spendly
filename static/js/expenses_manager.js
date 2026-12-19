@@ -450,6 +450,11 @@
                 return;
             }
             if (!periodSelector || !periodActivePill) return;
+            if (window.matchMedia && window.matchMedia("(max-width: 768px)").matches) {
+                periodActivePill.classList.remove("is-ready");
+                periodSelector.classList.remove("has-sliding-pill");
+                return;
+            }
             const activePill = periodSelector.querySelector(".period-pill.is-active");
             if (!activePill) {
                 periodActivePill.classList.remove("is-ready");
@@ -2208,7 +2213,7 @@
                     const seen = {};
                     const chipsHtml = [
                         '<span class="liquid-slider-pill" aria-hidden="true"></span>',
-                        '<button type="button" class="tx-filter-chip liquid-slider-option' + (activeCategory === "all" ? " is-active" : "") + '" data-filter-category="all">All Categories</button>'
+                        '<button type="button" class="tx-filter-chip liquid-slider-option' + (activeCategory === "all" ? " is-active" : "") + '" aria-pressed="' + (activeCategory === "all" ? "true" : "false") + '" data-filter-category="all">All Categories</button>'
                     ];
                     const chipSource = categories.length ? categories : transactions;
                     chipSource.forEach(function (entry) {
@@ -2217,7 +2222,7 @@
                         if (!seen[key]) {
                             seen[key] = true;
                             chipsHtml.push(
-                                '<button type="button" class="tx-filter-chip liquid-slider-option' + (activeCategory === key ? " is-active" : "") + '" data-filter-category="' + escapeHtml(key) + '">' + escapeHtml(label) + "</button>"
+                                '<button type="button" class="tx-filter-chip liquid-slider-option' + (activeCategory === key ? " is-active" : "") + '" aria-pressed="' + (activeCategory === key ? "true" : "false") + '" data-filter-category="' + escapeHtml(key) + '">' + escapeHtml(label) + "</button>"
                             );
                         }
                     });

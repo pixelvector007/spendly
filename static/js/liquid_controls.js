@@ -14,6 +14,24 @@
         );
     }
 
+    const MOBILE_TAP_ONLY_QUERY = "(max-width: 768px)";
+
+    function matchesMobileTapQuery() {
+        if (typeof window === "undefined" || typeof window.matchMedia !== "function") return false;
+        try {
+            return Boolean(window.matchMedia(MOBILE_TAP_ONLY_QUERY).matches);
+        } catch (_err) {
+            return false;
+        }
+    }
+
+    function isMobileTapOnlyControl(container) {
+        if (!container || typeof container.getAttribute !== "function") return false;
+        const flag = container.getAttribute("data-slider-mobile-tap");
+        if (flag === null || (flag !== "" && flag !== "true" && flag !== "1")) return false;
+        return matchesMobileTapQuery();
+    }
+
     const controllers = new WeakMap();
     const allControllers = new Set();
 
@@ -388,6 +406,10 @@
         }
 
         function sync(immediate) {
+            if (isTapOnlyMode()) {
+                clearSliderVisualState();
+                return;
+            }
             measureSlots();
             if (!state.slots.length || state.activeIdx < 0) {
                 stopLoop();
@@ -482,6 +504,26 @@
             });
         }
 
+        function isTapOnlyMode() {
+            return isMobileTapOnlyControl(container);
+        }
+
+        function clearSliderVisualState() {
+            stopLoop();
+            releasePointer();
+            unbindWindowTracking();
+            state.gesturePending = false;
+            state.isDragging = false;
+            state.hasMoved = false;
+            state.pointerId = null;
+            state.insideActive = false;
+            state.hoverIdx = -1;
+            state.targetScale = 1;
+            resetGestureClasses();
+            pill.classList.remove("is-ready", "is-grabbing");
+            container.classList.remove("has-sliding-pill", "is-dragging");
+        }
+
         function abortGesture() {
             releasePointer();
             unbindWindowTracking();
@@ -511,6 +553,7 @@
         }
 
         function onPointerDown(event) {
+            if (isTapOnlyMode()) return;
             if (event.button !== undefined && event.button !== 0) return;
 
             measureSlots();
@@ -700,7 +743,7 @@
         }
 
         function onCaptureClick(event) {
-            if (state.bypassClickOnce) return;
+            if (state.bypassClickOnce || isTapOnlyMode()) return;
             if (performance.now() < state.suppressClickUntil) {
                 event.preventDefault();
                 event.stopPropagation();
@@ -1075,11 +1118,32 @@
         });
     }
 
+    function bindMobileTapModeListener() {
+        if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
+        let mediaQuery;
+        try {
+            mediaQuery = window.matchMedia(MOBILE_TAP_ONLY_QUERY);
+        } catch (_err) {
+            return;
+        }
+        if (!mediaQuery) return;
+        const onChange = function () {
+            syncAll(true);
+        };
+        if (typeof mediaQuery.addEventListener === "function") {
+            mediaQuery.addEventListener("change", onChange);
+        } else if (typeof mediaQuery.addListener === "function") {
+            mediaQuery.addListener(onChange);
+        }
+    }
+
     if (document.readyState === "loading") {
         document.addEventListener("DOMContentLoaded", initAll);
     } else {
         initAll();
     }
+
+    bindMobileTapModeListener();
 
     window.addEventListener("load", function () {
         syncAll(true);
