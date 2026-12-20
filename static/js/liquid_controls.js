@@ -627,8 +627,16 @@
             if (!state.isDragging) {
                 const absX = Math.abs(dx);
                 const absY = Math.abs(dy);
+                const isTouchLike = event.pointerType === "touch" || event.pointerType === "pen";
+                const multiRowTouchScroll =
+                    state.isMultiRow &&
+                    opts.axis === "auto" &&
+                    isTouchLike &&
+                    absY > 7 &&
+                    absY > absX * 1.3;
                 if ((!state.isMultiRow && absY > 7 && absY > absX * 1.1) ||
-                    (state.isMultiRow && !state.insideActive && absY > 7 && absY > absX * 1.3)) {
+                    (state.isMultiRow && !state.insideActive && absY > 7 && absY > absX * 1.3) ||
+                    multiRowTouchScroll) {
                     /* Vertical swipe intended for page scroll: abort immediately */
                     unbindWindowTracking();
                     state.gesturePending = false;

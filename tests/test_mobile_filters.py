@@ -40,7 +40,9 @@ def test_mobile_filter_dropdown_markup_and_desktop_isolation(isolated_client):
     expected_periods = [
         ("all", "All Time"),
         ("today", "Today"),
+        ("yesterday", "Yesterday"),
         ("this-week", "This Week"),
+        ("last-week", "Last Week"),
         ("this-month", "This Month"),
         ("last-month", "Last Month"),
         ("this-year", "This Year"),
@@ -61,6 +63,12 @@ def test_mobile_filter_dropdown_markup_and_desktop_isolation(isolated_client):
         for period_key, label in expected_periods:
             assert f'data-period="{period_key}"' in route_html
             assert f">{label}</button>" in route_html
+
+        # Mobile period menu preserves the canonical option order.
+        menu_start = route_html.index('id="mobilePeriodMenu"')
+        menu_html = route_html[menu_start:route_html.index("</div>", menu_start)]
+        period_offsets = [menu_html.index(f'data-period="{period_key}"') for period_key, _ in expected_periods]
+        assert period_offsets == sorted(period_offsets)
 
     # Expenses keeps desktop controls and adds the mobile category dropdown.
     assert 'id="txSortDropdown"' in expenses_html
@@ -105,6 +113,12 @@ def test_mobile_filter_dropdown_css_is_scoped_and_reuses_sort_design():
 
     assert ".mobile-filter-dropdown,\n.category-mobile-filter-wrap {\n    display: none;\n}" in desktop_part
     assert ".mobile-filter-dropdown[hidden] {\n    display: none !important;\n}" in desktop_part
+
+    # Desktop category filter wraps all chips into visible rows instead of horizontally clipping them.
+    assert ".tx-filter-bar {\n    position: relative;\n    display: inline-flex;\n    align-items: center;\n    flex-wrap: wrap;\n    max-width: 100%;\n    overflow: visible;" in desktop_part
+    # Time-period pills use a balanced 3-column grid instead of a hardcoded 7-option nth-of-type split.
+    assert ".period-pill:nth-of-type(n+5)" not in profile_css
+    assert profile_css.count("grid-template-columns: repeat(3, minmax(0, 1fr));") >= 3
 
     assert "@media (max-width: 600px)" in mobile_part
     for required_rule in (

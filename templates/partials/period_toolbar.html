@@ -3,7 +3,9 @@
     {% set mobile_period_options = [
         ("all", "All Time"),
         ("today", "Today"),
+        ("yesterday", "Yesterday"),
         ("this-week", "This Week"),
+        ("last-week", "Last Week"),
         ("this-month", "This Month"),
         ("last-month", "Last Month"),
         ("this-year", "This Year"),
@@ -52,7 +54,9 @@
         <span class="period-active-pill liquid-slider-pill" id="periodActivePill" aria-hidden="true"></span>
         <button type="button" class="period-pill liquid-slider-option{% if selected_period == 'all' %} is-active{% endif %}" data-period="all" aria-pressed="{{ 'true' if selected_period == 'all' else 'false' }}">All Time</button>
         <button type="button" class="period-pill liquid-slider-option{% if selected_period == 'today' %} is-active{% endif %}" data-period="today" aria-pressed="{{ 'true' if selected_period == 'today' else 'false' }}">Today</button>
+        <button type="button" class="period-pill liquid-slider-option{% if selected_period == 'yesterday' %} is-active{% endif %}" data-period="yesterday" aria-pressed="{{ 'true' if selected_period == 'yesterday' else 'false' }}">Yesterday</button>
         <button type="button" class="period-pill liquid-slider-option{% if selected_period == 'this-week' %} is-active{% endif %}" data-period="this-week" aria-pressed="{{ 'true' if selected_period == 'this-week' else 'false' }}">This Week</button>
+        <button type="button" class="period-pill liquid-slider-option{% if selected_period == 'last-week' %} is-active{% endif %}" data-period="last-week" aria-pressed="{{ 'true' if selected_period == 'last-week' else 'false' }}">Last Week</button>
         <button type="button" class="period-pill liquid-slider-option{% if selected_period == 'this-month' %} is-active{% endif %}" data-period="this-month" aria-pressed="{{ 'true' if selected_period == 'this-month' else 'false' }}">This Month</button>
         <button type="button" class="period-pill liquid-slider-option{% if selected_period == 'last-month' %} is-active{% endif %}" data-period="last-month" aria-pressed="{{ 'true' if selected_period == 'last-month' else 'false' }}">Last Month</button>
         <button type="button" class="period-pill liquid-slider-option{% if selected_period == 'this-year' %} is-active{% endif %}" data-period="this-year" aria-pressed="{{ 'true' if selected_period == 'this-year' else 'false' }}">This Year</button>

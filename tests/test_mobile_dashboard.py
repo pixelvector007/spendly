@@ -64,12 +64,14 @@ def test_mobile_dashboard_markup_and_desktop_isolation(isolated_client):
     ):
         assert required in card_html
 
-    # Default selection is All Time and all 7 supported periods are present
+    # Default selection is All Time and all 9 supported periods are present
     assert '<span class="card-period-trigger-label" id="mobileCardPeriodLabel">All Time</span>' in card_html
     expected_options = [
         ("all", "All Time"),
         ("today", "Today"),
+        ("yesterday", "Yesterday"),
         ("this-week", "This Week"),
+        ("last-week", "Last Week"),
         ("this-month", "This Month"),
         ("last-month", "Last Month"),
         ("this-year", "This Year"),
@@ -78,6 +80,12 @@ def test_mobile_dashboard_markup_and_desktop_isolation(isolated_client):
     for period_key, label in expected_options:
         assert f'data-period="{period_key}"' in card_html
         assert f">{label}<" in card_html
+
+    # Card period menu preserves the canonical option order.
+    card_menu_start = card_html.index('id="mobileCardPeriodMenu"')
+    card_menu_html = card_html[card_menu_start:card_html.index("spending-visual-body", card_menu_start)]
+    card_offsets = [card_menu_html.index(f'data-period="{period_key}"') for period_key, _ in expected_options]
+    assert card_offsets == sorted(card_offsets)
 
     all_opt_match = re.search(
         r'<button[^>]*class="card-period-option is-selected"[^>]*data-period="all"',
@@ -144,6 +152,8 @@ def test_mobile_dashboard_css_isolation_and_overflow_guards():
         ".dash-minimal-page .card-period-dropdown {",
         ".dash-minimal-page .card-period-trigger {",
         ".dash-minimal-page .card-period-menu {",
+        ".dash-minimal-page .card-period-dropdown.is-dropup .card-period-menu {",
+        "transform-origin: bottom right;",
         ".dash-minimal-page .card-period-option {",
         "min-height: 44px;",
         "var(--glass-tint-elevated)",
@@ -273,6 +283,13 @@ function makeEl(id, opts = {{}}) {{
         }},
         focus: () => {{ el.focused = true; }},
         click: () => el.dispatchEvent({{ type: "click", detail: 1 }}),
+        getBoundingClientRect: () => Object.assign(
+            {{ left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0 }},
+            typeof opts.getRect === "function" ? opts.getRect() : (opts.rect || {{}})
+        ),
+        get offsetHeight() {{
+            return typeof opts.getHeight === "function" ? opts.getHeight() : (opts.height || 0);
+        }},
         _listeners: listeners,
     }};
     return el;
@@ -281,7 +298,9 @@ function makeEl(id, opts = {{}}) {{
 const periods = [
     ["all", "All Time"],
     ["today", "Today"],
+    ["yesterday", "Yesterday"],
     ["this-week", "This Week"],
+    ["last-week", "Last Week"],
     ["this-month", "This Month"],
     ["last-month", "Last Month"],
     ["this-year", "This Year"],
@@ -324,6 +343,11 @@ const mobileCardPeriodTrigger = makeEl("mobileCardPeriodTrigger", {{
 }});
 const mobileCardPeriodLabel = makeEl("mobileCardPeriodLabel", {{ tagName: "SPAN", textContent: "All Time" }});
 const mobileCardPeriodMenu = makeEl("mobileCardPeriodMenu", {{ classes: ["card-period-menu"] }});
+let cardPeriodTriggerRect = {{ left: 200, top: 120, right: 320, bottom: 154, width: 120, height: 34 }};
+let cardPeriodMenuHeight = 0;
+mobileCardPeriodTrigger.getBoundingClientRect = () => cardPeriodTriggerRect;
+mobileCardPeriodMenu.getBoundingClientRect = () => ({{ left: 136, top: 162, right: 320, bottom: 162 + cardPeriodMenuHeight, width: 184, height: cardPeriodMenuHeight }});
+Object.defineProperty(mobileCardPeriodMenu, "offsetHeight", {{ get: () => cardPeriodMenuHeight, configurable: true }});
 const mobileOptions = periods.map(([k, lbl], idx) => {{
     const opt = makeEl("", {{
         tagName: "BUTTON",
@@ -374,7 +398,9 @@ function buildMockOverview(url) {{
     const labels = {{
         "all": "All time",
         "today": "Today",
+        "yesterday": "Yesterday",
         "this-week": "This week",
+        "last-week": "Last week",
         "this-month": "This month",
         "last-month": "Last month",
         "this-year": "This year",
@@ -383,7 +409,9 @@ function buildMockOverview(url) {{
     const totals = {{
         "all": "₹7,069.00",
         "today": "₹320.00",
+        "yesterday": "₹260.00",
         "this-week": "₹1,450.00",
+        "last-week": "₹1,180.00",
         "this-month": "₹3,210.00",
         "last-month": "₹2,800.00",
         "this-year": "₹7,069.00",
@@ -453,8 +481,10 @@ const sandbox = {{
             setFilterHandler: () => {{}},
             setHoverHandler: () => {{}},
         }},
+        innerHeight: 800,
+        innerWidth: 390,
         matchMedia: (q) => ({{
-            matches: false,
+            matches: q.includes("max-width: 600px"),
             addEventListener: (_ev, fn) => {{ if (q === "(min-width: 601px)") desktopMqHandler = fn; }},
         }}),
         requestAnimationFrame: (cb) => {{ cb(0); return 1; }},
@@ -484,22 +514,22 @@ vm.runInContext(fs.readFileSync({js_path!r}, "utf-8"), sandbox);
     assert.strictEqual(cardClickBubbled, 0, "Dropdown click must not bubble to spending card iOS permission handler");
 
     // 3. Selecting This Month updates label, selection, closes dropdown, syncs desktop pills & card data
-    mobileOptions[3].dispatchEvent({{ type: "click", detail: 1 }});
+    mobileOptions[5].dispatchEvent({{ type: "click", detail: 1 }});
     await new Promise((r) => setTimeout(r, 0));
     assert(!mobileCardPeriodDropdown.classList.contains("is-open"));
     assert.strictEqual(mobileCardPeriodTrigger.getAttribute("aria-expanded"), "false");
     assert(!spendingCardSection.classList.contains("has-period-dropdown-open"));
     assert.strictEqual(mobileCardPeriodLabel.textContent, "This Month");
-    assert(mobileOptions[3].classList.contains("is-selected"));
-    assert.strictEqual(mobileOptions[3].getAttribute("aria-selected"), "true");
+    assert(mobileOptions[5].classList.contains("is-selected"));
+    assert.strictEqual(mobileOptions[5].getAttribute("aria-selected"), "true");
     assert(!mobileOptions[0].classList.contains("is-selected"));
-    assert(desktopPills[3].classList.contains("is-active"));
+    assert(desktopPills[5].classList.contains("is-active"));
     assert.strictEqual(statTotalSpentBento.textContent, "₹3,210.00");
     assert.strictEqual(cardUpdates[cardUpdates.length - 1].period, "this-month");
     assert(fetchCalls.some((u) => u.includes("period=this-month")));
 
-    // 4. Verify all other preset durations update cleanly
-    for (const [idx, key, label] of [[1, "today", "Today"], [2, "this-week", "This Week"], [4, "last-month", "Last Month"], [5, "this-year", "This Year"]]) {{
+    // 4. Verify all other preset durations (including Yesterday and Last Week) update cleanly
+    for (const [idx, key, label] of [[1, "today", "Today"], [2, "yesterday", "Yesterday"], [3, "this-week", "This Week"], [4, "last-week", "Last Week"], [6, "last-month", "Last Month"], [7, "this-year", "This Year"]]) {{
         mobileCardPeriodTrigger.dispatchEvent({{ type: "click", detail: 1 }});
         assert(mobileCardPeriodDropdown.classList.contains("is-open"));
         mobileOptions[idx].dispatchEvent({{ type: "click", detail: 1 }});
@@ -511,7 +541,7 @@ vm.runInContext(fs.readFileSync({js_path!r}, "utf-8"), sandbox);
 
     // 5. Custom Range closes dropdown, sets data-active-period=custom, shows custom form, and applies dates
     mobileCardPeriodTrigger.dispatchEvent({{ type: "click", detail: 1 }});
-    mobileOptions[6].dispatchEvent({{ type: "click", detail: 1 }});
+    mobileOptions[8].dispatchEvent({{ type: "click", detail: 1 }});
     assert(!mobileCardPeriodDropdown.classList.contains("is-open"));
     assert.strictEqual(mobileCardPeriodLabel.textContent, "Custom Range");
     assert.strictEqual(dashboardPage.getAttribute("data-active-period"), "custom");
@@ -555,6 +585,18 @@ vm.runInContext(fs.readFileSync({js_path!r}, "utf-8"), sandbox);
     assert(desktopMqHandler, "Desktop media query listener should be registered");
     desktopMqHandler({{ matches: true }});
     assert(!mobileCardPeriodDropdown.classList.contains("is-open"));
+
+    // 10. Near the bottom of the viewport the 9-option menu flips upward and caps scrollable height
+    cardPeriodMenuHeight = 380;
+    cardPeriodTriggerRect = {{ left: 200, top: 660, right: 320, bottom: 704, width: 120, height: 44 }};
+    mobileCardPeriodTrigger.dispatchEvent({{ type: "click", detail: 1 }});
+    assert(mobileCardPeriodDropdown.classList.contains("is-open"));
+    assert(mobileCardPeriodDropdown.classList.contains("is-dropup"));
+    assert.strictEqual(mobileCardPeriodMenu.style.getPropertyValue("max-height"), "360px");
+    outsideArea.dispatchEvent({{ type: "pointerdown" }});
+    assert(!mobileCardPeriodDropdown.classList.contains("is-open"));
+    assert(!mobileCardPeriodDropdown.classList.contains("is-dropup"));
+    assert.strictEqual(mobileCardPeriodMenu.style.getPropertyValue("max-height"), "");
 
     assert.strictEqual(cardClickBubbled, 0);
 }})().catch((err) => {{

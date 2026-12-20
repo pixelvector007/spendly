@@ -97,7 +97,9 @@ CATEGORY_KEY_MAP = {
 PERIOD_LABELS = {
     "all": "All time",
     "today": "Today",
+    "yesterday": "Yesterday",
     "this-week": "This week",
+    "last-week": "Last week",
     "this-month": "This month",
     "last-month": "Last month",
     "this-year": "This year",
@@ -220,10 +222,21 @@ def resolve_period_range(
         today_iso = ref_day.isoformat()
         return "today", today_iso, today_iso, PERIOD_LABELS["today"]
 
+    if key == "yesterday":
+        yesterday = ref_day - timedelta(days=1)
+        yesterday_iso = yesterday.isoformat()
+        return "yesterday", yesterday_iso, yesterday_iso, PERIOD_LABELS["yesterday"]
+
     if key == "this-week":
         week_start = ref_day - timedelta(days=ref_day.weekday())
         week_end = week_start + timedelta(days=6)
         return "this-week", week_start.isoformat(), week_end.isoformat(), PERIOD_LABELS["this-week"]
+
+    if key == "last-week":
+        this_week_start = ref_day - timedelta(days=ref_day.weekday())
+        week_start = this_week_start - timedelta(days=7)
+        week_end = week_start + timedelta(days=6)
+        return "last-week", week_start.isoformat(), week_end.isoformat(), PERIOD_LABELS["last-week"]
 
     if key == "this-month":
         last_day = calendar.monthrange(ref_day.year, ref_day.month)[1]

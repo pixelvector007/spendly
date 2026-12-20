@@ -406,7 +406,17 @@ def test_dashboard_css_and_templates_follow_design_token_rules():
     assert "var(--glass-bg-subtle)" in dashboard_css
     assert "backdrop-filter:" in dashboard_css
     period_html = (ROOT_DIR / "templates" / "partials" / "period_toolbar.html").read_text(encoding="utf-8")
-    for period_key in ("all", "today", "this-week", "this-month", "last-month", "this-year", "custom"):
+    for period_key in (
+        "all",
+        "today",
+        "yesterday",
+        "this-week",
+        "last-week",
+        "this-month",
+        "last-month",
+        "this-year",
+        "custom",
+    ):
         assert f'data-period="{period_key}"' in period_html
     assert 'data-liquid-slider="period"' in period_html
     base_html = (ROOT_DIR / "templates" / "base.html").read_text(encoding="utf-8")

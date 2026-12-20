@@ -438,7 +438,9 @@
         const PERIOD_UI_LABELS = {
             "all": "All Time",
             "today": "Today",
+            "yesterday": "Yesterday",
             "this-week": "This Week",
+            "last-week": "Last Week",
             "this-month": "This Month",
             "last-month": "Last Month",
             "this-year": "This Year",
@@ -461,7 +463,7 @@
             ? sliderApi.attach(txFilterBar, {
                 optionSelector: ".tx-filter-chip[data-filter-category]",
                 activeClass: "is-active",
-                axis: "x"
+                axis: "auto"
             })
             : null;
 
@@ -657,7 +659,9 @@
             const available = Boolean(hasOptions);
             dropdown.hidden = !available;
             if (!available) {
+                const menu = dropdown.querySelector(".sort-menu");
                 dropdown.classList.remove("is-open", "is-dropup");
+                resetFilterMenuPlacement(dropdown, menu);
                 if (trigger) trigger.setAttribute("aria-expanded", "false");
             }
         }
@@ -1032,6 +1036,9 @@
             if (activeName !== "analyticsCategory" && analyticsCategoryController) {
                 analyticsCategoryController.close();
             }
+            if (activeName !== "mobileCardPeriod") {
+                setMobilePeriodDropdownOpen(false);
+            }
         }
 
         function selectSortOption(option) {
@@ -1071,6 +1078,7 @@
             sortTrigger.addEventListener("keydown", function (event) {
                 if (event.key === "ArrowDown" || event.key === "ArrowUp") {
                     event.preventDefault();
+                    closeOtherFilterDropdowns("sort");
                     setDropdownOpen(true);
                     const targetOpt = event.key === "ArrowUp" ? sortOptions[sortOptions.length - 1] : sortOptions[0];
                     if (targetOpt) targetOpt.focus();
@@ -2961,6 +2969,11 @@
             if (spendingCardShowcase) spendingCardShowcase.classList.toggle("has-period-dropdown-open", nextOpen);
             if (spendingCardStage) spendingCardStage.classList.toggle("has-period-dropdown-open", nextOpen);
             if (dynamicSpendingCard) dynamicSpendingCard.classList.toggle("has-period-dropdown-open", nextOpen);
+            if (nextOpen) {
+                updateFilterMenuPlacement(mobilePeriodDropdown, mobilePeriodTrigger, mobilePeriodMenu);
+            } else {
+                resetFilterMenuPlacement(mobilePeriodDropdown, mobilePeriodMenu);
+            }
         }
 
         function syncPeriodSelectorsUI(period) {
@@ -3053,6 +3066,7 @@
             mobilePeriodTrigger.addEventListener("click", function (event) {
                 event.stopPropagation();
                 const willOpen = !mobilePeriodDropdown.classList.contains("is-open");
+                if (willOpen) closeOtherFilterDropdowns("mobileCardPeriod");
                 setMobilePeriodDropdownOpen(willOpen);
                 if (willOpen && event.detail === 0) {
                     const selectedOpt = mobilePeriodOptions.find(function (o) {
@@ -3067,6 +3081,7 @@
             mobilePeriodTrigger.addEventListener("keydown", function (event) {
                 if (event.key === "ArrowDown" || event.key === "ArrowUp") {
                     event.preventDefault();
+                    closeOtherFilterDropdowns("mobileCardPeriod");
                     setMobilePeriodDropdownOpen(true);
                     const targetOpt = event.key === "ArrowUp"
                         ? mobilePeriodOptions[mobilePeriodOptions.length - 1]
@@ -3142,6 +3157,12 @@
                     desktopMq.addListener(closeOnDesktop);
                 }
             }
+
+            window.addEventListener("resize", function () {
+                if (mobilePeriodDropdown.classList.contains("is-open")) {
+                    updateFilterMenuPlacement(mobilePeriodDropdown, mobilePeriodTrigger, mobilePeriodMenu);
+                }
+            });
         }
 
         if (applyCustomBtn) {

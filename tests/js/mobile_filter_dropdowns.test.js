@@ -133,7 +133,9 @@ function makeEl(id, opts = {}) {
 const periods = [
     ["all", "All Time"],
     ["today", "Today"],
+    ["yesterday", "Yesterday"],
     ["this-week", "This Week"],
+    ["last-week", "Last Week"],
     ["this-month", "This Month"],
     ["last-month", "Last Month"],
     ["this-year", "This Year"],
@@ -170,7 +172,7 @@ const pagePeriodTrigger = makeEl("mobilePeriodTrigger", {
     rect: { top: 80, bottom: 124, height: 44, left: 16, right: 176, width: 160 },
 });
 const pagePeriodLabel = makeEl("mobilePeriodLabel", { tagName: "SPAN", textContent: "All Time" });
-const pagePeriodMenu = makeEl("mobilePeriodMenu", { classes: ["sort-menu"], height: 280, rect: { height: 280 } });
+const pagePeriodMenu = makeEl("mobilePeriodMenu", { classes: ["sort-menu"], height: 420, rect: { height: 420 } });
 const pageOptions = periods.map(([k, lbl], idx) => {
     const opt = makeEl("", {
         tagName: "BUTTON",
@@ -370,18 +372,38 @@ vm.runInContext(fs.readFileSync(jsPath, "utf-8"), sandbox);
     assert.strictEqual(pagePeriodTrigger.getAttribute("aria-expanded"), "true");
     assert(pageOptions[0].focused);
 
+    // Selecting Yesterday closes, updates labels, fetches, syncs desktop pills
+    pageOptions[2].dispatchEvent({ type: "click", detail: 1 });
+    await new Promise((r) => setTimeout(r, 0));
+    assert(!pagePeriodDropdown.classList.contains("is-open"));
+    assert.strictEqual(pagePeriodLabel.textContent, "Yesterday");
+    assert.strictEqual(pageOptions[2].getAttribute("aria-selected"), "true");
+    assert(desktopPills[2].classList.contains("is-active"));
+    assert(fetchCalls.some((u) => u.includes("period=yesterday")));
+
+    // Selecting Last Week likewise filters and selects the matching desktop pill
+    pagePeriodTrigger.dispatchEvent({ type: "click", detail: 1 });
+    pageOptions[4].dispatchEvent({ type: "click", detail: 1 });
+    await new Promise((r) => setTimeout(r, 0));
+    assert(!pagePeriodDropdown.classList.contains("is-open"));
+    assert.strictEqual(pagePeriodLabel.textContent, "Last Week");
+    assert.strictEqual(pageOptions[4].getAttribute("aria-selected"), "true");
+    assert(desktopPills[4].classList.contains("is-active"));
+    assert(fetchCalls.some((u) => u.includes("period=last-week")));
+
     // Selecting This Month closes, updates labels, fetches, syncs desktop pills
-    pageOptions[3].dispatchEvent({ type: "click", detail: 1 });
+    pagePeriodTrigger.dispatchEvent({ type: "click", detail: 1 });
+    pageOptions[5].dispatchEvent({ type: "click", detail: 1 });
     await new Promise((r) => setTimeout(r, 0));
     assert(!pagePeriodDropdown.classList.contains("is-open"));
     assert.strictEqual(pagePeriodLabel.textContent, "This Month");
-    assert.strictEqual(pageOptions[3].getAttribute("aria-selected"), "true");
-    assert(desktopPills[3].classList.contains("is-active"));
+    assert.strictEqual(pageOptions[5].getAttribute("aria-selected"), "true");
+    assert(desktopPills[5].classList.contains("is-active"));
     assert(fetchCalls.some((u) => u.includes("period=this-month")));
 
     // Custom range shows form, applies dates
     pagePeriodTrigger.dispatchEvent({ type: "click", detail: 1 });
-    pageOptions[6].dispatchEvent({ type: "click", detail: 1 });
+    pageOptions[8].dispatchEvent({ type: "click", detail: 1 });
     assert(!pagePeriodDropdown.classList.contains("is-open"));
     assert.strictEqual(pagePeriodLabel.textContent, "Custom Range");
     assert.strictEqual(customPeriodForm.hidden, false);

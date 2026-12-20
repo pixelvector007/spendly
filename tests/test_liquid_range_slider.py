@@ -148,7 +148,7 @@ function makeEl(tag, ns) {{
         getBoundingClientRect: () => ({{ left: 100, top: 200, width: 260, height: 48, right: 360, bottom: 248 }}),
         addEventListener: (ev, fn) => {{ listeners[ev] = listeners[ev] || []; listeners[ev].push(fn); }},
         removeEventListener: (ev, fn) => {{ if (listeners[ev]) listeners[ev] = listeners[ev].filter((f) => f !== fn); }},
-        dispatchEvent: (ev) => {{ (listeners[ev.type] || []).slice().forEach((fn) => fn(ev)); return true; }},
+        dispatchEvent: (ev) => {{ el._dispatched = el._dispatched || []; el._dispatched.push(ev.type); (listeners[ev.type] || []).slice().forEach((fn) => fn(ev)); return true; }},
         focus: () => {{}},
         setPointerCapture: () => {{}},
         releasePointerCapture: () => {{}},
@@ -290,6 +290,57 @@ for (let k = 0; k < 45; k += 1) {{
 }}
 assert(Math.abs(ctrl.getState().stretch) < 0.02, "Spring must settle cleanly back to resting shape");
 assert(changes.length >= 1, "onChange callback must fire with updated value");
+
+// 1b. Each completed gesture must emit onChange exactly once (no duplicate release callback)
+changes.length = 0;
+chromeEnv.host.dispatchEvent({{ type: "pointerdown", button: 0, pointerId: 11, clientX: 260, pointerType: "touch", preventDefault: () => {{}}, cancelable: true }});
+(winListeners.pointermove || []).slice().forEach((fn) => fn({{ type: "pointermove", pointerId: 11, clientX: 250, pointerType: "touch", preventDefault: () => {{}}, cancelable: true }}));
+assert.strictEqual(changes.length, 0, "Intermediate drag movement must not emit committed onChange");
+(winListeners.pointerup || []).slice().forEach((fn) => fn({{ type: "pointerup", pointerId: 11, clientX: 170, pointerType: "touch" }}));
+assert.strictEqual(changes.length, 1, `Release must emit onChange exactly once (got ${{changes.length}})`);
+assert.strictEqual(changes[0], ctrl.getValue(), "Release onChange must carry the final committed value");
+
+// 1c. Cancelled gestures must not emit committed onChange
+changes.length = 0;
+const valueBeforeCancel = ctrl.getValue();
+chromeEnv.host.dispatchEvent({{ type: "pointerdown", button: 0, pointerId: 12, clientX: 260, pointerType: "touch", preventDefault: () => {{}}, cancelable: true }});
+(winListeners.pointermove || []).slice().forEach((fn) => fn({{ type: "pointermove", pointerId: 12, clientX: 280, pointerType: "touch", preventDefault: () => {{}}, cancelable: true }}));
+assert.notStrictEqual(ctrl.getValue(), valueBeforeCancel, "Drag should move value before cancel");
+(winListeners.pointercancel || []).slice().forEach((fn) => fn({{ type: "pointercancel", pointerId: 12, clientX: 280, pointerType: "touch" }}));
+assert.strictEqual(changes.length, 0, "Cancelled gesture must not emit onChange");
+
+// 1d. Native range input proxy: release dispatches one native change and one onChange
+const nativeInput = makeEl("input");
+nativeInput.type = "range";
+nativeInput.value = "30";
+nativeInput.min = "0";
+nativeInput.max = "100";
+nativeInput.step = "1";
+const nativeParent = makeEl("div");
+nativeParent.appendChild(nativeInput);
+const nativeChanges = [];
+const nativeCtrl = chromeEnv.sandbox.window.SpendlyLiquidRangeSlider.create(nativeInput, {{
+    value: 30,
+    forceFallback: true,
+    onChange: (val) => nativeChanges.push(val),
+}});
+assert(nativeCtrl, "Native range input should initialize");
+nativeInput._dispatched = [];
+nativeInput.dispatchEvent({{ type: "pointerdown", button: 0, pointerId: 21, clientX: 160, pointerType: "touch", preventDefault: () => {{}}, cancelable: true }});
+(winListeners.pointermove || []).slice().forEach((fn) => fn({{ type: "pointermove", pointerId: 21, clientX: 230, pointerType: "touch", preventDefault: () => {{}}, cancelable: true }}));
+nativeInput.dispatchEvent({{ type: "pointerup", pointerId: 21, clientX: 300, pointerType: "touch" }});
+const nativeChangeCount = nativeInput._dispatched.filter((t) => t === "change").length;
+assert.strictEqual(nativeChangeCount, 1, `Native change must dispatch exactly once on release (got ${{nativeChangeCount}})`);
+assert.strictEqual(nativeChanges.length, 1, `Native proxy onChange must fire exactly once (got ${{nativeChanges.length}})`);
+assert.strictEqual(nativeChanges[0], nativeCtrl.getValue(), "Native onChange must match final slider value");
+
+nativeInput._dispatched = [];
+nativeChanges.length = 0;
+nativeInput.dispatchEvent({{ type: "pointerdown", button: 0, pointerId: 22, clientX: 170, pointerType: "touch", preventDefault: () => {{}}, cancelable: true }});
+(winListeners.pointermove || []).slice().forEach((fn) => fn({{ type: "pointermove", pointerId: 22, clientX: 210, pointerType: "touch", preventDefault: () => {{}}, cancelable: true }}));
+(winListeners.pointercancel || []).slice().forEach((fn) => fn({{ type: "pointercancel", pointerId: 22, clientX: 210, pointerType: "touch" }}));
+assert.strictEqual(nativeInput._dispatched.filter((t) => t === "change").length, 0, "Cancelled native gesture must not dispatch change");
+assert.strictEqual(nativeChanges.length, 0, "Cancelled native gesture must not call onChange");
 
 // 2. Safari / Firefox / iOS CriOS must safely select fallback mode even if CSS.supports returned true
 const safariEnv = runInUa(

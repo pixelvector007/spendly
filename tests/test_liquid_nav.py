@@ -575,15 +575,36 @@ assert.strictEqual(hs.items[1].iconScale, 1);
     assert res.returncode == 0, f"Desktop dock magnification test failed:\nSTDOUT: {res.stdout}\nSTDERR: {res.stderr}"
 
 
-def test_all_seven_time_periods_supported_by_backend_and_ui(client):
-    """Dashboard and overview API support All Time, Today, This Week, This Month, Last Month, This Year, and Custom Range."""
+def test_all_nine_time_periods_supported_by_backend_and_ui(client):
+    """Dashboard and overview API support all nine time periods in canonical order."""
+    from datetime import date, timedelta
+
     client.post("/login", data={"email": "demo@spendly.com", "password": "demo123"})
 
     dash_html = client.get("/dashboard").get_data(as_text=True)
-    for label in ("All Time", "Today", "This Week", "This Month", "Last Month", "This Year", "Custom Range"):
+    for label in (
+        "All Time",
+        "Today",
+        "Yesterday",
+        "This Week",
+        "Last Week",
+        "This Month",
+        "Last Month",
+        "This Year",
+        "Custom Range",
+    ):
         assert label in dash_html
 
-    for period_key in ("all", "today", "this-week", "this-month", "last-month", "this-year"):
+    for period_key in (
+        "all",
+        "today",
+        "yesterday",
+        "this-week",
+        "last-week",
+        "this-month",
+        "last-month",
+        "this-year",
+    ):
         resp = client.get(f"/api/profile/overview?period={period_key}")
         assert resp.status_code == 200
         payload = resp.get_json()
@@ -592,6 +613,22 @@ def test_all_seven_time_periods_supported_by_backend_and_ui(client):
 
     today_payload = client.get("/api/profile/overview?period=today").get_json()
     assert today_payload["start_date"] == today_payload["end_date"]
+
+    yesterday = date.today() - timedelta(days=1)
+    yesterday_payload = client.get("/api/profile/overview?period=yesterday").get_json()
+    assert yesterday_payload["start_date"] == yesterday.isoformat()
+    assert yesterday_payload["end_date"] == yesterday.isoformat()
+    assert yesterday_payload["period_label"] == "Yesterday"
+
+    ref_day = date.today()
+    this_monday = ref_day - timedelta(days=ref_day.weekday())
+    last_monday = this_monday - timedelta(days=7)
+    last_sunday = last_monday + timedelta(days=6)
+    last_week_payload = client.get("/api/profile/overview?period=last-week").get_json()
+    assert last_week_payload["start_date"] == last_monday.isoformat()
+    assert last_week_payload["end_date"] == last_sunday.isoformat()
+    assert last_week_payload["period_label"] == "Last week"
+
     year_payload = client.get("/api/profile/overview?period=this-year").get_json()
     assert year_payload["start_date"].endswith("-01-01")
     assert year_payload["end_date"].endswith("-12-31")
@@ -724,8 +761,8 @@ const periodPill = makeEl("span", {{ id: "periodActivePill", classes: ["period-a
 periodBar.appendChild(periodPill);
 
 const periods = [
-    ["all", 90], ["today", 75], ["this-week", 95], ["this-month", 100],
-    ["last-month", 100], ["this-year", 85], ["custom", 110]
+    ["all", 48], ["today", 48], ["yesterday", 52], ["this-week", 54], ["last-week", 52],
+    ["this-month", 100], ["last-month", 100], ["this-year", 85], ["custom", 110]
 ];
 let curX = 4;
 const periodBtns = periods.map(([key, w], idx) => {{
@@ -801,17 +838,17 @@ for (let i = 1; i < holdX.length; i++) {{
 assert(ctrl.getState().isReady, "Sliding pill disappeared while held");
 assert.strictEqual(rafQueue.size, 0, "Stationary hold must stop rAF loop without jitter");
 
-// Release onto This Month -> index 3 (offsetLeft = 4 + 90 + 2 + 75 + 2 + 95 + 2 = 270)
+// Release onto This Month -> index 5 (offsetLeft = 4 + 48 + 2 + 48 + 2 + 52 + 2 + 54 + 2 + 52 + 2 = 268)
 periodBar.dispatchEvent({{ type: "pointerup", button: 0, pointerId: 2, clientX: 318, clientY: 99, pointerType: "mouse" }});
 for (let i = 0; i < 40; i++) {{
     if (rafQueue.size === 0) break;
     stepRaf(16);
 }}
 assert.strictEqual(rafQueue.size, 0, "Snap after release must settle idle");
-assert(Math.abs(readPillX() - periodBtns[3].offsetLeft) < 0.25, "Pill must land accurately on This Month");
-assert(periodBtns[3].classList.contains("is-active"), "This Month should become active");
-assert.strictEqual(periodBtns[3].getAttribute("aria-pressed"), "true");
-assert.strictEqual(periodBtns[3]._clicks, 1, "Release must trigger selection cleanly once");
+assert(Math.abs(readPillX() - periodBtns[5].offsetLeft) < 0.25, "Pill must land accurately on This Month");
+assert(periodBtns[5].classList.contains("is-active"), "This Month should become active");
+assert.strictEqual(periodBtns[5].getAttribute("aria-pressed"), "true");
+assert.strictEqual(periodBtns[5]._clicks, 1, "Release must trigger selection cleanly once");
 
 // 3. Verify 2D multi-row Category Grid slider works smoothly
 const catGrid = makeEl("div", {{
@@ -840,6 +877,43 @@ for (let i = 0; i < 12; i++) stepRaf(16);
 catGrid.dispatchEvent({{ type: "pointerup", button: 0, pointerId: 3, clientX: 165, clientY: 140, pointerType: "touch" }});
 for (let i = 0; i < 40; i++) {{ if (rafQueue.size === 0) break; stepRaf(16); }}
 assert(catBtns[4].classList.contains("is-selected"), "2D category drag should select bottom-middle category cell");
+
+// 4. Wrapped axis:auto category chips must not hijack vertical touch scrolling, but still allow drag across rows
+const wrapBar = makeEl("div", {{
+    id: "txFilterBar",
+    classes: ["tx-filter-bar", "liquid-slider"],
+    clientWidth: 340,
+    clientHeight: 82,
+    attrs: {{ "data-liquid-slider": "tx-category", "data-slider-active-class": "is-active", "data-slider-axis": "auto" }},
+}});
+wrapBar.appendChild(makeEl("span", {{ classes: ["liquid-slider-pill"] }}));
+const wrapCoords = [[4, 4, 100, 34], [110, 4, 100, 34], [220, 4, 100, 34], [4, 44, 100, 34], [110, 44, 100, 34]];
+const wrapBtns = wrapCoords.map(([lx, ty, w, h], i) => {{
+    const b = makeEl("button", {{
+        classes: i === 0 ? ["tx-filter-chip", "liquid-slider-option", "is-active"] : ["tx-filter-chip", "liquid-slider-option"],
+        offsetLeft: lx, offsetTop: ty, offsetWidth: w, offsetHeight: h,
+        attrs: {{ "aria-pressed": i === 0 ? "true" : "false" }},
+    }});
+    wrapBar.appendChild(b);
+    return b;
+}});
+const wrapCtrl = sandbox.window.SpendlyLiquidSlider.attach(wrapBar, {{
+    optionSelector: ".liquid-slider-option",
+    activeClass: "is-active",
+    axis: "auto",
+}});
+assert(wrapCtrl.getState().isReady, "Wrapped category slider should initialize");
+assert(wrapBar.classList.contains("is-multi-row"), "Wrapped category chips should enter multi-row mode");
+wrapBar.dispatchEvent({{ type: "pointerdown", button: 0, pointerId: 4, clientX: 40, clientY: 100, pointerType: "touch" }});
+wrapBar.dispatchEvent({{ type: "pointermove", pointerId: 4, clientX: 44, clientY: 128, pointerType: "touch", cancelable: true }});
+assert.strictEqual(wrapCtrl.getState().isDragging, false, "Vertical touch swipe on active wrapped chip must not hijack page scroll");
+wrapBar.dispatchEvent({{ type: "pointerup", button: 0, pointerId: 4, clientX: 44, clientY: 128, pointerType: "touch" }});
+wrapBar.dispatchEvent({{ type: "pointerdown", button: 0, pointerId: 5, clientX: 40, clientY: 100, pointerType: "touch" }});
+wrapBar.dispatchEvent({{ type: "pointermove", pointerId: 5, clientX: 160, clientY: 141, pointerType: "touch", cancelable: true }});
+assert.strictEqual(wrapCtrl.getState().isDragging, true, "Horizontal touch drag across wrapped rows should still lock");
+wrapBar.dispatchEvent({{ type: "pointerup", button: 0, pointerId: 5, clientX: 160, clientY: 141, pointerType: "touch" }});
+assert(wrapBtns[4].classList.contains("is-active"), "Drag across rows should select the target category chip");
+assert.strictEqual(wrapBtns[4]._clicks, 1, "Wrapped category drag should trigger selection once");
 """
     res = subprocess.run([node_bin, "-e", harness], capture_output=True, text=True, check=False)
     assert res.returncode == 0, f"SpendlyLiquidSlider test failed:\nSTDOUT: {res.stdout}\nSTDERR: {res.stderr}"

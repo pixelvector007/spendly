@@ -1234,8 +1234,8 @@ a {
 
 .liquid-slider.is-dragging,
 .liquid-slider.is-dragging .liquid-slider-option,
-.liquid-slider.is-multi-row .liquid-slider-option.is-active,
-.liquid-slider.is-multi-row .liquid-slider-option.is-selected {
+.liquid-slider.is-multi-row[data-slider-axis="2d"] .liquid-slider-option.is-active,
+.liquid-slider.is-multi-row[data-slider-axis="2d"] .liquid-slider-option.is-selected {
     touch-action: none;
 }
 

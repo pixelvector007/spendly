@@ -702,7 +702,7 @@
                 if (typeof opts.onInput === "function") {
                     opts.onInput(state.value, getPublicState());
                 }
-                if (typeof opts.onChange === "function" && (cfg.commit || !state.isDragging)) {
+                if (typeof opts.onChange === "function" && !cfg.deferOnChange && (cfg.commit || !state.isDragging)) {
                     opts.onChange(state.value, getPublicState());
                 }
             }
@@ -848,14 +848,15 @@
             if (!cancelled && event && typeof event.clientX === "number") {
                 const ratio = ratioFromClientX(event.clientX);
                 const targetVal = opts.min + ratio * (opts.max - opts.min);
-                setValue(targetVal, { emit: true, emitNativeInput: true, commit: true });
+                /* Defer onChange until after release so the commit fires exactly once with native change */
+                setValue(targetVal, { emit: true, emitNativeInput: true, commit: true, deferOnChange: true });
             }
 
             /* Preserve release momentum slightly for elastic settle oscillation */
             spring.stretchVel -= Math.sign(spring.stretchVel || 1) * Math.min(2.2, Math.abs(state.pointerVelPx) / 900);
             state.pointerVelPx = 0;
 
-            if (state.value !== state.startValue) {
+            if (!cancelled && state.value !== state.startValue) {
                 if (nativeInput && typeof nativeInput.dispatchEvent === "function" && typeof Event === "function") {
                     nativeInput.dispatchEvent(new Event("change", { bubbles: true }));
                 }

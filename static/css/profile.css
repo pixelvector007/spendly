@@ -3081,13 +3081,12 @@
     position: relative;
     display: inline-flex;
     align-items: center;
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
     max-width: 100%;
-    overflow-x: auto;
-    scrollbar-width: none;
-    gap: 2px;
-    padding: 3px;
-    border-radius: 999px;
+    overflow: visible;
+    gap: 4px;
+    padding: 4px;
+    border-radius: 16px;
     background: var(--glass-bg-subtle);
     border: 1px solid var(--glass-border-outer);
     box-shadow: var(--glass-highlight-soft), var(--glass-slider-refract-shadow);
@@ -4799,8 +4798,8 @@
     }
 
     .period-segmented {
-        display: flex;
-        flex-wrap: wrap;
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
         width: 100%;
         max-width: 100%;
         overflow-x: visible;
@@ -4809,16 +4808,12 @@
     }
 
     .period-pill {
-        flex: 1 1 auto;
+        width: 100%;
         min-width: 0;
         padding: 0.38rem clamp(0.28rem, 1.7vw, 0.72rem);
         font-size: clamp(0.68rem, 2.85vw, 0.78rem);
         text-align: center;
         justify-content: center;
-    }
-
-    .period-pill:nth-of-type(n+5) {
-        flex: 1 0 calc(33.33% - 4px);
     }
 
     .tx-desc-wrap {
@@ -6542,8 +6537,8 @@ html[data-resolved-theme="light"] .donut-slice.is-highlighted {
     }
 
     .period-segmented {
-        display: flex;
-        flex-wrap: wrap;
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
         width: 100%;
         max-width: 100%;
         overflow-x: visible;
@@ -6553,7 +6548,7 @@ html[data-resolved-theme="light"] .donut-slice.is-highlighted {
 
     .period-pill {
         min-height: 42px;
-        flex: 1 1 auto;
+        width: 100%;
         min-width: 0;
         padding: 0.38rem clamp(0.28rem, 1.7vw, 0.74rem);
         font-size: clamp(0.68rem, 2.85vw, 0.78rem);
@@ -6561,10 +6556,6 @@ html[data-resolved-theme="light"] .donut-slice.is-highlighted {
         align-items: center;
         justify-content: center;
         text-align: center;
-    }
-
-    .period-pill:nth-of-type(n+5) {
-        flex: 1 0 calc(33.33% - 4px);
     }
 
     .spending-legend-pill {
@@ -6944,13 +6935,13 @@ html[data-resolved-theme="light"] .donut-slice.is-highlighted {
         box-shadow: var(--focus-ring) !important;
     }
 
-    /* Time-period selector: compact wrapped 4 + 3 segmented layout */
+    /* Time-period selector: balanced 3-column grid for all durations */
     .period-segmented.liquid-slider {
-        grid-template-columns: repeat(12, minmax(0, 1fr));
+        grid-template-columns: repeat(3, minmax(0, 1fr));
     }
 
     .period-segmented .period-pill {
-        grid-column: span 3;
+        grid-column: auto;
         padding: 0.36rem 0.18rem;
         font-size: clamp(0.62rem, 2.75vw, 0.78rem);
         line-height: 1.16;
@@ -6958,10 +6949,6 @@ html[data-resolved-theme="light"] .donut-slice.is-highlighted {
         text-align: center;
         white-space: normal;
         overflow-wrap: anywhere;
-    }
-
-    .period-segmented .period-pill:nth-of-type(n+5) {
-        grid-column: span 4;
     }
 
     /* Category filter chips: wrap naturally without horizontal scrolling */

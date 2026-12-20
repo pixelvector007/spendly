@@ -1196,6 +1196,17 @@
         transform: translate3d(0, 0, 0) scale(1);
     }
 
+    .dash-minimal-page .card-period-dropdown.is-dropup .card-period-menu {
+        top: auto;
+        bottom: calc(100% + 8px);
+        transform-origin: bottom right;
+        transform: translate3d(0, 6px, 0) scale(0.92);
+    }
+
+    .dash-minimal-page .card-period-dropdown.is-dropup.is-open .card-period-menu {
+        transform: translate3d(0, 0, 0) scale(1);
+    }
+
     .dash-minimal-page .card-period-divider {
         height: 1px;
         margin: 0.24rem 0.45rem;
