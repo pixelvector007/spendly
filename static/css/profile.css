@@ -739,7 +739,7 @@
         radial-gradient(ellipse 68% 72% at 24% 48%, var(--card-g1-color), transparent 72%),
         radial-gradient(ellipse 64% 68% at 76% 52%, var(--card-g2-color), transparent 74%);
     filter: blur(24px);
-    opacity: 0.16;
+    opacity: 0.11;
     transition:
         opacity 420ms var(--ease-out),
         --card-g1-color 760ms var(--ease-out),
@@ -748,15 +748,15 @@
 
 .spending-card-stage.is-shaking .spending-card-aura,
 .spending-card-stage.has-gyro-active .spending-card-aura {
-    opacity: calc(0.22 + var(--card-combined-energy, var(--card-shake-energy, 0)) * 0.36);
-    transform: scale(calc(1 + var(--card-combined-energy, var(--card-shake-energy, 0)) * 0.14));
+    opacity: calc(0.16 + var(--card-combined-energy, var(--card-shake-energy, 0)) * 0.20);
+    transform: scale(calc(1 + var(--card-combined-energy, var(--card-shake-energy, 0)) * 0.10));
     filter: blur(30px);
     transition: opacity 60ms linear, transform 60ms linear;
 }
 
 .spending-card-stage:hover .spending-card-aura,
 .spending-card-stage.is-pointer-hover .spending-card-aura {
-    opacity: 0.32;
+    opacity: 0.18;
 }
 
 /* Palette-proportional ambient edge glow (lobes extend beyond the card).
@@ -812,8 +812,8 @@
         radial-gradient(ellipse 24% 50% at 50% 50%, var(--card-edge-top-3, transparent) 0%, transparent 82%),
         radial-gradient(ellipse 24% 50% at 67.2% 50%, var(--card-edge-top-4, transparent) 0%, transparent 82%),
         radial-gradient(ellipse 24% 50% at 84.5% 50%, var(--card-edge-top-5, transparent) 0%, transparent 82%);
-    filter: blur(24px);
-    opacity: calc(0.74 + var(--card-glow-hover, 0) * 0.10 + var(--card-glow-top, 0) * 0.12 - var(--card-glow-bottom, 0) * 0.05);
+    filter: blur(30px);
+    opacity: calc(0.30 + var(--card-glow-hover, 0) * 0.06);
 }
 
 .spending-card-glow-lobe--right {
@@ -827,8 +827,8 @@
         radial-gradient(ellipse 50% 18% at 50% 50%, var(--card-edge-right-3, transparent) 0%, transparent 78%),
         radial-gradient(ellipse 50% 18% at 50% 64%, var(--card-edge-right-4, transparent) 0%, transparent 78%),
         radial-gradient(ellipse 50% 18% at 50% 78%, var(--card-edge-right-5, transparent) 0%, transparent 78%);
-    filter: blur(36px);
-    opacity: calc(0.26 + var(--card-glow-hover, 0) * 0.10 + var(--card-glow-right, 0) * 0.12 - var(--card-glow-left, 0) * 0.05);
+    filter: blur(30px);
+    opacity: calc(0.30 + var(--card-glow-hover, 0) * 0.06);
 }
 
 .spending-card-glow-lobe--bottom {
@@ -842,8 +842,8 @@
         radial-gradient(ellipse 24% 50% at 50% 50%, var(--card-edge-bottom-3, transparent) 0%, transparent 82%),
         radial-gradient(ellipse 24% 50% at 67.2% 50%, var(--card-edge-bottom-4, transparent) 0%, transparent 82%),
         radial-gradient(ellipse 24% 50% at 84.5% 50%, var(--card-edge-bottom-5, transparent) 0%, transparent 82%);
-    filter: blur(24px);
-    opacity: calc(0.74 + var(--card-glow-hover, 0) * 0.10 + var(--card-glow-bottom, 0) * 0.12 - var(--card-glow-top, 0) * 0.05);
+    filter: blur(30px);
+    opacity: calc(0.30 + var(--card-glow-hover, 0) * 0.06);
 }
 
 .spending-card-glow-lobe--left {
@@ -857,8 +857,8 @@
         radial-gradient(ellipse 50% 18% at 50% 50%, var(--card-edge-left-3, transparent) 0%, transparent 78%),
         radial-gradient(ellipse 50% 18% at 50% 64%, var(--card-edge-left-4, transparent) 0%, transparent 78%),
         radial-gradient(ellipse 50% 18% at 50% 78%, var(--card-edge-left-5, transparent) 0%, transparent 78%);
-    filter: blur(36px);
-    opacity: calc(0.26 + var(--card-glow-hover, 0) * 0.10 + var(--card-glow-left, 0) * 0.12 - var(--card-glow-right, 0) * 0.05);
+    filter: blur(30px);
+    opacity: calc(0.30 + var(--card-glow-hover, 0) * 0.06);
 }
 
 .spending-card-stage.has-gyro-active .spending-card-glow-lobe,

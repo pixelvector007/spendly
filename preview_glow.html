@@ -1,0 +1,1703 @@
+<!DOCTYPE html>
+<html data-resolved-theme="dark" data-theme="dark" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="csrf-token" content="ry17C6m9zjYJ7LrkmVTgIWhPVtDtrgmNQPtt2RGM1JA">
+    <meta name="theme-color" content="#08080A" media="(prefers-color-scheme: dark)">
+    <meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Spendly">
+    <link rel="manifest" href="/static/manifest.webmanifest">
+    <link rel="apple-touch-icon" sizes="180x180" href="/static/icons/apple-touch-icon.png">
+    <link rel="icon" type="image/svg+xml" href="/static/icons/spendly-icon.svg">
+    <title>Home · Spendly</title>
+    <script>
+        if (!window.matchMedia || !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            document.documentElement.classList.add('js-motion');
+        }
+        (function () {
+            var serverPref = "light";
+            var isAuthed = true;
+            var pref = serverPref;
+            if (isAuthed) {
+                if (pref !== 'light' && pref !== 'dark' && pref !== 'system') {
+                    pref = 'light';
+                }
+                try { localStorage.setItem('spendly_theme_preference', pref); } catch (e) {}
+            } else {
+                try {
+                    var stored = localStorage.getItem('spendly_theme_preference');
+                    if (stored === 'light' || stored === 'dark' || stored === 'system') {
+                        pref = stored;
+                    } else {
+                        pref = 'light';
+                    }
+                } catch (e) {
+                    pref = 'light';
+                }
+            }
+            if (pref !== 'light' && pref !== 'dark' && pref !== 'system') pref = 'light';
+            var sysDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+            var resolved = pref === 'system' ? (sysDark ? 'dark' : 'light') : pref;
+            var root = document.documentElement;
+            root.setAttribute('data-theme-preference', pref);
+            root.setAttribute('data-resolved-theme', resolved);
+            root.style.colorScheme = resolved;
+        })();
+    </script>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <link rel="stylesheet" href="/static/css/liquid_range_slider.css">
+    
+<link rel="stylesheet" href="/static/css/profile.css">
+<link rel="stylesheet" href="/static/css/dashboard.css">
+
+</head>
+<body class="has-mobile-fab"
+      data-dominant-category="shopping"
+      data-authenticated="true"
+      data-theme-preference="light">
+
+    <div class="scroll-progress-track" aria-hidden="true">
+        <div class="scroll-progress-bar" id="scrollProgressBar"></div>
+    </div>
+
+    <div class="ambient-backdrop" aria-hidden="true"></div>
+
+    <template id="spendlyDefaultAvatarTemplate"><svg class="spendly-default-avatar banknote-avatar default-dollar-bill" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" focusable="false" aria-hidden="true">
+    <rect class="banknote-cast-shadow" x="6.8" y="14.5" width="36.6" height="22.6" rx="4.9"/>
+    <rect class="banknote-paper" x="5.5" y="12.5" width="37" height="23" rx="4.6"/>
+    <rect class="banknote-sheen" x="6.6" y="13.5" width="35" height="10.6" rx="3.9"/>
+    <rect class="banknote-frame" x="8.9" y="15.7" width="30.2" height="16.6" rx="2.4"/>
+    <circle class="banknote-medallion" cx="24" cy="24" r="5.3"/>
+    <path class="banknote-rupee" d="M21.6 20.3h5.1M21.6 22.55h5.1M22.5 20.3c2.65 0 4.05.95 4.05 2.55 0 1.6-1.4 2.55-4.05 2.55h-1.15l4.6 3.35"/>
+    <circle class="banknote-corner-dot" cx="11.7" cy="18.5" r="1.05"/>
+    <circle class="banknote-corner-dot" cx="36.3" cy="29.5" r="1.05"/>
+    <path class="banknote-detail-line" d="M14.2 29.45h3.2M30.6 18.55h3.2"/>
+</svg></template>
+
+    <svg class="liquid-optics-svg" width="0" height="0" aria-hidden="true" focusable="false">
+        <defs>
+            <filter id="spendlyLiquidLens" x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB">
+                <feImage id="spendlyLiquidLensMap" href="" x="0" y="0" width="100%" height="100%" preserveAspectRatio="none" result="lensMap" />
+                <feDisplacementMap in="SourceGraphic" in2="lensMap" scale="10" xChannelSelector="R" yChannelSelector="G" result="dispR" />
+                <feColorMatrix in="dispR" type="matrix" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" result="chanR" />
+                <feDisplacementMap in="SourceGraphic" in2="lensMap" scale="12.2" xChannelSelector="R" yChannelSelector="G" result="dispG" />
+                <feColorMatrix in="dispG" type="matrix" values="0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0" result="chanG" />
+                <feDisplacementMap in="SourceGraphic" in2="lensMap" scale="14.5" xChannelSelector="R" yChannelSelector="G" result="dispB" />
+                <feColorMatrix in="dispB" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0" result="chanB" />
+                <feBlend in="chanR" in2="chanG" mode="screen" result="chanRG" />
+                <feBlend in="chanRG" in2="chanB" mode="screen" result="refracted" />
+            </filter>
+            <filter id="spendlyDropletLens" x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB">
+                <feImage id="spendlyDropletLensMap" href="" x="0" y="0" width="100%" height="100%" preserveAspectRatio="none" result="dropletMap" />
+                <feDisplacementMap in="SourceGraphic" in2="dropletMap" scale="7" xChannelSelector="R" yChannelSelector="G" result="dropR" />
+                <feColorMatrix in="dropR" type="matrix" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" result="dropChanR" />
+                <feDisplacementMap in="SourceGraphic" in2="dropletMap" scale="8.6" xChannelSelector="R" yChannelSelector="G" result="dropG" />
+                <feColorMatrix in="dropG" type="matrix" values="0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0" result="dropChanG" />
+                <feDisplacementMap in="SourceGraphic" in2="dropletMap" scale="10.2" xChannelSelector="R" yChannelSelector="G" result="dropB" />
+                <feColorMatrix in="dropB" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0" result="dropChanB" />
+                <feBlend in="dropChanR" in2="dropChanG" mode="screen" result="dropRG" />
+                <feBlend in="dropRG" in2="dropChanB" mode="screen" result="dropRefracted" />
+            </filter>
+            <linearGradient id="spendlyBanknotePaperGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" class="banknote-stop-highlight" />
+                <stop offset="55%" class="banknote-stop-mid" />
+                <stop offset="100%" class="banknote-stop-edge" />
+            </linearGradient>
+        </defs>
+    </svg>
+
+    <header class="top-utility-header" aria-label="Workspace utility bar">
+        <div class="top-utility-inner">
+            <a href="/dashboard" class="top-brand">
+                <span class="brand-mark" aria-hidden="true">
+                    <span class="brand-icon">◈</span>
+                </span>
+                <span class="brand-name">Spendly</span>
+            </a>
+
+            <div class="top-utility-actions">
+                <button type="button"
+                        class="nav-cmd-trigger"
+                        id="openCommandPaletteBtn"
+                        aria-label="Open command palette"
+                        title="Quick jump & actions (⌘K)">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="11" cy="11" r="7.5"/>
+                        <path d="m20 20-3.5-3.5"/>
+                    </svg>
+                    <span class="nav-cmd-label">Search</span>
+                    <kbd class="nav-cmd-kbd" id="navCmdKbd" aria-hidden="true">⌘K</kbd>
+                </button>
+
+                
+                <a href="/profile"
+                   class="top-profile-pill"
+                   id="topProfileShortcut"
+                   aria-label="Profile and settings for Demo User">
+                    <span class="nav-user-avatar nav-user-avatar--default" id="navUserAvatar" aria-hidden="true">
+                        
+                        <span class="nav-user-avatar-initials">DU</span>
+                        <span class="nav-user-avatar-default">
+                            <svg class="spendly-default-avatar banknote-avatar default-dollar-bill" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" focusable="false" aria-hidden="true">
+    <rect class="banknote-cast-shadow" x="6.8" y="14.5" width="36.6" height="22.6" rx="4.9"/>
+    <rect class="banknote-paper" x="5.5" y="12.5" width="37" height="23" rx="4.6"/>
+    <rect class="banknote-sheen" x="6.6" y="13.5" width="35" height="10.6" rx="3.9"/>
+    <rect class="banknote-frame" x="8.9" y="15.7" width="30.2" height="16.6" rx="2.4"/>
+    <circle class="banknote-medallion" cx="24" cy="24" r="5.3"/>
+    <path class="banknote-rupee" d="M21.6 20.3h5.1M21.6 22.55h5.1M22.5 20.3c2.65 0 4.05.95 4.05 2.55 0 1.6-1.4 2.55-4.05 2.55h-1.15l4.6 3.35"/>
+    <circle class="banknote-corner-dot" cx="11.7" cy="18.5" r="1.05"/>
+    <circle class="banknote-corner-dot" cx="36.3" cy="29.5" r="1.05"/>
+    <path class="banknote-detail-line" d="M14.2 29.45h3.2M30.6 18.55h3.2"/>
+</svg>
+                        </span>
+                        
+                    </span>
+                    <span class="top-profile-name" id="navUserName">Demo User</span>
+                </a>
+                
+            </div>
+        </div>
+    </header>
+
+    <main class="main-content">
+        
+<section class="profile-section financial-page dash-minimal-page"
+         id="dashboardPage"
+         data-financial-app="dashboard"
+         data-active-period="all"
+         data-default-limit="5">
+    <div class="profile-container dash-minimal-container">
+        
+        <header class="dash-minimal-top" data-reveal>
+            <div class="dash-minimal-heading">
+                <h1 class="dash-minimal-title">Welcome back, Demo</h1>
+                <p class="dash-minimal-subtitle">Track what you spend. Understand where your money goes.</p>
+            </div>
+        </header>
+
+        <div class="profile-status-toast glass-elevated" id="profileStatusToast" role="status" aria-live="polite" hidden></div>
+
+        <div class="period-toolbar" data-reveal>
+    
+
+    <div class="period-segmented liquid-slider"
+         role="group"
+         aria-label="Filter financial data by time period"
+         id="periodSelector"
+         data-liquid-slider="period"
+         data-slider-active-class="is-active"
+         data-slider-axis="auto"
+         data-slider-mobile-tap="true">
+        <span class="period-active-pill liquid-slider-pill" id="periodActivePill" aria-hidden="true"></span>
+        <button type="button" class="period-pill liquid-slider-option is-active" data-period="all" aria-pressed="true">All Time</button>
+        <button type="button" class="period-pill liquid-slider-option" data-period="today" aria-pressed="false">Today</button>
+        <button type="button" class="period-pill liquid-slider-option" data-period="yesterday" aria-pressed="false">Yesterday</button>
+        <button type="button" class="period-pill liquid-slider-option" data-period="this-week" aria-pressed="false">This Week</button>
+        <button type="button" class="period-pill liquid-slider-option" data-period="last-week" aria-pressed="false">Last Week</button>
+        <button type="button" class="period-pill liquid-slider-option" data-period="this-month" aria-pressed="false">This Month</button>
+        <button type="button" class="period-pill liquid-slider-option" data-period="last-month" aria-pressed="false">Last Month</button>
+        <button type="button" class="period-pill liquid-slider-option" data-period="this-year" aria-pressed="false">This Year</button>
+        <button type="button" class="period-pill liquid-slider-option" data-period="custom" aria-pressed="false">Custom Range</button>
+    </div>
+
+    <div class="period-custom-range glass-inset" id="customPeriodForm" hidden>
+        <input type="date" id="periodStartInput" class="period-date-input" aria-label="Start date" value="">
+        <span class="period-date-sep" aria-hidden="true">to</span>
+        <input type="date" id="periodEndInput" class="period-date-input" aria-label="End date" value="">
+        <button type="button" id="applyCustomPeriodBtn" class="period-apply-btn">Apply</button>
+    </div>
+</div>
+
+        
+        <section class="spending-card-showcase" id="spendingCardSection" data-reveal="mask" data-scroll-scrub aria-labelledby="spendingCardHeading">
+            <h2 id="spendingCardHeading" class="sr-only">Dynamic Spending Visual</h2>
+            <div class="spending-card-stage"
+                 id="spendingCardStage"
+                 data-dominant-category="shopping"
+                 data-empty="false">
+                <div class="spending-card-aura" aria-hidden="true"></div>
+                <div class="spending-card-edge-glow" id="spendingCardGlow" aria-hidden="true">
+                    <span class="spending-card-glow-lobe spending-card-glow-lobe--left"></span>
+                    <span class="spending-card-glow-lobe spending-card-glow-lobe--right"></span>
+                    <span class="spending-card-glow-lobe spending-card-glow-lobe--top"></span>
+                    <span class="spending-card-glow-lobe spending-card-glow-lobe--bottom"></span>
+                </div>
+                <div class="spending-card-gyro" id="spendingCardGyro">
+                <div class="spending-card-shake" id="spendingCardShake">
+                <article class="spending-card spending-visual" id="dynamicSpendingCard" tabindex="0">
+                    <div class="spending-card-backdrop" aria-hidden="true">
+                        <div class="spending-card-mesh" aria-hidden="true"></div>
+                        <div class="spending-card-frost" aria-hidden="true"></div>
+                        <div class="spending-card-currency-layer" id="spendingCardCurrencyLayer" aria-hidden="true">
+                            
+                            
+                            <div class="spending-note spending-note--1" data-note-index="0">
+                                <div class="spending-note-flutter">
+                                    <div class="spending-note-plane">
+                                        <div class="spending-note-face spending-note-face--front">
+                                            <img class="spending-note-img" src="/static/img/banknotes/note_50_front.webp" alt="" width="680" height="296" decoding="async" draggable="false">
+                                            <span class="spending-note-glint"></span>
+                                        </div>
+                                        <div class="spending-note-face spending-note-face--back">
+                                            <img class="spending-note-img" src="/static/img/banknotes/note_50_back.webp" alt="" width="680" height="296" decoding="async" draggable="false">
+                                            <span class="spending-note-glint"></span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="spending-note spending-note--2" data-note-index="1">
+                                <div class="spending-note-flutter">
+                                    <div class="spending-note-plane">
+                                        <div class="spending-note-face spending-note-face--front">
+                                            <img class="spending-note-img" src="/static/img/banknotes/note_20_front.webp" alt="" width="680" height="296" decoding="async" draggable="false">
+                                            <span class="spending-note-glint"></span>
+                                        </div>
+                                        <div class="spending-note-face spending-note-face--back">
+                                            <img class="spending-note-img" src="/static/img/banknotes/note_20_back.webp" alt="" width="680" height="296" decoding="async" draggable="false">
+                                            <span class="spending-note-glint"></span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="spending-note spending-note--3" data-note-index="2">
+                                <div class="spending-note-flutter">
+                                    <div class="spending-note-plane">
+                                        <div class="spending-note-face spending-note-face--front">
+                                            <img class="spending-note-img" src="/static/img/banknotes/note_100_front.webp" alt="" width="680" height="296" decoding="async" draggable="false">
+                                            <span class="spending-note-glint"></span>
+                                        </div>
+                                        <div class="spending-note-face spending-note-face--back">
+                                            <img class="spending-note-img" src="/static/img/banknotes/note_100_back.webp" alt="" width="680" height="296" decoding="async" draggable="false">
+                                            <span class="spending-note-glint"></span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="spending-note spending-note--4" data-note-index="3">
+                                <div class="spending-note-flutter">
+                                    <div class="spending-note-plane">
+                                        <div class="spending-note-face spending-note-face--front">
+                                            <img class="spending-note-img" src="/static/img/banknotes/note_50_front.webp" alt="" width="680" height="296" decoding="async" draggable="false">
+                                            <span class="spending-note-glint"></span>
+                                        </div>
+                                        <div class="spending-note-face spending-note-face--back">
+                                            <img class="spending-note-img" src="/static/img/banknotes/note_50_back.webp" alt="" width="680" height="296" decoding="async" draggable="false">
+                                            <span class="spending-note-glint"></span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="spending-note spending-note--5" data-note-index="4">
+                                <div class="spending-note-flutter">
+                                    <div class="spending-note-plane">
+                                        <div class="spending-note-face spending-note-face--front">
+                                            <img class="spending-note-img" src="/static/img/banknotes/note_20_front.webp" alt="" width="680" height="296" decoding="async" draggable="false">
+                                            <span class="spending-note-glint"></span>
+                                        </div>
+                                        <div class="spending-note-face spending-note-face--back">
+                                            <img class="spending-note-img" src="/static/img/banknotes/note_20_back.webp" alt="" width="680" height="296" decoding="async" draggable="false">
+                                            <span class="spending-note-glint"></span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                        </div>
+                        <div class="spending-card-sheen" aria-hidden="true"></div>
+                    </div>
+                    <div class="spending-card-edge" aria-hidden="true"></div>
+
+                    <div class="spending-visual-content">
+                        <div class="spending-visual-top">
+                            <span class="spending-card-brand">
+                                <span class="spending-card-brand-mark" aria-hidden="true">◈</span>
+                                <span class="spending-card-brand-name">Spendly</span>
+                            </span>
+
+                            
+                            
+                            
+                                
+                                    
+                                
+                            
+                                
+                            
+                                
+                            
+                                
+                            
+                                
+                            
+                                
+                            
+                                
+                            
+                                
+                            
+                                
+                            
+                            <div class="card-period-dropdown" id="mobileCardPeriodDropdown">
+                                <button type="button"
+                                        class="card-period-trigger"
+                                        id="mobileCardPeriodTrigger"
+                                        aria-haspopup="listbox"
+                                        aria-expanded="false"
+                                        aria-controls="mobileCardPeriodMenu"
+                                        aria-label="Filter duration: All Time">
+                                    <span class="card-period-trigger-label" id="mobileCardPeriodLabel">All Time</span>
+                                    <svg class="card-period-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <path d="m6 9 6 6 6-6"/>
+                                    </svg>
+                                </button>
+
+                                <div class="card-period-menu"
+                                     id="mobileCardPeriodMenu"
+                                     role="listbox"
+                                     aria-label="Select spending duration">
+                                    
+                                    
+                                    <button type="button"
+                                            class="card-period-option is-selected"
+                                            role="option"
+                                            aria-selected="true"
+                                            data-period="all">
+                                        <span class="card-period-option-label">All Time</span>
+                                        <svg class="card-period-option-check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <path d="M20 6 9 17l-5-5"/>
+                                        </svg>
+                                    </button>
+                                    
+                                    
+                                    <button type="button"
+                                            class="card-period-option"
+                                            role="option"
+                                            aria-selected="false"
+                                            data-period="today">
+                                        <span class="card-period-option-label">Today</span>
+                                        <svg class="card-period-option-check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <path d="M20 6 9 17l-5-5"/>
+                                        </svg>
+                                    </button>
+                                    
+                                    
+                                    <button type="button"
+                                            class="card-period-option"
+                                            role="option"
+                                            aria-selected="false"
+                                            data-period="yesterday">
+                                        <span class="card-period-option-label">Yesterday</span>
+                                        <svg class="card-period-option-check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <path d="M20 6 9 17l-5-5"/>
+                                        </svg>
+                                    </button>
+                                    
+                                    
+                                    <button type="button"
+                                            class="card-period-option"
+                                            role="option"
+                                            aria-selected="false"
+                                            data-period="this-week">
+                                        <span class="card-period-option-label">This Week</span>
+                                        <svg class="card-period-option-check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <path d="M20 6 9 17l-5-5"/>
+                                        </svg>
+                                    </button>
+                                    
+                                    
+                                    <button type="button"
+                                            class="card-period-option"
+                                            role="option"
+                                            aria-selected="false"
+                                            data-period="last-week">
+                                        <span class="card-period-option-label">Last Week</span>
+                                        <svg class="card-period-option-check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <path d="M20 6 9 17l-5-5"/>
+                                        </svg>
+                                    </button>
+                                    
+                                    
+                                    <button type="button"
+                                            class="card-period-option"
+                                            role="option"
+                                            aria-selected="false"
+                                            data-period="this-month">
+                                        <span class="card-period-option-label">This Month</span>
+                                        <svg class="card-period-option-check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <path d="M20 6 9 17l-5-5"/>
+                                        </svg>
+                                    </button>
+                                    
+                                    
+                                    <button type="button"
+                                            class="card-period-option"
+                                            role="option"
+                                            aria-selected="false"
+                                            data-period="last-month">
+                                        <span class="card-period-option-label">Last Month</span>
+                                        <svg class="card-period-option-check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <path d="M20 6 9 17l-5-5"/>
+                                        </svg>
+                                    </button>
+                                    
+                                    
+                                    <button type="button"
+                                            class="card-period-option"
+                                            role="option"
+                                            aria-selected="false"
+                                            data-period="this-year">
+                                        <span class="card-period-option-label">This Year</span>
+                                        <svg class="card-period-option-check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <path d="M20 6 9 17l-5-5"/>
+                                        </svg>
+                                    </button>
+                                    
+                                    
+                                    <div class="card-period-divider" role="separator" aria-hidden="true"></div>
+                                    
+                                    <button type="button"
+                                            class="card-period-option"
+                                            role="option"
+                                            aria-selected="false"
+                                            data-period="custom">
+                                        <span class="card-period-option-label">Custom Range</span>
+                                        <svg class="card-period-option-check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <path d="M20 6 9 17l-5-5"/>
+                                        </svg>
+                                    </button>
+                                    
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="spending-visual-body">
+                            <div class="spending-visual-sculpture" aria-hidden="true">
+                                <div class="spending-orb-ring spending-orb-ring--outer"></div>
+                                <div class="spending-orb-ring spending-orb-ring--inner"></div>
+                                <div class="spending-orb-core">
+                                    <span class="spending-orb-highlight"></span>
+                                </div>
+                                <div class="spending-orb-satellite spending-orb-satellite--one"></div>
+                                <div class="spending-orb-satellite spending-orb-satellite--two"></div>
+                            </div>
+                        </div>
+                    </div>
+                </article>
+                </div>
+                </div>
+            </div>
+
+            <div class="spending-card-legend" id="spendingCardLegend" data-stagger-group aria-label="Spending distribution breakdown">
+                
+                    
+                    <a href="/expenses?period=all"
+                       class="spending-legend-pill"
+                       data-stagger-item
+                       data-category-filter="shopping">
+                        <span class="spending-legend-dot category-dot-shopping" aria-hidden="true"></span>
+                        <span class="spending-legend-name">Shopping</span>
+                        <span class="spending-legend-pct profile-tabular">30.4%</span>
+                    </a>
+                    
+                    <a href="/expenses?period=all"
+                       class="spending-legend-pill"
+                       data-stagger-item
+                       data-category-filter="bills">
+                        <span class="spending-legend-dot category-dot-bills" aria-hidden="true"></span>
+                        <span class="spending-legend-name">Bills</span>
+                        <span class="spending-legend-pct profile-tabular">26.9%</span>
+                    </a>
+                    
+                    <a href="/expenses?period=all"
+                       class="spending-legend-pill"
+                       data-stagger-item
+                       data-category-filter="food">
+                        <span class="spending-legend-dot category-dot-food" aria-hidden="true"></span>
+                        <span class="spending-legend-name">Food</span>
+                        <span class="spending-legend-pct profile-tabular">15.6%</span>
+                    </a>
+                    
+                    <a href="/expenses?period=all"
+                       class="spending-legend-pill"
+                       data-stagger-item
+                       data-category-filter="health">
+                        <span class="spending-legend-dot category-dot-health" aria-hidden="true"></span>
+                        <span class="spending-legend-name">Health</span>
+                        <span class="spending-legend-pct profile-tabular">9.2%</span>
+                    </a>
+                    
+                    <a href="/expenses?period=all"
+                       class="spending-legend-pill"
+                       data-stagger-item
+                       data-category-filter="entertainment">
+                        <span class="spending-legend-dot category-dot-entertainment" aria-hidden="true"></span>
+                        <span class="spending-legend-name">Entertainment</span>
+                        <span class="spending-legend-pct profile-tabular">7.6%</span>
+                    </a>
+                    
+                    <a href="/expenses?period=all"
+                       class="spending-legend-pill"
+                       data-stagger-item
+                       data-category-filter="transport">
+                        <span class="spending-legend-dot category-dot-transport" aria-hidden="true"></span>
+                        <span class="spending-legend-name">Transport</span>
+                        <span class="spending-legend-pct profile-tabular">6.4%</span>
+                    </a>
+                    
+                    <a href="/expenses?period=all"
+                       class="spending-legend-pill"
+                       data-stagger-item
+                       data-category-filter="other">
+                        <span class="spending-legend-dot category-dot-other" aria-hidden="true"></span>
+                        <span class="spending-legend-name">Other</span>
+                        <span class="spending-legend-pct profile-tabular">4.0%</span>
+                    </a>
+                    
+                
+            </div>
+        </section>
+
+        
+        <section class="dash-compact-flows" data-reveal aria-label="Spending overview">
+            <div class="wallet-bento-grid">
+                <div class="wallet-bento-col wallet-bento-col--left">
+                    <article class="wallet-bento-card wallet-bento-card--stat">
+                        <span class="wallet-bento-kicker">Total Spending</span>
+                        <p class="wallet-bento-figure profile-tabular"
+                           id="statTotalSpentBento"
+                           data-count-up
+                           data-count-delay="0">₹7,069.00</p>
+                        <p class="wallet-bento-sub profile-tabular" id="statExpenseCountBento">8 expenses · All time</p>
+                    </article>
+
+                    <article class="wallet-bento-card wallet-bento-card--activity" id="weeklyActivityCard">
+                        <div class="wallet-activity-head">
+                            <span class="wallet-bento-kicker">Weekly Activity</span>
+                            <p class="wallet-activity-total profile-tabular" id="weeklyActivityTotal">₹2,430.00</p>
+                        </div>
+                        <div class="wallet-weekly-bars" id="weeklyActivityBars" aria-label="Trailing 7-day spending activity">
+                            
+                            <div class="wallet-bar-col" title="15 Dec: ₹0.00">
+                                <div class="wallet-bar-track">
+                                    <span class="wallet-bar-fill wallet-bar-cat-default"
+                                          data-pct="0"
+                                          data-step="0"></span>
+                                </div>
+                                <span class="wallet-bar-day" aria-hidden="true">T</span>
+                            </div>
+                            
+                            <div class="wallet-bar-col" title="16 Dec: ₹0.00">
+                                <div class="wallet-bar-track">
+                                    <span class="wallet-bar-fill wallet-bar-cat-default"
+                                          data-pct="0"
+                                          data-step="0"></span>
+                                </div>
+                                <span class="wallet-bar-day" aria-hidden="true">W</span>
+                            </div>
+                            
+                            <div class="wallet-bar-col" title="17 Dec: ₹2,150.00">
+                                <div class="wallet-bar-track">
+                                    <span class="wallet-bar-fill wallet-bar-cat-shopping"
+                                          data-pct="100"
+                                          data-step="100"></span>
+                                </div>
+                                <span class="wallet-bar-day" aria-hidden="true">T</span>
+                            </div>
+                            
+                            <div class="wallet-bar-col" title="18 Dec: ₹0.00">
+                                <div class="wallet-bar-track">
+                                    <span class="wallet-bar-fill wallet-bar-cat-default"
+                                          data-pct="0"
+                                          data-step="0"></span>
+                                </div>
+                                <span class="wallet-bar-day" aria-hidden="true">F</span>
+                            </div>
+                            
+                            <div class="wallet-bar-col" title="19 Dec: ₹0.00">
+                                <div class="wallet-bar-track">
+                                    <span class="wallet-bar-fill wallet-bar-cat-default"
+                                          data-pct="0"
+                                          data-step="0"></span>
+                                </div>
+                                <span class="wallet-bar-day" aria-hidden="true">S</span>
+                            </div>
+                            
+                            <div class="wallet-bar-col" title="20 Dec: ₹0.00">
+                                <div class="wallet-bar-track">
+                                    <span class="wallet-bar-fill wallet-bar-cat-default"
+                                          data-pct="0"
+                                          data-step="0"></span>
+                                </div>
+                                <span class="wallet-bar-day" aria-hidden="true">S</span>
+                            </div>
+                            
+                            <div class="wallet-bar-col is-today" title="21 Dec: ₹280.00">
+                                <div class="wallet-bar-track">
+                                    <span class="wallet-bar-fill wallet-bar-cat-other"
+                                          data-pct="18"
+                                          data-step="10"></span>
+                                </div>
+                                <span class="wallet-bar-day" aria-hidden="true">M</span>
+                            </div>
+                            
+                        </div>
+                    </article>
+                </div>
+
+                <div class="wallet-bento-col wallet-bento-col--right">
+                    <article class="wallet-bento-card wallet-bento-card--action">
+                        <div class="wallet-action-top">
+                            <span class="wallet-bento-kicker">Top Category</span>
+                            <p class="wallet-bento-headline" id="statTopCategory">Shopping</p>
+                            <p class="wallet-bento-sub" id="statTopShare">30.4% of spending</p>
+                        </div>
+
+                        <div class="wallet-action-mid">
+                            <span class="wallet-bento-kicker">Average Expense</span>
+                            <p class="wallet-bento-figure wallet-bento-figure--md profile-tabular"
+                               id="statAvgExpense"
+                               data-count-up
+                               data-count-delay="0">₹883.62</p>
+                            <p class="wallet-bento-sub profile-tabular" id="statExpenseSummary">8 expenses · All time</p>
+                        </div>
+
+                        <button type="button" class="btn-soft-pill wallet-bento-cta" data-open-add-expense="true">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+                            <span>Add Expense</span>
+                        </button>
+                    </article>
+                </div>
+
+                <a href="/analytics" class="wallet-disclosure-row" aria-label="Open Analytics and Insights">
+                    <span class="wallet-disclosure-icon" aria-hidden="true">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+                    </span>
+                    <span class="wallet-disclosure-copy">
+                        <span class="wallet-disclosure-title">Analytics &amp; Insights</span>
+                        <span class="wallet-disclosure-sub">
+                            <span id="dashCategoryCountText">7 categories</span> · Trends, recap &amp; calendar
+                        </span>
+                    </span>
+                    <svg class="wallet-disclosure-chevron" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+                </a>
+            </div>
+        </section>
+
+        
+        <section class="dash-clean-section dash-recent-section"
+                 id="recentTransactionsSection"
+                 data-reveal="perspective"
+                 aria-labelledby="recent-transactions-heading">
+            <div class="dash-section-head">
+                <div class="dash-section-title-wrap">
+                    <h2 id="recent-transactions-heading" class="dash-section-title">Latest Transactions</h2>
+                    <span class="dash-section-meta">Recent Expenses</span>
+                </div>
+                <a href="/expenses" class="dash-quiet-link" id="viewAllTransactionsBtn">
+                    <span>View All</span>
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                </a>
+            </div>
+
+            <div class="tx-skeleton-list" id="txSkeletonLoader" hidden aria-hidden="true">
+                <div class="skeleton-row"><span class="skeleton-line skeleton-line--lg"></span><span class="skeleton-line skeleton-line--sm"></span><span class="skeleton-line skeleton-line--md"></span></div>
+                <div class="skeleton-row"><span class="skeleton-line skeleton-line--md"></span><span class="skeleton-line skeleton-line--sm"></span><span class="skeleton-line skeleton-line--md"></span></div>
+                <div class="skeleton-row"><span class="skeleton-line skeleton-line--lg"></span><span class="skeleton-line skeleton-line--sm"></span><span class="skeleton-line skeleton-line--md"></span></div>
+            </div>
+
+            <div class="dash-tx-wrap" id="txTableWrap" data-minimal-list="true" >
+                <div class="tx-grouped-list tx-grouped-list--minimal" id="txTableBody" role="list">
+                    <div class="tx-group-surface">
+                        
+                        <div class="tx-row tx-row--native"
+                             role="listitem"
+                             tabindex="0"
+                             data-index="0"
+                             data-id="8"
+                             data-title="Weekly groceries"
+                             data-iso-date="2026-12-25"
+                             data-date="Dec 25, 2026"
+                             data-description="Weekly groceries"
+                             data-category="Food"
+                             data-category-key="food"
+                             data-raw-amount="780.0"
+                             data-amount="₹780.00"
+                             data-payment-method=""
+                             data-has-receipt="0"
+                             data-receipt-url="">
+                            <span class="tx-row-icon category-icon-food" aria-hidden="true">
+<svg viewBox="0 0 24 24"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>
+</span>
+                            <div class="tx-row-main">
+                                <span class="tx-title-main">Weekly groceries</span>
+                                <span class="tx-row-sub">Food · Dec 25, 2026</span>
+                            </div>
+                            <div class="tx-row-end profile-tabular">
+                                <span class="tx-amount-value">₹780.00</span>
+                                <span class="tx-row-actions">
+                                    <button type="button" class="tx-row-action-btn tx-row-edit-btn" data-row-action="edit" aria-label="Edit Weekly groceries" title="Edit expense">
+                                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                                    </button>
+                                    <button type="button" class="tx-row-action-btn tx-row-action-btn--danger" data-row-action="delete" aria-label="Delete Weekly groceries" title="Delete expense">
+                                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                                    </button>
+                                </span>
+                                <svg class="tx-row-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+                            </div>
+                        </div>
+                        
+                        <div class="tx-row tx-row--native"
+                             role="listitem"
+                             tabindex="0"
+                             data-index="1"
+                             data-id="7"
+                             data-title="Courier and stationery"
+                             data-iso-date="2026-12-21"
+                             data-date="Dec 21, 2026"
+                             data-description="Courier and stationery"
+                             data-category="Other"
+                             data-category-key="other"
+                             data-raw-amount="280.0"
+                             data-amount="₹280.00"
+                             data-payment-method=""
+                             data-has-receipt="0"
+                             data-receipt-url="">
+                            <span class="tx-row-icon category-icon-other" aria-hidden="true">
+<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg>
+</span>
+                            <div class="tx-row-main">
+                                <span class="tx-title-main">Courier and stationery</span>
+                                <span class="tx-row-sub">Other · Today</span>
+                            </div>
+                            <div class="tx-row-end profile-tabular">
+                                <span class="tx-amount-value">₹280.00</span>
+                                <span class="tx-row-actions">
+                                    <button type="button" class="tx-row-action-btn tx-row-edit-btn" data-row-action="edit" aria-label="Edit Courier and stationery" title="Edit expense">
+                                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                                    </button>
+                                    <button type="button" class="tx-row-action-btn tx-row-action-btn--danger" data-row-action="delete" aria-label="Delete Courier and stationery" title="Delete expense">
+                                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                                    </button>
+                                </span>
+                                <svg class="tx-row-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+                            </div>
+                        </div>
+                        
+                        <div class="tx-row tx-row--native"
+                             role="listitem"
+                             tabindex="0"
+                             data-index="2"
+                             data-id="6"
+                             data-title="Casual shirt and essentials"
+                             data-iso-date="2026-12-17"
+                             data-date="Dec 17, 2026"
+                             data-description="Casual shirt and essentials"
+                             data-category="Shopping"
+                             data-category-key="shopping"
+                             data-raw-amount="2150.0"
+                             data-amount="₹2,150.00"
+                             data-payment-method=""
+                             data-has-receipt="0"
+                             data-receipt-url="">
+                            <span class="tx-row-icon category-icon-shopping" aria-hidden="true">
+<svg viewBox="0 0 24 24"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+</span>
+                            <div class="tx-row-main">
+                                <span class="tx-title-main">Casual shirt and essentials</span>
+                                <span class="tx-row-sub">Shopping · Dec 17, 2026</span>
+                            </div>
+                            <div class="tx-row-end profile-tabular">
+                                <span class="tx-amount-value">₹2,150.00</span>
+                                <span class="tx-row-actions">
+                                    <button type="button" class="tx-row-action-btn tx-row-edit-btn" data-row-action="edit" aria-label="Edit Casual shirt and essentials" title="Edit expense">
+                                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                                    </button>
+                                    <button type="button" class="tx-row-action-btn tx-row-action-btn--danger" data-row-action="delete" aria-label="Delete Casual shirt and essentials" title="Delete expense">
+                                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                                    </button>
+                                </span>
+                                <svg class="tx-row-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+                            </div>
+                        </div>
+                        
+                        <div class="tx-row tx-row--native"
+                             role="listitem"
+                             tabindex="0"
+                             data-index="3"
+                             data-id="5"
+                             data-title="Weekend movie tickets"
+                             data-iso-date="2026-12-14"
+                             data-date="Dec 14, 2026"
+                             data-description="Weekend movie tickets"
+                             data-category="Entertainment"
+                             data-category-key="entertainment"
+                             data-raw-amount="540.0"
+                             data-amount="₹540.00"
+                             data-payment-method=""
+                             data-has-receipt="0"
+                             data-receipt-url="">
+                            <span class="tx-row-icon category-icon-entertainment" aria-hidden="true">
+<svg viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="15" rx="2"/><polyline points="17 2 12 7 7 2"/></svg>
+</span>
+                            <div class="tx-row-main">
+                                <span class="tx-title-main">Weekend movie tickets</span>
+                                <span class="tx-row-sub">Entertainment · Dec 14, 2026</span>
+                            </div>
+                            <div class="tx-row-end profile-tabular">
+                                <span class="tx-amount-value">₹540.00</span>
+                                <span class="tx-row-actions">
+                                    <button type="button" class="tx-row-action-btn tx-row-edit-btn" data-row-action="edit" aria-label="Edit Weekend movie tickets" title="Edit expense">
+                                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                                    </button>
+                                    <button type="button" class="tx-row-action-btn tx-row-action-btn--danger" data-row-action="delete" aria-label="Delete Weekend movie tickets" title="Delete expense">
+                                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                                    </button>
+                                </span>
+                                <svg class="tx-row-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+                            </div>
+                        </div>
+                        
+                        <div class="tx-row tx-row--native"
+                             role="listitem"
+                             tabindex="0"
+                             data-index="4"
+                             data-id="4"
+                             data-title="Pharmacy and vitamins"
+                             data-iso-date="2026-12-10"
+                             data-date="Dec 10, 2026"
+                             data-description="Pharmacy and vitamins"
+                             data-category="Health"
+                             data-category-key="health"
+                             data-raw-amount="650.0"
+                             data-amount="₹650.00"
+                             data-payment-method=""
+                             data-has-receipt="0"
+                             data-receipt-url="">
+                            <span class="tx-row-icon category-icon-health" aria-hidden="true">
+<svg viewBox="0 0 24 24"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
+</span>
+                            <div class="tx-row-main">
+                                <span class="tx-title-main">Pharmacy and vitamins</span>
+                                <span class="tx-row-sub">Health · Dec 10, 2026</span>
+                            </div>
+                            <div class="tx-row-end profile-tabular">
+                                <span class="tx-amount-value">₹650.00</span>
+                                <span class="tx-row-actions">
+                                    <button type="button" class="tx-row-action-btn tx-row-edit-btn" data-row-action="edit" aria-label="Edit Pharmacy and vitamins" title="Edit expense">
+                                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                                    </button>
+                                    <button type="button" class="tx-row-action-btn tx-row-action-btn--danger" data-row-action="delete" aria-label="Delete Pharmacy and vitamins" title="Delete expense">
+                                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                                    </button>
+                                </span>
+                                <svg class="tx-row-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+                            </div>
+                        </div>
+                        
+                    </div>
+                </div>
+            </div>
+
+            <div class="empty-state-panel dash-empty-minimal" id="txEmptyState" hidden>
+                <p class="empty-state-title" id="txEmptyStateTitle">No expenses yet</p>
+                <p class="empty-state-sub" id="txEmptyStateSub">Your latest five expenses will appear here.</p>
+                <div class="empty-state-actions">
+                    <button type="button" class="btn-ghost empty-state-cta" id="txEmptyAddBtn">Add Expense</button>
+                    <button type="button" class="btn-ghost empty-state-cta" id="txEmptyResetBtn" hidden>All Time</button>
+                </div>
+            </div>
+        </section>
+
+        
+        <section class="dash-quick-bar" data-reveal aria-label="Quick actions">
+            <div class="dash-quick-bar-pill">
+                <button type="button" class="btn-primary dash-action-btn dash-action-btn--expense" id="openAddExpenseBtn">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+                    <span>Add Expense</span>
+                </button>
+            </div>
+        </section>
+    </div>
+</section>
+
+    </main>
+
+    
+        
+            
+        
+    
+
+    <div class="liquid-dock-stage has-desktop-add" id="liquidDockStage">
+        <div class="liquid-dock-shell" id="liquidDockShell" data-dock-count="4" data-tabbar-minimize="onScrollDown" data-active-dock-id="home">
+            <nav class="liquid-dock" id="liquidDock" aria-label="Floating Liquid Glass navigation">
+                <div class="liquid-dock-glass" aria-hidden="true"></div>
+                <div class="liquid-dock-rim" aria-hidden="true"></div>
+
+                <div class="liquid-dock-track" id="liquidDockTrack">
+                    <div class="liquid-dock-items" id="liquidDockItems">
+                        
+                        <a href="/dashboard"
+                           class="liquid-dock-item is-active"
+                           data-dock-index="0"
+                           data-dock-id="home"
+                           data-dock-path="/dashboard"
+                           aria-current="page">
+                            <span class="liquid-dock-icon" aria-hidden="true">
+                                <svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V19a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9.5"/><path d="M9.5 21V14a2.5 2.5 0 0 1 5 0v7"/></svg>
+                            </span>
+                            <span class="liquid-dock-label">Home</span>
+                        </a>
+                        <a href="/expenses"
+                           class="liquid-dock-item"
+                           data-dock-index="1"
+                           data-dock-id="expenses"
+                           data-dock-path="/expenses"
+                           >
+                            <span class="liquid-dock-icon" aria-hidden="true">
+                                <svg viewBox="0 0 24 24"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M8 8h8"/><path d="M8 12h8"/><path d="M8 16h5"/></svg>
+                            </span>
+                            <span class="liquid-dock-label">Expenses</span>
+                        </a>
+                        <a href="/analytics"
+                           class="liquid-dock-item"
+                           data-dock-index="2"
+                           data-dock-id="analytics"
+                           data-dock-path="/analytics"
+                           >
+                            <span class="liquid-dock-icon" aria-hidden="true">
+                                <svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 16v-4"/><path d="M12 16V8"/><path d="M17 16v-6"/></svg>
+                            </span>
+                            <span class="liquid-dock-label">Analytics</span>
+                        </a>
+                        <a href="/profile"
+                           class="liquid-dock-item"
+                           data-dock-index="3"
+                           data-dock-id="profile"
+                           data-dock-path="/profile"
+                           >
+                            <span class="liquid-dock-icon" id="dockProfileIcon" aria-hidden="true">
+                                
+                                <svg class="spendly-default-avatar banknote-avatar dock-default-avatar-dollar default-dollar-bill" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" focusable="false" aria-hidden="true">
+    <rect class="banknote-cast-shadow" x="6.8" y="14.5" width="36.6" height="22.6" rx="4.9"/>
+    <rect class="banknote-paper" x="5.5" y="12.5" width="37" height="23" rx="4.6"/>
+    <rect class="banknote-sheen" x="6.6" y="13.5" width="35" height="10.6" rx="3.9"/>
+    <rect class="banknote-frame" x="8.9" y="15.7" width="30.2" height="16.6" rx="2.4"/>
+    <circle class="banknote-medallion" cx="24" cy="24" r="5.3"/>
+    <path class="banknote-rupee" d="M21.6 20.3h5.1M21.6 22.55h5.1M22.5 20.3c2.65 0 4.05.95 4.05 2.55 0 1.6-1.4 2.55-4.05 2.55h-1.15l4.6 3.35"/>
+    <circle class="banknote-corner-dot" cx="11.7" cy="18.5" r="1.05"/>
+    <circle class="banknote-corner-dot" cx="36.3" cy="29.5" r="1.05"/>
+    <path class="banknote-detail-line" d="M14.2 29.45h3.2M30.6 18.55h3.2"/>
+</svg>
+                                
+                            </span>
+                            <span class="liquid-dock-label">Profile</span>
+                        </a>
+                        
+                    </div>
+
+                    <div class="liquid-droplet" id="liquidDroplet" role="presentation" aria-hidden="true">
+                        <div class="liquid-droplet-refract"></div>
+                        <div class="liquid-droplet-lens" id="liquidDropletLens">
+                            <div class="liquid-droplet-lens-strip" id="liquidDropletLensStrip"></div>
+                        </div>
+                        <div class="liquid-droplet-specular"></div>
+                        <div class="liquid-droplet-rim"></div>
+                    </div>
+                </div>
+
+                <button type="button"
+                        class="liquid-dock-mini-orb"
+                        id="liquidDockMiniOrb"
+                        aria-label="Expand navigation bar"
+                        title="Expand navigation"
+                        tabindex="-1">
+                    <span class="liquid-dock-mini-icon" id="liquidDockMiniIcon" aria-hidden="true"></span>
+                </button>
+            </nav>
+        </div>
+
+        
+        <button type="button"
+                class="desktop-dock-add-btn"
+                id="desktopDockAddExpenseBtn"
+                aria-label="Add Expense"
+                title="Add Expense">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+        </button>
+        
+    </div>
+
+    <footer class="footer">
+        <div class="footer-inner">
+            <div class="footer-brand">
+                <span class="brand-icon" aria-hidden="true">◈</span>
+                <span class="footer-name">Spendly</span>
+            </div>
+            <p class="footer-copy">Track what you spend. Understand where your money goes.</p>
+            <div class="footer-links">
+                <a href="/terms">Terms and Conditions</a>
+                <span class="footer-sep" aria-hidden="true">·</span>
+                <a href="/privacy">Privacy Policy</a>
+            </div>
+        </div>
+    </footer>
+
+    <div class="spendly-toast-region" id="spendlyToastRegion" aria-live="polite" aria-atomic="false"></div>
+
+    <div class="spendly-modal cmd-palette-modal"
+         id="commandPaletteModal"
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="cmdPaletteTitle"
+         aria-hidden="true">
+        <div class="spendly-modal-dialog cmd-palette-dialog">
+            <h2 class="sr-only" id="cmdPaletteTitle">Quick command palette</h2>
+            <div class="cmd-palette-search">
+                <svg class="cmd-palette-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="11" cy="11" r="7.5"/>
+                    <path d="m20 20-3.5-3.5"/>
+                </svg>
+                <input type="text"
+                       class="cmd-palette-input"
+                       id="cmdPaletteInput"
+                       placeholder="Jump to a section, switch period, or run an action…"
+                       autocomplete="off"
+                       autocorrect="off"
+                       spellcheck="false"
+                       aria-label="Search commands"
+                       aria-controls="cmdPaletteResults"
+                       data-modal-initial-focus>
+                <button type="button" class="cmd-palette-esc" data-modal-close aria-label="Close command palette">Esc</button>
+            </div>
+            <div class="cmd-palette-results" id="cmdPaletteResults" role="listbox" aria-label="Available commands"></div>
+            <div class="cmd-palette-footer" aria-hidden="true">
+                <span class="cmd-palette-hint"><kbd>↑</kbd><kbd>↓</kbd> Navigate</span>
+                <span class="cmd-palette-hint"><kbd>↵</kbd> Select</span>
+                <span class="cmd-palette-hint"><kbd>Esc</kbd> Close</span>
+            </div>
+        </div>
+    </div>
+
+    
+<div id="txDetailModal" class="spendly-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="txDetailModalTitle">
+    <div class="spendly-modal-dialog">
+        <div class="spendly-modal-header">
+            <h2 id="txDetailModalTitle" class="spendly-modal-title">Expense Details</h2>
+            <button type="button" class="spendly-modal-close" data-modal-close aria-label="Close expense details">&times;</button>
+        </div>
+        <div class="spendly-modal-body">
+            <div class="tx-detail-hero">
+                <span class="tx-detail-eyebrow" id="txDetailTypeEyebrow">Amount</span>
+                <p class="tx-detail-amount profile-tabular" id="txDetailAmount"></p>
+            </div>
+            <div class="tx-detail-list">
+                <div class="tx-detail-row">
+                    <span class="tx-detail-label">Title</span>
+                    <span class="tx-detail-value" id="txDetailTitle"></span>
+                </div>
+                <div class="tx-detail-row" id="txDetailDescRow">
+                    <span class="tx-detail-label">Notes</span>
+                    <span class="tx-detail-value" id="txDetailDesc"></span>
+                </div>
+                <div class="tx-detail-row">
+                    <span class="tx-detail-label">Category</span>
+                    <span class="tx-detail-value"><span class="category-badge" id="txDetailCat"></span></span>
+                </div>
+                <div class="tx-detail-row">
+                    <span class="tx-detail-label">Date</span>
+                    <span class="tx-detail-value" id="txDetailDate"></span>
+                </div>
+                <div class="tx-detail-row" id="txDetailPaymentRow" hidden>
+                    <span class="tx-detail-label">Payment method</span>
+                    <span class="tx-detail-value" id="txDetailPayment"></span>
+                </div>
+            </div>
+
+            <div class="tx-detail-receipt" id="txDetailReceiptSection">
+                <div class="tx-detail-receipt-head">
+                    <span class="tx-detail-label">Receipt</span>
+                    <div class="tx-detail-receipt-actions">
+                        <label for="txDetailReceiptInput" class="tx-receipt-action-btn" id="txDetailReceiptUploadBtn">
+                            <span id="txDetailReceiptUploadLabel">Attach receipt</span>
+                        </label>
+                        <input type="file"
+                               id="txDetailReceiptInput"
+                               accept="image/png,image/jpeg,image/webp"
+                               hidden>
+                        <button type="button" class="tx-receipt-action-btn" id="txDetailReceiptViewBtn" hidden>View full</button>
+                        <button type="button" class="tx-receipt-action-btn tx-receipt-action-btn--danger" id="txDetailReceiptDeleteBtn" hidden>Remove</button>
+                    </div>
+                </div>
+                <div class="tx-detail-receipt-preview" id="txDetailReceiptPreview" hidden>
+                    <button type="button" class="tx-detail-receipt-thumb-btn" id="txDetailReceiptThumbBtn" aria-label="View full size receipt">
+                        <img id="txDetailReceiptImg" alt="Attached expense receipt">
+                    </button>
+                    <span class="tx-detail-receipt-hint">Click receipt to view full size</span>
+                </div>
+                <p class="tx-detail-receipt-empty" id="txDetailReceiptEmpty">No receipt attached to this expense yet.</p>
+            </div>
+
+            <div class="tx-detail-footer">
+                <div class="tx-detail-actions" id="txDetailActions">
+                    <button type="button" class="tx-delete-trigger-btn" id="txDetailDeleteBtn">Delete</button>
+                    <button type="button" class="btn-primary tx-detail-edit-btn" id="txDetailEditBtn">Edit Expense</button>
+                </div>
+
+                <div class="tx-delete-confirm-bar" id="txDeleteConfirmBar" hidden>
+                    <p class="tx-delete-confirm-text" id="txDeleteConfirmText">Delete this expense?</p>
+                    <div class="tx-delete-confirm-buttons">
+                        <button type="button" class="btn-ghost crop-action-btn" id="txDeleteCancelBtn">Keep</button>
+                        <button type="button" class="tx-delete-confirm-btn" id="txDeleteProceedBtn">Confirm delete</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="expenseFormModal" class="spendly-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="expenseFormModalTitle">
+    <div class="spendly-modal-dialog spendly-modal-dialog--wide">
+        <div class="spendly-modal-header">
+            <h2 id="expenseFormModalTitle" class="spendly-modal-title">Add Expense</h2>
+            <button type="button" class="spendly-modal-close" data-modal-close aria-label="Close expense modal">&times;</button>
+        </div>
+        <form id="expenseForm" class="spendly-modal-body" novalidate>
+            <div class="auth-error" id="expenseFormError" role="alert" hidden></div>
+
+            <div class="form-group">
+                <div class="expense-label-row">
+                    <label for="expenseTitleInput" id="expenseTitleLabel">Expense Title</label>
+                    <span class="expense-title-hint">Auto-named if left blank</span>
+                </div>
+                <input type="text"
+                       id="expenseTitleInput"
+                       name="title"
+                       class="form-input expense-title-input"
+                       maxlength="100"
+                       placeholder="e.g. Dinner with Friends, Uber to College"
+                       autocomplete="off"
+                       data-modal-initial-focus>
+            </div>
+
+            <div class="form-group">
+                <label for="expenseAmountInput">Amount (INR)</label>
+                <div class="expense-amount-wrap">
+                    <span class="expense-currency-prefix" aria-hidden="true">₹</span>
+                    <input type="number"
+                           id="expenseAmountInput"
+                           name="amount"
+                           inputmode="decimal"
+                           class="form-input expense-amount-input profile-tabular"
+                           placeholder="0.00"
+                           min="0.01"
+                           step="0.01"
+                           required>
+                </div>
+                <div class="liquid-range-inline-field">
+                    <div class="liquid-range-inline-meta">
+                        <span>Slide amount</span>
+                        <span class="profile-tabular" id="expenseAmountSliderReadout">₹0</span>
+                    </div>
+                    <input type="range"
+                           id="expenseAmountSlider"
+                           min="0"
+                           max="10000"
+                           step="50"
+                           value="0"
+                           aria-label="Quick expense amount slider">
+                </div>
+                <div class="amount-presets" aria-label="Quick amount additions">
+                    <button type="button" class="amount-preset-chip" data-amount-add="100">+₹100</button>
+                    <button type="button" class="amount-preset-chip" data-amount-add="500">+₹500</button>
+                    <button type="button" class="amount-preset-chip" data-amount-add="1000">+₹1,000</button>
+                    <button type="button" class="amount-preset-chip" data-amount-add="5000">+₹5,000</button>
+                </div>
+            </div>
+
+            <div class="form-group" id="expenseCategoryGroup">
+                <div class="expense-label-row expense-cat-header-row">
+                    <label id="expenseCategoryLabel">Category</label>
+                    <button type="button"
+                            class="expense-cat-suggest-chip"
+                            id="expenseCategorySuggestChip"
+                            hidden></button>
+                </div>
+                <input type="hidden" id="expenseCategoryInput" name="category" value="Food & Dining">
+                <div class="expense-category-grid liquid-slider"
+                     id="expenseCategoryGrid"
+                     role="radiogroup"
+                     aria-labelledby="expenseCategoryLabel"
+                     data-liquid-slider="expense-category"
+                     data-slider-active-class="is-selected"
+                     data-slider-axis="2d"
+                     data-slider-mobile-tap="true">
+                    <span class="liquid-slider-pill" aria-hidden="true"></span>
+                    
+                    <button type="button"
+                            class="expense-cat-pill liquid-slider-option is-selected"
+                            role="radio"
+                            aria-checked="true"
+                            data-category-key="food"
+                            data-category-value="Food &amp; Dining">
+                        <span class="expense-cat-dot category-dot-food" aria-hidden="true"></span>
+                        <span>Food &amp; Dining</span>
+                    </button>
+                    
+                    <button type="button"
+                            class="expense-cat-pill liquid-slider-option"
+                            role="radio"
+                            aria-checked="false"
+                            data-category-key="transport"
+                            data-category-value="Transportation">
+                        <span class="expense-cat-dot category-dot-transport" aria-hidden="true"></span>
+                        <span>Transportation</span>
+                    </button>
+                    
+                    <button type="button"
+                            class="expense-cat-pill liquid-slider-option"
+                            role="radio"
+                            aria-checked="false"
+                            data-category-key="shopping"
+                            data-category-value="Shopping">
+                        <span class="expense-cat-dot category-dot-shopping" aria-hidden="true"></span>
+                        <span>Shopping</span>
+                    </button>
+                    
+                    <button type="button"
+                            class="expense-cat-pill liquid-slider-option"
+                            role="radio"
+                            aria-checked="false"
+                            data-category-key="entertainment"
+                            data-category-value="Entertainment">
+                        <span class="expense-cat-dot category-dot-entertainment" aria-hidden="true"></span>
+                        <span>Entertainment</span>
+                    </button>
+                    
+                    <button type="button"
+                            class="expense-cat-pill liquid-slider-option"
+                            role="radio"
+                            aria-checked="false"
+                            data-category-key="education"
+                            data-category-value="Education">
+                        <span class="expense-cat-dot category-dot-education" aria-hidden="true"></span>
+                        <span>Education</span>
+                    </button>
+                    
+                    <button type="button"
+                            class="expense-cat-pill liquid-slider-option"
+                            role="radio"
+                            aria-checked="false"
+                            data-category-key="health"
+                            data-category-value="Healthcare">
+                        <span class="expense-cat-dot category-dot-health" aria-hidden="true"></span>
+                        <span>Healthcare</span>
+                    </button>
+                    
+                    <button type="button"
+                            class="expense-cat-pill liquid-slider-option"
+                            role="radio"
+                            aria-checked="false"
+                            data-category-key="bills"
+                            data-category-value="Bills &amp; Utilities">
+                        <span class="expense-cat-dot category-dot-bills" aria-hidden="true"></span>
+                        <span>Bills &amp; Utilities</span>
+                    </button>
+                    
+                    <button type="button"
+                            class="expense-cat-pill liquid-slider-option"
+                            role="radio"
+                            aria-checked="false"
+                            data-category-key="groceries"
+                            data-category-value="Groceries">
+                        <span class="expense-cat-dot category-dot-groceries" aria-hidden="true"></span>
+                        <span>Groceries</span>
+                    </button>
+                    
+                    <button type="button"
+                            class="expense-cat-pill liquid-slider-option"
+                            role="radio"
+                            aria-checked="false"
+                            data-category-key="travel"
+                            data-category-value="Travel">
+                        <span class="expense-cat-dot category-dot-travel" aria-hidden="true"></span>
+                        <span>Travel</span>
+                    </button>
+                    
+                    <button type="button"
+                            class="expense-cat-pill liquid-slider-option"
+                            role="radio"
+                            aria-checked="false"
+                            data-category-key="personal-care"
+                            data-category-value="Personal Care">
+                        <span class="expense-cat-dot category-dot-personal-care" aria-hidden="true"></span>
+                        <span>Personal Care</span>
+                    </button>
+                    
+                    <button type="button"
+                            class="expense-cat-pill liquid-slider-option"
+                            role="radio"
+                            aria-checked="false"
+                            data-category-key="other"
+                            data-category-value="Other">
+                        <span class="expense-cat-dot category-dot-other" aria-hidden="true"></span>
+                        <span>Other</span>
+                    </button>
+                    
+                </div>
+            </div>
+
+            <div class="expense-two-col">
+                <div class="form-group">
+                    <label for="expenseDateInput">Date</label>
+                    <input type="date"
+                           id="expenseDateInput"
+                           name="date"
+                           class="form-input"
+                           value="2026-12-21"
+                           required>
+                    <div class="expense-date-presets" aria-label="Quick date selection">
+                        <button type="button" class="amount-preset-chip" data-date-preset="today">Today</button>
+                        <button type="button" class="amount-preset-chip" data-date-preset="yesterday">Yesterday</button>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="expensePaymentMethodInput">Payment Method (Optional)</label>
+                    <select id="expensePaymentMethodInput" name="payment_method" class="form-input">
+                        <option value="">Not specified</option>
+                        
+                        <option value="UPI">UPI</option>
+                        
+                        <option value="Credit Card">Credit Card</option>
+                        
+                        <option value="Debit Card">Debit Card</option>
+                        
+                        <option value="Cash">Cash</option>
+                        
+                        <option value="Net Banking">Net Banking</option>
+                        
+                        <option value="Wallet">Wallet</option>
+                        
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <div class="expense-label-row">
+                    <label for="expenseDescriptionInput">Description (Optional)</label>
+                    <span class="expense-desc-counter profile-tabular" id="expenseDescCounter">0 / 160</span>
+                </div>
+                <input type="text"
+                       id="expenseDescriptionInput"
+                       name="description"
+                       class="form-input"
+                       maxlength="160"
+                       placeholder="e.g. Split dinner bill at Indiranagar">
+            </div>
+
+            <div class="form-group">
+                <div class="expense-label-row">
+                    <label for="expenseReceiptInput">Receipt (Optional)</label>
+                    <span class="expense-receipt-meta">PNG, JPG or WebP up to 5 MB</span>
+                </div>
+                <div class="expense-receipt-field" id="expenseReceiptField">
+                    <input type="file"
+                           id="expenseReceiptInput"
+                           accept="image/png,image/jpeg,image/webp"
+                           hidden>
+                    <div class="expense-receipt-empty" id="expenseReceiptEmpty">
+                        <button type="button" class="btn-ghost expense-receipt-pick-btn" id="expenseReceiptPickBtn">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+                            <span>Attach Receipt Image</span>
+                        </button>
+                    </div>
+                    <div class="expense-receipt-preview-box" id="expenseReceiptPreviewBox" hidden>
+                        <img id="expenseReceiptPreviewImg" alt="Selected receipt preview">
+                        <div class="expense-receipt-preview-info">
+                            <span class="expense-receipt-preview-name" id="expenseReceiptFileName">Receipt attached</span>
+                            <div class="expense-receipt-preview-actions">
+                                <button type="button" class="tx-receipt-action-btn" id="expenseReceiptChangeBtn">Replace</button>
+                                <button type="button" class="tx-receipt-action-btn tx-receipt-action-btn--danger" id="expenseReceiptRemoveBtn">Remove</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="edit-profile-footer">
+                <button type="button" class="btn-ghost" data-modal-close>Cancel</button>
+                <button type="submit" class="btn-primary expense-submit-btn" id="expenseSubmitBtn">
+                    <span class="expense-submit-check" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5 9.5-9.5"/></svg>
+                    </span>
+                    <span id="expenseSubmitLabel">Add Expense</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div id="budgetModal" class="spendly-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="budgetModalTitle">
+    <div class="spendly-modal-dialog">
+        <div class="spendly-modal-header">
+            <h2 id="budgetModalTitle" class="spendly-modal-title">Set Monthly Budget</h2>
+            <button type="button" class="spendly-modal-close" data-modal-close aria-label="Close budget modal">&times;</button>
+        </div>
+        <form id="budgetForm" class="spendly-modal-body" novalidate>
+            <div class="auth-error" id="budgetFormError" role="alert" hidden></div>
+
+            <div class="expense-two-col">
+                <div class="form-group">
+                    <label for="budgetCategorySelect">Budget Scope</label>
+                    <select id="budgetCategorySelect" name="category" class="form-input">
+                        <option value="__total__">Overall Monthly Budget</option>
+                        
+                        <option value="Food &amp; Dining">Food &amp; Dining</option>
+                        
+                        <option value="Transportation">Transportation</option>
+                        
+                        <option value="Shopping">Shopping</option>
+                        
+                        <option value="Entertainment">Entertainment</option>
+                        
+                        <option value="Education">Education</option>
+                        
+                        <option value="Healthcare">Healthcare</option>
+                        
+                        <option value="Bills &amp; Utilities">Bills &amp; Utilities</option>
+                        
+                        <option value="Groceries">Groceries</option>
+                        
+                        <option value="Travel">Travel</option>
+                        
+                        <option value="Personal Care">Personal Care</option>
+                        
+                        <option value="Other">Other</option>
+                        
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="budgetMonthInput">Month</label>
+                    <input type="month"
+                           id="budgetMonthInput"
+                           name="month"
+                           class="form-input"
+                           value="2026-12"
+                           required>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="budgetLimitInput">Monthly Limit (INR)</label>
+                <div class="expense-amount-wrap">
+                    <span class="expense-currency-prefix" aria-hidden="true">₹</span>
+                    <input type="number"
+                           id="budgetLimitInput"
+                           name="amount_limit"
+                           inputmode="decimal"
+                           class="form-input expense-amount-input profile-tabular"
+                           placeholder="0.00"
+                           min="1"
+                           step="0.01"
+                           required
+                           data-modal-initial-focus>
+                </div>
+                <div class="liquid-range-inline-field">
+                    <div class="liquid-range-inline-meta">
+                        <span>Slide monthly limit</span>
+                        <span class="profile-tabular" id="budgetLimitSliderReadout">₹5,000</span>
+                    </div>
+                    <input type="range"
+                           id="budgetLimitSlider"
+                           min="500"
+                           max="50000"
+                           step="500"
+                           value="5000"
+                           aria-label="Quick monthly budget limit slider">
+                </div>
+                <div class="amount-presets" aria-label="Quick limit additions">
+                    <button type="button" class="amount-preset-chip" data-budget-limit-add="1000">+₹1,000</button>
+                    <button type="button" class="amount-preset-chip" data-budget-limit-add="2500">+₹2,500</button>
+                    <button type="button" class="amount-preset-chip" data-budget-limit-add="5000">+₹5,000</button>
+                </div>
+            </div>
+
+            <div class="edit-profile-footer">
+                <button type="button" class="tx-detail-btn tx-detail-btn--danger" id="budgetDeleteBtn" hidden>Delete</button>
+                <button type="button" class="btn-ghost" data-modal-close>Cancel</button>
+                <button type="submit" class="btn-primary edit-save-btn" id="budgetSubmitBtn">Save Budget</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div id="recurringModal" class="spendly-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="recurringModalTitle">
+    <div class="spendly-modal-dialog">
+        <div class="spendly-modal-header">
+            <h2 id="recurringModalTitle" class="spendly-modal-title">New Recurring Expense</h2>
+            <button type="button" class="spendly-modal-close" data-modal-close aria-label="Close recurring expense modal">&times;</button>
+        </div>
+        <form id="recurringForm" class="spendly-modal-body" novalidate>
+            <div class="auth-error" id="recurringFormError" role="alert" hidden></div>
+
+            <div class="expense-two-col">
+                <div class="form-group">
+                    <label for="recurringAmountInput">Amount (INR)</label>
+                    <div class="expense-amount-wrap">
+                        <span class="expense-currency-prefix" aria-hidden="true">₹</span>
+                        <input type="number"
+                               id="recurringAmountInput"
+                               name="amount"
+                               inputmode="decimal"
+                               class="form-input expense-amount-input profile-tabular"
+                               placeholder="0.00"
+                               min="0.01"
+                               step="0.01"
+                               required
+                               data-modal-initial-focus>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="recurringCategorySelect">Category</label>
+                    <select id="recurringCategorySelect" name="category" class="form-input">
+                        
+                        <option value="Food &amp; Dining">Food &amp; Dining</option>
+                        
+                        <option value="Transportation">Transportation</option>
+                        
+                        <option value="Shopping">Shopping</option>
+                        
+                        <option value="Entertainment">Entertainment</option>
+                        
+                        <option value="Education">Education</option>
+                        
+                        <option value="Healthcare">Healthcare</option>
+                        
+                        <option value="Bills &amp; Utilities" selected>Bills &amp; Utilities</option>
+                        
+                        <option value="Groceries">Groceries</option>
+                        
+                        <option value="Travel">Travel</option>
+                        
+                        <option value="Personal Care">Personal Care</option>
+                        
+                        <option value="Other">Other</option>
+                        
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label id="recurringFreqLabel">Frequency</label>
+                <input type="hidden" id="recurringFrequencyInput" name="frequency" value="monthly">
+                <div class="recurring-freq-grid liquid-slider"
+                     role="radiogroup"
+                     aria-labelledby="recurringFreqLabel"
+                     data-liquid-slider="recurring-freq"
+                     data-slider-active-class="is-selected"
+                     data-slider-axis="auto">
+                    <span class="liquid-slider-pill" aria-hidden="true"></span>
+                    <button type="button" class="expense-cat-pill liquid-slider-option" role="radio" aria-checked="false" data-recurring-freq="daily">Daily</button>
+                    <button type="button" class="expense-cat-pill liquid-slider-option" role="radio" aria-checked="false" data-recurring-freq="weekly">Weekly</button>
+                    <button type="button" class="expense-cat-pill liquid-slider-option is-selected" role="radio" aria-checked="true" data-recurring-freq="monthly">Monthly</button>
+                    <button type="button" class="expense-cat-pill liquid-slider-option" role="radio" aria-checked="false" data-recurring-freq="yearly">Yearly</button>
+                </div>
+            </div>
+
+            <div class="expense-two-col">
+                <div class="form-group">
+                    <label for="recurringDateInput" id="recurringDateLabel">Start date</label>
+                    <input type="date"
+                           id="recurringDateInput"
+                           name="start_date"
+                           class="form-input"
+                           value="2026-12-21"
+                           required>
+                </div>
+                <div class="form-group">
+                    <label for="recurringDescInput">Description</label>
+                    <input type="text"
+                           id="recurringDescInput"
+                           name="description"
+                           class="form-input"
+                           maxlength="160"
+                           placeholder="e.g. Broadband plan">
+                </div>
+            </div>
+
+            <div class="edit-profile-footer">
+                <button type="button" class="btn-ghost" data-modal-close>Cancel</button>
+                <button type="submit" class="btn-primary edit-save-btn" id="recurringSubmitBtn">Schedule Expense</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div id="recurringHistoryModal" class="spendly-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="recurringHistoryTitle">
+    <div class="spendly-modal-dialog">
+        <div class="spendly-modal-header">
+            <div>
+                <h2 id="recurringHistoryTitle" class="spendly-modal-title">Recurring History</h2>
+                <p class="recurring-history-meta" id="recurringHistoryMeta"></p>
+            </div>
+            <button type="button" class="spendly-modal-close" data-modal-close aria-label="Close recurring history">&times;</button>
+        </div>
+        <div class="spendly-modal-body">
+            <ul class="calendar-day-tx-list" id="recurringHistoryList" hidden></ul>
+            <p class="calendar-day-empty" id="recurringHistoryEmpty" hidden>No occurrences generated yet.</p>
+        </div>
+    </div>
+</div>
+
+<div id="receiptLightboxModal" class="spendly-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="receiptLightboxTitle">
+    <div class="spendly-modal-dialog spendly-modal-dialog--lightbox">
+        <div class="spendly-modal-header">
+            <div>
+                <h2 id="receiptLightboxTitle" class="spendly-modal-title">Receipt Preview</h2>
+                <p class="recurring-history-meta" id="receiptLightboxMeta"></p>
+            </div>
+            <button type="button" class="spendly-modal-close" data-modal-close aria-label="Close receipt preview">&times;</button>
+        </div>
+        <div class="spendly-modal-body receipt-lightbox-body">
+            <img id="receiptLightboxImg" class="receipt-lightbox-img" alt="Full size receipt image">
+        </div>
+    </div>
+</div>
+
+<button type="button"
+        class="fab-add-btn"
+        id="mobileFabAddExpense"
+        aria-label="Add expense">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+    <span>Add</span>
+</button>
+
+
+    <script src="/static/js/liquid_range_slider.js"></script>
+    <script src="/static/js/liquid_controls.js"></script>
+    <script src="/static/js/main.js"></script>
+    <script src="/static/js/liquid_nav.js"></script>
+    <script src="/static/js/liquid_optics.js"></script>
+    
+<script type="application/json" id="spendingCardInitialData">{"base_end": "rgba(239, 239, 230, 0.96)", "base_start": "rgba(250, 232, 241, 0.98)", "categories": [{"category": "Shopping", "count": 1, "formatted_total": "\u20b92,150.00", "key": "shopping", "pct": 30.4, "share": 0.3041, "total": 2150.0}, {"category": "Bills", "count": 1, "formatted_total": "\u20b91,899.00", "key": "bills", "pct": 26.9, "share": 0.2686, "total": 1899.0}, {"category": "Food", "count": 2, "formatted_total": "\u20b91,100.00", "key": "food", "pct": 15.6, "share": 0.1556, "total": 1100.0}, {"category": "Health", "count": 1, "formatted_total": "\u20b9650.00", "key": "health", "pct": 9.2, "share": 0.092, "total": 650.0}, {"category": "Entertainment", "count": 1, "formatted_total": "\u20b9540.00", "key": "entertainment", "pct": 7.6, "share": 0.0764, "total": 540.0}, {"category": "Transport", "count": 1, "formatted_total": "\u20b9450.00", "key": "transport", "pct": 6.4, "share": 0.0637, "total": 450.0}, {"category": "Other", "count": 1, "formatted_total": "\u20b9280.00", "key": "other", "pct": 4.0, "share": 0.0396, "total": 280.0}], "dominant_category_key": "shopping", "dominant_category_name": "Shopping", "dominant_category_share": 30.4, "dominant_dot": "rgba(255, 55, 118, 0.95)", "formatted_total_spent": "\u20b97,069.00", "glow_color": "rgba(255, 55, 118, 0.247)", "is_empty": false, "period": "all", "period_label": "All time", "slots": [{"alpha": 0.548, "color": "rgba(255, 55, 118, 0.548)", "key": "shopping", "mid": "rgba(255, 55, 118, 0.241)", "rx": 67, "ry": 78, "slot": 1, "x": 24, "y": 28}, {"alpha": 0.523, "color": "rgba(255, 214, 10, 0.523)", "key": "bills", "mid": "rgba(255, 214, 10, 0.23)", "rx": 55, "ry": 64, "slot": 2, "x": 80, "y": 24}, {"alpha": 0.284, "color": "rgba(48, 209, 88, 0.284)", "key": "health", "mid": "rgba(48, 209, 88, 0.125)", "rx": 37, "ry": 43, "slot": 3, "x": 32, "y": 82}, {"alpha": 0.37, "color": "rgba(255, 149, 0, 0.37)", "key": "food", "mid": "rgba(255, 149, 0, 0.163)", "rx": 44, "ry": 51, "slot": 4, "x": 80, "y": 78}, {"alpha": 0.263, "color": "rgba(175, 82, 222, 0.263)", "key": "entertainment", "mid": "rgba(175, 82, 222, 0.116)", "rx": 36, "ry": 42, "slot": 5, "x": 55, "y": 52}, {"alpha": 0.246, "color": "rgba(10, 132, 255, 0.246)", "key": "transport", "mid": "rgba(10, 132, 255, 0.108)", "rx": 34, "ry": 39, "slot": 6, "x": 52, "y": 16}], "total_spent": 7069.0}</script>
+<script type="application/json" id="dashboardAnalyticsInitialData">{"categories": [{"category": "Shopping", "count": 1, "formatted_total": "\u20b92,150.00", "key": "shopping", "pct": 30.4, "total": 2150.0}, {"category": "Bills", "count": 1, "formatted_total": "\u20b91,899.00", "key": "bills", "pct": 26.9, "total": 1899.0}, {"category": "Food", "count": 2, "formatted_total": "\u20b91,100.00", "key": "food", "pct": 15.6, "total": 1100.0}, {"category": "Health", "count": 1, "formatted_total": "\u20b9650.00", "key": "health", "pct": 9.2, "total": 650.0}, {"category": "Entertainment", "count": 1, "formatted_total": "\u20b9540.00", "key": "entertainment", "pct": 7.6, "total": 540.0}, {"category": "Transport", "count": 1, "formatted_total": "\u20b9450.00", "key": "transport", "pct": 6.4, "total": 450.0}, {"category": "Other", "count": 1, "formatted_total": "\u20b9280.00", "key": "other", "pct": 4.0, "total": 280.0}], "formatted_total_spent": "\u20b97,069.00", "insights": [], "monthly_timeline": [], "timeline": [], "weekly_timeline": []}</script>
+<script type="application/json" id="budgetsInitialData">{"exceeded_count": 0, "items": [], "month": "2026-12", "month_label": "", "overall": {"formatted_remaining": "\u20b90.00", "remaining": 0.0, "status": "unset"}, "warnings_count": 0}</script>
+<script type="application/json" id="recapCalendarInitialData">{}</script>
+<script type="application/json" id="recurringInitialData">{"active_count": 0, "estimated_monthly_total": 0.0, "formatted_estimated_monthly_total": "\u20b90.00", "items": [], "newly_posted": [], "newly_posted_count": 0, "upcoming": []}</script>
+<script src="/static/js/spending_card.js"></script>
+<script src="/static/js/dashboard_charts.js"></script>
+<script src="/static/js/budgets_manager.js"></script>
+<script src="/static/js/recap_calendar.js"></script>
+<script src="/static/js/recurring_manager.js"></script>
+<script src="/static/js/expenses_manager.js"></script>
+
+</body>
+</html>
