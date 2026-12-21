@@ -257,7 +257,7 @@
         const periodSelector = document.getElementById("periodSelector");
         const periodActivePill = document.getElementById("periodActivePill");
         const periodPills = periodSelector ? Array.from(periodSelector.querySelectorAll(".period-pill[data-period]")) : [];
-        const mobilePeriodDropdown = document.getElementById("mobileCardPeriodDropdown");
+        const mobilePeriodDropdown = document.getElementById("mobilePeriodDropdown");
         const mobilePeriodTrigger = document.getElementById("mobileCardPeriodTrigger");
         const mobilePeriodLabel = document.getElementById("mobileCardPeriodLabel");
         const mobilePeriodMenu = document.getElementById("mobileCardPeriodMenu");
@@ -473,7 +473,7 @@
                 return;
             }
             if (!periodSelector || !periodActivePill) return;
-            if (window.matchMedia && window.matchMedia("(max-width: 768px)").matches) {
+            if (window.matchMedia && window.matchMedia("(max-width: 600px)").matches) {
                 periodActivePill.classList.remove("is-ready");
                 periodSelector.classList.remove("has-sliding-pill");
                 return;
@@ -516,6 +516,21 @@
                     positionPeriodIndicator(true);
                 });
             }
+        }
+
+        /* -------------------------------------------------------------- */
+        /* Period Pill Click Handlers                                     */
+        /* -------------------------------------------------------------- */
+        if (periodPills.length > 0) {
+            periodPills.forEach(function (pill) {
+                pill.addEventListener("click", function (event) {
+                    event.stopPropagation();
+                    const period = pill.getAttribute("data-period");
+                    if (period && period !== "custom") {
+                        selectPeriod(period);
+                    }
+                });
+            });
         }
 
         /* -------------------------------------------------------------- */
@@ -1298,6 +1313,19 @@
             optionSelector: ".sort-option[data-period]",
             optionAttribute: "data-period",
             beforeOpen: function () { closeOtherFilterDropdowns("pagePeriod"); },
+            onSelect: function (option) {
+                selectPeriod(option.getAttribute("data-period") || "all");
+            }
+        });
+
+        // Mobile period dropdown controller (separate from pagePeriodController)
+        mobilePeriodController = createFilterDropdown({
+            dropdown: mobilePeriodDropdown,
+            trigger: mobilePeriodTrigger,
+            menu: mobilePeriodMenu,
+            optionSelector: ".sort-option[data-period]",
+            optionAttribute: "data-period",
+            beforeOpen: function () { closeOtherFilterDropdowns("mobileCardPeriod"); },
             onSelect: function (option) {
                 selectPeriod(option.getAttribute("data-period") || "all");
             }

@@ -3081,9 +3081,9 @@
     position: relative;
     display: inline-flex;
     align-items: center;
-    flex-wrap: wrap;
-    max-width: 100%;
-    overflow: visible;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
     gap: 4px;
     padding: 4px;
     border-radius: 16px;
@@ -7129,7 +7129,7 @@ html[data-resolved-theme="light"] .donut-slice.is-highlighted {
 
     .mobile-filter-dropdown .sort-menu {
         max-width: calc(100vw - 2rem);
-        max-height: min(360px, calc(100dvh - 8.5rem));
+        max-height: min(400px, calc(100dvh - 8.5rem));
         overflow-y: auto;
         overscroll-behavior: contain;
     }

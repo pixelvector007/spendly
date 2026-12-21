@@ -378,7 +378,7 @@
             });
 
             /* 2. Batch DOM Writes */
-            const mobileDampen = winW < 768 ? 0.45 : 1;
+            const mobileDampen = winW < 600 ? 0.45 : 1;
             if (docEl) {
                 docEl.style.setProperty("--page-scroll-p", pageProgress.toFixed(4));
                 docEl.style.setProperty("--scroll-y", (Math.min(scrollY, 2200) * mobileDampen).toFixed(1) + "px");
