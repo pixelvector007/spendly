@@ -537,10 +537,12 @@ def get_user_expense_summary(
     user_id: int,
     start_date: Optional[str] = None,
     end_date: Optional[str] = None,
+    category: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Return total spent, expense count, and dominant expense category for a user in one query pass."""
     where_sql, params = _build_expense_filters(
         user_id,
+        category=category,
         start_date=start_date,
         end_date=end_date,
     )
@@ -580,10 +582,12 @@ def get_user_category_breakdown(
     user_id: int,
     start_date: Optional[str] = None,
     end_date: Optional[str] = None,
+    category: Optional[str] = None,
 ) -> List[sqlite3.Row]:
     """Return per-category expense counts and totals for a user ordered by total descending."""
     where_sql, params = _build_expense_filters(
         user_id,
+        category=category,
         start_date=start_date,
         end_date=end_date,
     )
@@ -606,11 +610,13 @@ def get_user_spending_timeline(
     start_date: Optional[str] = None,
     end_date: Optional[str] = None,
     limit: int = 60,
+    category: Optional[str] = None,
 ) -> List[sqlite3.Row]:
     """Return chronological daily spending aggregates for a user."""
     safe_limit = max(1, min(int(limit), 180))
     where_sql, params = _build_expense_filters(
         user_id,
+        category=category,
         start_date=start_date,
         end_date=end_date,
     )
@@ -635,11 +641,13 @@ def get_user_weekly_spending_timeline(
     weeks: int = 8,
     start_date: Optional[str] = None,
     end_date: Optional[str] = None,
+    category: Optional[str] = None,
 ) -> List[sqlite3.Row]:
     """Return chronological Monday-anchored weekly spending aggregates for a user."""
     safe_weeks = max(1, min(int(weeks), 26))
     where_sql, params = _build_expense_filters(
         user_id,
+        category=category,
         start_date=start_date,
         end_date=end_date,
     )
@@ -667,6 +675,7 @@ def get_user_monthly_spending_timeline(
     months: int = 6,
     start_date: Optional[str] = None,
     end_date: Optional[str] = None,
+    category: Optional[str] = None,
 ) -> List[sqlite3.Row]:
     """Return chronological monthly expense aggregates for trend visualizations."""
     safe_months = max(1, min(int(months), 24))
@@ -722,10 +731,12 @@ def get_user_largest_expense(
     user_id: int,
     start_date: Optional[str] = None,
     end_date: Optional[str] = None,
+    category: Optional[str] = None,
 ) -> Optional[sqlite3.Row]:
     """Return the highest single expense row for a user within optional date bounds."""
     where_sql, params = _build_expense_filters(
         user_id,
+        category=category,
         start_date=start_date,
         end_date=end_date,
     )

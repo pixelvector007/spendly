@@ -168,6 +168,7 @@ def register_analytics_api_routes(app: Flask) -> None:
         exact_date_obj = parse_iso_date(request.args.get("date"))
         exact_date = exact_date_obj.isoformat() if exact_date_obj else None
         month_key = request.args.get("month", default="", type=str).strip() or None
+        category = request.args.get("category", default="", type=str).strip() or None
 
         data = build_financial_overview(
             user["id"],
@@ -180,6 +181,7 @@ def register_analytics_api_routes(app: Flask) -> None:
             search=search,
             exact_date=exact_date,
             month_key=month_key,
+            category=category,
         )
 
         overall_budget = (data["budgets"] or {}).get("overall") or {}

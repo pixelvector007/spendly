@@ -950,6 +950,7 @@
             }
 
             applyFilterAndSort();
+            loadPeriodOverview(activePeriod, activeStartDate, activeEndDate, { useSkeleton: false, activeCategory: activeCategory });
         }
 
         function bindFilterAndCategoryListeners() {
@@ -2774,6 +2775,7 @@
             activePeriod = period || "all";
             activeStartDate = startDate || "";
             activeEndDate = endDate || "";
+            activeCategory = opts.activeCategory || "all";
 
             dashboardSection.setAttribute("data-active-period", activePeriod);
 
@@ -2784,6 +2786,9 @@
 
             const params = new URLSearchParams();
             params.set("period", activePeriod);
+            if (activeCategory) {
+                params.set("category", activeCategory);
+            }
             if (activePeriod === "custom") {
                 if (activeStartDate) params.set("start_date", activeStartDate);
                 if (activeEndDate) params.set("end_date", activeEndDate);
@@ -3065,12 +3070,12 @@
                     dashboardSection.setAttribute("data-active-period", "custom");
                 }
                 if (startInput && endInput && (startInput.value || endInput.value)) {
-                    loadPeriodOverview("custom", startInput.value, endInput.value, { useSkeleton: true });
+                    loadPeriodOverview("custom", startInput.value, endInput.value, { useSkeleton: true, activeCategory: activeCategory });
                 }
                 return;
             }
 
-            loadPeriodOverview(nextPeriod, "", "", { useSkeleton: true });
+            loadPeriodOverview(nextPeriod, "", "", { useSkeleton: true, activeCategory: activeCategory });
         }
 
         periodPills.forEach(function (pill) {
