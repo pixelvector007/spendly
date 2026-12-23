@@ -234,12 +234,12 @@ def test_navigation_active_states_and_top_right_avatar_dropdown(isolated_client)
         ("/dashboard", "home"),
         ("/expenses", "expenses"),
         ("/analytics", "analytics"),
+        ("/budgets", "budgets"),
         ("/profile", "profile"),
     ]:
         html = client.get(route).get_data(as_text=True)
         assert f'href="{route}"' in html
         assert f'data-dock-id="{dock_id}"' in html
-        assert 'data-dock-id="budgets"' not in html
         assert 'data-dock-id="transactions"' not in html
         assert 'class="top-utility-header"' in html
         assert 'id="topProfileShortcut"' in html

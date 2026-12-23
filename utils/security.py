@@ -20,7 +20,7 @@ CONTENT_SECURITY_POLICY = (
     "script-src 'self' 'unsafe-inline'; "
     "style-src 'self' 'unsafe-inline'; "
     "img-src 'self' data: blob:; "
-    "frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com; "
+    "frame-src 'self'; "
     "connect-src 'self'; "
     "base-uri 'self'; "
     "form-action 'self'; "

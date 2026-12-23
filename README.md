@@ -488,7 +488,6 @@ The repository includes configuration for deploying with **Gunicorn** on **Railw
 
 ## Known Limitations
 
-- **`/budgets` Is Unlinked in Primary Navigation:** `routes/pages.py` serves `/budgets` (`templates/budgets.html`), and its APIs work end-to-end, but neither the floating Liquid Glass dock (`templates/base.html`) nor the Command Palette (`static/js/main.js`) provides a navigation link to `/budgets`.
 - **Ephemeral SQLite & Local Uploads on Container Hosts:** Without a mounted persistent volume, `spendly.db` and `uploads/` reset across container redeploys or restarts.
 - **Single-Worker Gunicorn Constraint:** `gunicorn.conf.py` uses `workers = 1` because SQLite is file-based and `SlidingWindowRateLimiter` is process-local.
 - **SQLite `REAL` Monetary Columns:** SQLite stores `amount` and `amount_limit` as `REAL` (IEEE-754 float), with SQL `SUM(amount)` occurring before Python `Decimal` rounding.
@@ -517,7 +516,6 @@ The repository includes configuration for deploying with **Gunicorn** on **Railw
 - [x] Floating Liquid Glass dock, spring sliders, and `⌘K` / `Ctrl+K` Command Palette
 
 ### Planned / Future Improvements
-- [ ] Add `/budgets` navigation links to the floating dock and Command Palette
 - [ ] Add CSV and JSON expense data export
 - [ ] Make SQLite `DB_PATH` and upload directories configurable via environment variables
 - [ ] Support PostgreSQL and S3-compatible object storage for multi-replica deployments

@@ -1218,6 +1218,22 @@
                         },
                     },
                     {
+                        id: "nav-budgets",
+                        group: "Navigation",
+                        icon: "◎",
+                        title: "Monthly Budgets",
+                        subtitle: "Budget limits, alerts & recurring schedules",
+                        tag: "Page",
+                        keywords: "budgets monthly limit cap recurring bills goals",
+                        perform: function () {
+                            if (window.location.pathname === "/budgets") {
+                                window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? "auto" : "smooth" });
+                            } else {
+                                window.location.href = "/budgets";
+                            }
+                        },
+                    },
+                    {
                         id: "nav-profile",
                         group: "Account",
                         icon: "◈",

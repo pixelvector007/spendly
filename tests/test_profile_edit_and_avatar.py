@@ -118,9 +118,8 @@ def test_redesigned_profile_and_analytics_layout_separation(isolated_app):
     analytics_html = client.get("/analytics").get_data(as_text=True)
     assert 'id="dynamicSpendingCard"' not in analytics_html
     assert 'id="spendingCardSection"' not in analytics_html
-    for dock_label in ("Home", "Expenses", "Analytics", "Profile"):
+    for dock_label in ("Home", "Expenses", "Analytics", "Budgets", "Profile"):
         assert f'<span class="liquid-dock-label">{dock_label}</span>' in analytics_html
-    assert '<span class="liquid-dock-label">Budgets</span>' not in analytics_html
 
 
 def test_edit_profile_updates_name_email_session_and_rejects_invalid_inputs(isolated_app):

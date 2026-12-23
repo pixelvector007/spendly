@@ -161,6 +161,8 @@
             {% set dock_active_id = 'expenses' %}
         {% elif request.endpoint == 'analytics' %}
             {% set dock_active_id = 'analytics' %}
+        {% elif request.endpoint == 'budgets' %}
+            {% set dock_active_id = 'budgets' %}
         {% elif request.endpoint == 'profile' %}
             {% set dock_active_id = 'profile' %}
         {% else %}
@@ -183,7 +185,7 @@
     {% endif %}
 
     <div class="liquid-dock-stage{% if 'user_id' in session %} has-desktop-add{% endif %}" id="liquidDockStage">
-        <div class="liquid-dock-shell" id="liquidDockShell" data-dock-count="{{ 4 if 'user_id' in session else 5 }}" data-tabbar-minimize="onScrollDown" data-active-dock-id="{{ dock_active_id }}">
+        <div class="liquid-dock-shell" id="liquidDockShell" data-dock-count="5" data-tabbar-minimize="onScrollDown" data-active-dock-id="{{ dock_active_id }}">
             <nav class="liquid-dock" id="liquidDock" aria-label="Floating Liquid Glass navigation">
                 <div class="liquid-dock-glass" aria-hidden="true"></div>
                 <div class="liquid-dock-rim" aria-hidden="true"></div>
@@ -224,9 +226,20 @@
                             </span>
                             <span class="liquid-dock-label">Analytics</span>
                         </a>
+                        <a href="{{ url_for('budgets') }}"
+                           class="liquid-dock-item{% if dock_active_id == 'budgets' %} is-active{% endif %}"
+                           data-dock-index="3"
+                           data-dock-id="budgets"
+                           data-dock-path="{{ url_for('budgets') }}"
+                           {% if dock_active_id == 'budgets' %}aria-current="page"{% endif %}>
+                            <span class="liquid-dock-icon" aria-hidden="true">
+                                <svg viewBox="0 0 24 24"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg>
+                            </span>
+                            <span class="liquid-dock-label">Budgets</span>
+                        </a>
                         <a href="{{ url_for('profile') }}"
                            class="liquid-dock-item{% if dock_active_id == 'profile' %} is-active{% endif %}"
-                           data-dock-index="3"
+                           data-dock-index="4"
                            data-dock-id="profile"
                            data-dock-path="{{ url_for('profile') }}"
                            {% if dock_active_id == 'profile' %}aria-current="page"{% endif %}>

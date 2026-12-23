@@ -88,16 +88,16 @@ def test_unified_liquid_glass_dock_and_minimal_top_utility_header(isolated_clien
         ("/dashboard", "home"),
         ("/expenses", "expenses"),
         ("/analytics", "analytics"),
+        ("/budgets", "budgets"),
         ("/profile", "profile"),
     ):
         html = isolated_client.get(route).get_data(as_text=True)
         assert 'class="top-utility-header"' in html
         assert 'id="topProfileShortcut"' in html
         assert 'id="openCommandPaletteBtn"' in html
-        assert 'id="liquidDockShell" data-dock-count="4"' in html
+        assert 'id="liquidDockShell" data-dock-count="5"' in html
         assert 'id="liquidDock"' in html
         assert f'data-dock-id="{dock_id}"' in html
-        assert 'data-dock-id="budgets"' not in html
         assert 'data-dock-id="transactions"' not in html
         assert 'id="navAccountDropdown"' not in html
         assert 'id="navMobileDrawer"' not in html

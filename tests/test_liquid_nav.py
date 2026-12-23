@@ -64,12 +64,13 @@ def test_authenticated_pages_render_spendly_dashboard_dock_destinations(client):
     assert 'data-dock-id="home"' in dash_html
     assert 'data-dock-id="expenses"' in dash_html
     assert 'data-dock-id="analytics"' in dash_html
+    assert 'data-dock-id="budgets"' in dash_html
     assert 'data-dock-id="profile"' in dash_html
     assert 'data-dock-id="transactions"' not in dash_html
-    assert 'data-dock-id="budgets"' not in dash_html
     assert 'href="/dashboard"' in dash_html
     assert 'href="/expenses"' in dash_html
     assert 'href="/analytics"' in dash_html
+    assert 'href="/budgets"' in dash_html
     assert 'href="/profile"' in dash_html
     assert 'id="recentTransactionsSection"' in dash_html
     assert 'id="spendingCardSection"' in dash_html
@@ -933,6 +934,7 @@ def test_desktop_dock_add_expense_button_and_active_route_separation(client):
         ("/dashboard", "home"),
         ("/expenses", "expenses"),
         ("/analytics", "analytics"),
+        ("/budgets", "budgets"),
         ("/profile", "profile"),
     ]:
         html = client.get(route).get_data(as_text=True)
@@ -946,9 +948,9 @@ def test_desktop_dock_add_expense_button_and_active_route_separation(client):
         add_btn_idx = html.index('id="desktopDockAddExpenseBtn"')
         assert add_btn_idx > dock_close_idx
 
-        # Exactly 4 nav items and exactly 1 active item matching expected_id
+        # Exactly 5 nav items and exactly 1 active item matching expected_id
         dock_section = html[html.index('id="liquidDockItems"') : dock_close_idx]
-        assert len(re.findall(r'class="liquid-dock-item', dock_section)) == 4
+        assert len(re.findall(r'class="liquid-dock-item', dock_section)) == 5
         assert len(re.findall(r'class="liquid-dock-item is-active"', dock_section)) == 1
         assert len(re.findall(r'aria-current="page"', dock_section)) == 1
         active_match = re.search(
@@ -966,12 +968,12 @@ def test_desktop_dock_add_expense_button_and_active_route_separation(client):
         assert desktop_svg is not None
         assert '<path d="M12 5v14"/><path d="M5 12h14"/>' in desktop_svg.group(1)
 
-    # Non-dock authenticated page (/budgets) must not falsely highlight Home
-    budgets_html = client.get("/budgets").get_data(as_text=True)
-    assert 'data-active-dock-id=""' in budgets_html
-    assert 'id="desktopDockAddExpenseBtn"' in budgets_html
-    budgets_dock = budgets_html[budgets_html.index('id="liquidDockItems"') : budgets_html.index("</nav>")]
-    assert "is-active" not in budgets_dock
+    # Non-dock authenticated page (/welcome) must not falsely highlight Home
+    welcome_html = client.get("/welcome").get_data(as_text=True)
+    assert 'data-active-dock-id=""' in welcome_html
+    assert 'id="desktopDockAddExpenseBtn"' in welcome_html
+    welcome_dock = welcome_html[welcome_html.index('id="liquidDockItems"') : welcome_html.index("</nav>")]
+    assert "is-active" not in welcome_dock
 
     # CSS reserves the accent colour for the active/target slot on every pointer type
     style_css = (ROOT_DIR / "static" / "css" / "style.css").read_text(encoding="utf-8")
