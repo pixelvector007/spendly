@@ -395,3 +395,52 @@ def test_security_logging_masks_sensitive_data_and_hides_internal_errors(hardene
     assert body is not None and "error" in body
     assert "SECRET_INTERNAL_STACK_DETAIL" not in body["error"]
     assert "Traceback" not in resp_500.get_data(as_text=True)
+
+
+def test_production_config_env_paths_secret_guard_and_healthcheck(tmp_path, monkeypatch, hardened_env):
+    """Verify DB_PATH/UPLOAD_FOLDER env overrides, production SECRET_KEY fail-fast, and /health."""
+    import importlib
+    import config as config_module
+
+    client, _db_file, _avatar_dir, _receipt_dir = hardened_env
+
+    # /health returns lightweight 200 JSON without internal data
+    health = client.get("/health")
+    assert health.status_code == 200
+    assert health.get_json() == {"status": "ok"}
+
+    # DB_PATH creates parent directories and writes strictly to configured path
+    custom_db = tmp_path / "nested_volume" / "prod_spendly.db"
+    monkeypatch.setattr(db_module, "DB_PATH", str(custom_db))
+    db_module.init_db()
+    assert custom_db.exists()
+
+    # UPLOAD_FOLDER configures both avatar and receipt subdirs
+    custom_uploads = tmp_path / "volume_uploads"
+    monkeypatch.setenv("UPLOAD_FOLDER", str(custom_uploads))
+    monkeypatch.setenv("DB_PATH", str(custom_db))
+    import utils.media as media_module
+
+    importlib.reload(media_module)
+    try:
+        assert media_module.AVATAR_UPLOAD_DIR == str(custom_uploads / "avatars")
+        assert media_module.RECEIPT_UPLOAD_DIR == str(custom_uploads / "receipts")
+        monkeypatch.setattr(app_module, "AVATAR_UPLOAD_DIR", media_module.AVATAR_UPLOAD_DIR)
+        monkeypatch.setattr(app_module, "RECEIPT_UPLOAD_DIR", media_module.RECEIPT_UPLOAD_DIR)
+        media_module.ensure_upload_dirs()
+        assert (custom_uploads / "avatars").is_dir()
+        assert (custom_uploads / "receipts").is_dir()
+    finally:
+        monkeypatch.delenv("UPLOAD_FOLDER", raising=False)
+        monkeypatch.delenv("DB_PATH", raising=False)
+        importlib.reload(media_module)
+
+    # Production mode without SECRET_KEY must fail safely instead of generating an ephemeral key
+    monkeypatch.setenv("SPENDLY_ENV", "production")
+    monkeypatch.delenv("SECRET_KEY", raising=False)
+    try:
+        with pytest.raises(RuntimeError, match="SECRET_KEY"):
+            importlib.reload(config_module)
+    finally:
+        monkeypatch.setenv("SPENDLY_ENV", "development")
+        importlib.reload(config_module)

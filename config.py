@@ -16,6 +16,8 @@ def _env_bool(name: str, default: bool = False) -> bool:
 class Config:
     """Base Flask configuration with hardened security defaults."""
 
+    BASE_DIR: str = os.path.dirname(os.path.abspath(__file__))
+
     ENV_NAME: str = (
         os.environ.get("SPENDLY_ENV")
         or os.environ.get("FLASK_ENV")
@@ -23,8 +25,16 @@ class Config:
     ).strip().lower()
     IS_PRODUCTION: bool = ENV_NAME == "production"
 
-    SECRET_KEY_FROM_ENV: bool = bool(os.environ.get("SECRET_KEY"))
-    SECRET_KEY: str = os.environ.get("SECRET_KEY") or secrets.token_hex(32)
+    _env_secret: str = (os.environ.get("SECRET_KEY") or "").strip()
+    SECRET_KEY_FROM_ENV: bool = bool(_env_secret)
+    if IS_PRODUCTION and not _env_secret:
+        raise RuntimeError(
+            "SECRET_KEY environment variable must be set when SPENDLY_ENV=production."
+        )
+    SECRET_KEY: str = _env_secret or secrets.token_hex(32)
+
+    DB_PATH: str = (os.environ.get("DB_PATH") or "").strip() or os.path.join(BASE_DIR, "spendly.db")
+    UPLOAD_FOLDER: str = (os.environ.get("UPLOAD_FOLDER") or "").strip() or os.path.join(BASE_DIR, "uploads")
 
     DEBUG: bool = False if IS_PRODUCTION else _env_bool("FLASK_DEBUG", default=False)
     PORT: int = int(os.environ.get("PORT", "5001"))

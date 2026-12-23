@@ -5,8 +5,10 @@
 ![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
 ![Flask 3.1.3](https://img.shields.io/badge/Flask-3.1.3-000000?logo=flask&logoColor=white)
 ![SQLite WAL](https://img.shields.io/badge/Database-SQLite_(WAL)-003B57?logo=sqlite&logoColor=white)
-![Tests 156 passed](https://img.shields.io/badge/Tests-156_passed_(pytest)-248A3D?logo=pytest&logoColor=white)
+![Tests 157 passed](https://img.shields.io/badge/Tests-157_passed_(pytest)-248A3D?logo=pytest&logoColor=white)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
+**Live Demo:** [https://expense-tracker-production-4ef1ebf8.up.railway.app](https://expense-tracker-production-4ef1ebf8.up.railway.app)
 
 Spendly is a privacy-conscious, full-stack personal expense tracking and analytics application built with Flask, Python, SQLite, and vanilla JavaScript. It provides users with a clean, modern interface to track expenses, understand spending patterns, manage recurring expenses, and visualize their financial activity.
 
@@ -146,6 +148,7 @@ spendly/
 ├── config.py                       # Environment config (SPENDLY_ENV, SECRET_KEY, cookies, 6 MiB body cap)
 ├── gunicorn.conf.py                # Gunicorn production config (0.0.0.0:$PORT, gthread, 1 worker, 4 threads)
 ├── Procfile                        # Process command (`web: gunicorn app:app`)
+├── railway.json                    # Railway build/deploy config (`gunicorn -c gunicorn.conf.py`, `/health`)
 ├── requirements.txt                # Pinned Python dependencies
 ├── .python-version                 # Python 3.12 runtime pin
 ├── .railwayignore                  # Excludes .venv/, local spendly.db*, uploads/, tests/ on deploy
@@ -358,8 +361,10 @@ erDiagram
 
    | Variable | Default | Purpose |
    |---|---|---|
-   | `SPENDLY_ENV` (or `FLASK_ENV`) | `development` | Set to `production` to disable debug, enforce secure cookies, enable `ProxyFix`, and use production log formatting |
-   | `SECRET_KEY` | Random ephemeral key if unset | Flask session and CSRF signing key (set explicitly for persistent sessions) |
+   | `SPENDLY_ENV` (or `FLASK_ENV`) | `development` | Set to `production` to disable debug, enforce secure cookies, enable `ProxyFix`, require `SECRET_KEY`, and use production log formatting |
+   | `SECRET_KEY` | Required in prod; random ephemeral key in dev | Flask session and CSRF signing key (`SPENDLY_ENV=production` fails fast if unset) |
+   | `DB_PATH` | `<repo>/spendly.db` | SQLite database file path (use `/data/spendly.db` on Railway persistent volume) |
+   | `UPLOAD_FOLDER` | `<repo>/uploads` | Base directory for uploaded `avatars/` and `receipts/` (use `/data/uploads` on Railway) |
    | `FLASK_DEBUG` | `false` | Enables Flask debug mode in non-production environments (`false` in production) |
    | `SESSION_COOKIE_SECURE` | `false` in dev, `true` in prod | Controls the `Secure` attribute on session cookies |
    | `PORT` | `5001` | Port bound by `app.py` and `gunicorn.conf.py` |
@@ -429,13 +434,13 @@ On application startup, `create_app()` automatically calls `init_db()` (creating
 
 ## Testing
 
-Spendly uses **pytest** (`pytest==8.3.5`, `pytest-flask==1.3.0`) across **19 Python test modules** (plus `tests/js/mobile_filter_dropdowns.test.js` executed via Node.js) totaling **156 collected test cases**.
+Spendly uses **pytest** (`pytest==8.3.5`, `pytest-flask==1.3.0`) across **19 Python test modules** (plus `tests/js/mobile_filter_dropdowns.test.js` executed via Node.js) totaling **157 collected test cases**.
 
 ```bash
 pytest
 ```
 
-- **Last verified local run:** `156 passed in 38.98s` (`.venv/bin/pytest -q`).
+- **Last verified local run:** `157 passed in 57.92s` (`.venv/bin/pytest -q`).
 
 | Test File | Scope |
 |---|---|
@@ -468,14 +473,16 @@ Test fixtures isolate data by monkeypatching `database.db.DB_PATH` and upload di
 The repository includes configuration for deploying with **Gunicorn** on **Railway** (Railpack):
 
 - **`Procfile`:** `web: gunicorn app:app`
+- **`railway.json`:** Railpack build, `gunicorn -c gunicorn.conf.py app:app`, health check at `/health` (`60s` timeout), `ON_FAILURE` restart policy
 - **`.python-version`:** `3.12`
 - **`gunicorn.conf.py`:** Binds `0.0.0.0:${PORT:-5001}` using `--worker-class gthread` (`workers = 1`, `threads = 4`, `timeout = 60`, access/error logs to stdout/stderr)
 - **`.railwayignore`:** Excludes `.venv/`, local `spendly.db*` WAL files, `uploads/`, and `tests/` from upload bundles
 
 ### Production Considerations
-- **Required Environment Variables:** Set `SPENDLY_ENV=production` and a strong persistent `SECRET_KEY` before serving live traffic.
-- **Persistent Storage:** `database/db.py` writes to local `spendly.db` and `utils/media.py` writes uploaded avatars/receipts to `uploads/`. Without an attached persistent volume on container platforms like Railway, runtime database changes and uploaded images are lost when containers restart or redeploy.
+- **Required Environment Variables:** Set `SPENDLY_ENV=production`, a strong persistent `SECRET_KEY` (startup fails fast if unset in production), `DB_PATH=/data/spendly.db`, and `UPLOAD_FOLDER=/data/uploads`.
+- **Persistent Storage:** Attach a Railway volume mounted at `/data` so SQLite (`DB_PATH=/data/spendly.db`) and uploaded avatars/receipts (`UPLOAD_FOLDER=/data/uploads`) persist across restarts and redeployments. Back up `/data/spendly.db` (using SQLite's online backup API or `sqlite3 /data/spendly.db ".backup backup.db"`) and `/data/uploads/` regularly.
 - **Single-Worker Configuration:** `gunicorn.conf.py` runs `workers = 1` (`threads = 4`) intentionally to prevent SQLite multi-process write contention and keep in-memory rate-limit counters consistent within one process.
+- **Health Check:** `GET /health` returns HTTP `200` with `{"status": "ok"}` without exposing secrets or database internals.
 
 ---
 

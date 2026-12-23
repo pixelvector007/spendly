@@ -1,6 +1,6 @@
 """Spendly Flask application factory, security wiring, and route registration."""
 
-from flask import Flask, session
+from flask import Flask, jsonify, session
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 from config import Config
@@ -17,6 +17,8 @@ from utils.logging_config import configure_logging
 from utils.media import (
     AVATAR_UPLOAD_DIR,
     RECEIPT_UPLOAD_DIR,
+    UPLOAD_FOLDER,
+    ensure_upload_dirs,
     validate_image_bytes as _validate_avatar_image,
 )
 from utils.security import init_security
@@ -43,7 +45,13 @@ def create_app() -> Flask:
     register_budgets_api_routes(flask_app)
     register_recurring_api_routes(flask_app)
 
+    @flask_app.route("/health", endpoint="health_check")
+    def health_check():
+        """Lightweight health-check endpoint for deployment readiness probes."""
+        return jsonify({"status": "ok"}), 200
+
     with flask_app.app_context():
+        ensure_upload_dirs()
         init_db()
         seed_db()
 
@@ -55,6 +63,7 @@ app = create_app()
 __all__ = [
     "AVATAR_UPLOAD_DIR",
     "RECEIPT_UPLOAD_DIR",
+    "UPLOAD_FOLDER",
     "_validate_avatar_image",
     "app",
     "create_app",

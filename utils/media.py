@@ -12,8 +12,9 @@ from database.db import BASE_DIR
 
 media_logger = logging.getLogger("spendly.security")
 
-AVATAR_UPLOAD_DIR = os.path.join(BASE_DIR, "uploads", "avatars")
-RECEIPT_UPLOAD_DIR = os.path.join(BASE_DIR, "uploads", "receipts")
+UPLOAD_FOLDER = (os.environ.get("UPLOAD_FOLDER") or "").strip() or os.path.join(BASE_DIR, "uploads")
+AVATAR_UPLOAD_DIR = os.path.join(UPLOAD_FOLDER, "avatars")
+RECEIPT_UPLOAD_DIR = os.path.join(UPLOAD_FOLDER, "receipts")
 MAX_AVATAR_BYTES = 5 * 1024 * 1024
 MAX_RECEIPT_BYTES = MAX_AVATAR_BYTES
 MAX_IMAGE_DIMENSION = 8192
@@ -64,6 +65,12 @@ def safe_remove_avatar_file(filename: Optional[str]) -> None:
 def safe_remove_receipt_file(filename: Optional[str]) -> None:
     """Delete an obsolete receipt file strictly inside the active receipt upload directory."""
     safe_remove_uploaded_file(get_receipt_upload_dir(), filename, RECEIPT_FILENAME_RE)
+
+
+def ensure_upload_dirs() -> None:
+    """Ensure configured avatar and receipt upload directories exist."""
+    os.makedirs(get_avatar_upload_dir(), exist_ok=True)
+    os.makedirs(get_receipt_upload_dir(), exist_ok=True)
 
 
 def save_uploaded_image(directory: str, filename: str, raw_bytes: bytes) -> str:

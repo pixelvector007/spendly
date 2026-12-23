@@ -13,7 +13,7 @@ from werkzeug.security import generate_password_hash
 from database.migrations import run_migrations
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DB_PATH = os.path.join(BASE_DIR, "spendly.db")
+DB_PATH = (os.environ.get("DB_PATH") or "").strip() or os.path.join(BASE_DIR, "spendly.db")
 
 db_logger = logging.getLogger("spendly.db")
 
@@ -31,8 +31,18 @@ def _configure_connection(conn: sqlite3.Connection) -> sqlite3.Connection:
     return conn
 
 
+def _ensure_db_parent_dir() -> None:
+    """Ensure the parent directory for DB_PATH exists before opening SQLite."""
+    if DB_PATH == ":memory:" or DB_PATH.startswith("file:"):
+        return
+    parent_dir = os.path.dirname(os.path.abspath(DB_PATH))
+    if parent_dir:
+        os.makedirs(parent_dir, exist_ok=True)
+
+
 def get_db() -> sqlite3.Connection:
     """Return a standalone SQLite connection with Row factory and foreign keys enabled."""
+    _ensure_db_parent_dir()
     conn = sqlite3.connect(DB_PATH, timeout=15.0)
     return _configure_connection(conn)
 
