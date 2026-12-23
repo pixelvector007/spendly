@@ -1,15 +1,28 @@
+# Virtual environments
+.venv/
 venv/
-expense_tracker.db
-__pycache__/
-*.pyc
-*.pyo
+
+# Environment variables and secrets
 .env
-.DS_Store
-.claude/plans/
-uploads/
+.env.*
 
-
-# SQLite database files
+# SQLite databases
+spendly.db*
+expense_tracker.db
 *.db
 *.db-shm
 *.db-wal
+*.sqlite
+*.sqlite3
+
+# User uploads
+uploads/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*.pyo
+
+# OS & editor files
+.DS_Store
+.claude/plans/

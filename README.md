@@ -5,12 +5,12 @@
 ![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
 ![Flask 3.1.3](https://img.shields.io/badge/Flask-3.1.3-000000?logo=flask&logoColor=white)
 ![SQLite WAL](https://img.shields.io/badge/Database-SQLite_(WAL)-003B57?logo=sqlite&logoColor=white)
-![Tests 119 passed](https://img.shields.io/badge/Tests-119_passed_(pytest)-248A3D?logo=pytest&logoColor=white)
+![Tests 156 passed](https://img.shields.io/badge/Tests-156_passed_(pytest)-248A3D?logo=pytest&logoColor=white)
 ![License Unspecified](https://img.shields.io/badge/License-Unspecified-6C6C70)
 
 Spendly is a privacy-conscious, full-stack personal expense tracking and analytics application built with Flask, Python, SQLite, and vanilla JavaScript. It provides users with a clean, modern interface to track expenses, understand spending patterns, manage recurring expenses, and visualize their financial activity.
 
-Designed as a self-hostable INR (`₹`) expense manager with no external bank synchronization dependency or external font servers, Spendly combines a modular Flask backend (`routes/`, `services/`, `database/`, `utils/`) with a dark-first, Apple-inspired UI built entirely on native system typography, server-rendered Jinja2 templates, and vanilla ES6+ JavaScript.
+Designed as a self-hostable INR (`₹`) expense manager with no external bank synchronization dependency or external font servers, Spendly combines a modular Flask backend (`routes/`, `services/`, `database/`, `utils/`) with a light-first, Apple-inspired UI (with full dark and system theme support) built entirely on native system typography, server-rendered Jinja2 templates, and vanilla ES6+ JavaScript.
 
 ---
 
@@ -39,8 +39,8 @@ Once captured, add them here:
 
 ### Expense Management
 - **Full Expense CRUD:** Create, inspect, edit, and delete expenses via JSON APIs (`POST/GET/PUT/PATCH/DELETE /api/expenses`) as well as legacy HTML form endpoints (`/expenses/add`, `/expenses/<id>/edit`, `/expenses/<id>/delete`), with deep-link editing (`/expenses?edit_expense=<id>`).
-- **Smart Titles & Category Suggestions:** Auto-generates concise titles from descriptions or category defaults when `title` is left blank, and recommends one of 10 expense categories using weighted keyword matching (`/api/expenses/suggest-category` and a synchronized client-side classifier across 11 predefined categories plus custom categories).
-- **Date-Grouped Ledger, Search, Filtering & Pagination:** Browse expenses grouped by date (`Today` label for current day) with live case-insensitive search (`?q=...` with SQL `LIKE` wildcard escaping), category filter pills, exact-date filtering, time-period presets (`All Time`, `Today`, `This Week`, `This Month`, `Last Month`, `This Year`, `Custom Range`), sorting (`newest`, `amount-desc`, `amount-asc`), and pagination (`limit`/`page` up to 100 per page with a "Show all" toggle).
+- **Smart Titles & Category Suggestions:** Auto-generates concise titles from descriptions or category defaults when `title` is left blank, and recommends one of 10 auto-suggested categories using weighted keyword matching (`suggest_expense_category()` / `/api/expenses/suggest-category`) across 11 predefined categories (`Food & Dining`, `Transportation`, `Shopping`, `Entertainment`, `Education`, `Healthcare`, `Bills & Utilities`, `Groceries`, `Travel`, `Personal Care`, and `Other`) plus custom categories.
+- **Date-Grouped Ledger, Search, Filtering & Pagination:** Browse expenses grouped by date (`Today` label for current day) with live case-insensitive search (`?q=...` with SQL `LIKE` wildcard escaping), category filter pills, exact-date filtering, time-period presets (`All Time`, `Today`, `Yesterday`, `This Week`, `Last Week`, `This Month`, `Last Month`, `This Year`, `Custom Range`), sorting (`newest`, `amount-desc`, `amount-asc`), and pagination (`limit`/`page` up to 100 per page with a "Show all" toggle).
 - **Receipt Attachments:** Upload, replace, preview thumbnails, inspect in a full-size lightbox modal, or delete `PNG`, `JPEG`, or `WebP` receipt images (up to 5 MB), served privately via authenticated ownership-checked endpoints (`/api/expenses/<id>/receipt`).
 - **One-Click Undo on Delete:** Deleting an expense returns the deleted record snapshot from `DELETE /api/expenses/<id>`, displaying a toast with an **Undo** action to restore the entry.
 
@@ -62,10 +62,10 @@ Once captured, add them here:
 ### Personalization
 - **Profile & Account Management (`/profile`):** Update full name and email (`POST/PATCH/PUT /api/profile`), change passwords (`POST/PUT/PATCH /api/profile/password`), and permanently delete accounts with password confirmation (`POST /api/profile/delete`), cascading database records and removing uploaded media files.
 - **Interactive Avatar Cropper:** Client-side HTML5 `<canvas>` cropper (`static/js/profile_editor.js`) supporting drag-and-drop, arrow-key/pointer panning, `1x–3x` zoom, PNG export, server-side binary validation (`PNG`, `JPEG`, `WebP` up to 5 MB), and fallback to a two-letter initials monogram.
-- **Dark, Light & System Themes:** Defaults to dark mode for new accounts and unauthenticated visits, syncs across `localStorage`, a pre-paint `<head>` script in `templates/base.html`, and SQLite `users.theme_preference` via `/api/profile/theme`.
+- **Dark, Light & System Themes:** Defaults to light mode for new accounts and unauthenticated visits (with dark and system modes selectable), syncing across `localStorage`, a pre-paint `<head>` script in `templates/base.html`, and SQLite `users.theme_preference` via `/api/profile/theme`.
 
 ### Interface and Experience
-- **Scoped Liquid Glass UI:** Dark-first tonal surfaces (`#000000`, `#0A0A0C`, `#161618`) with frosted translucent glass reserved for floating/overlay controls (dock, dropdowns, modals, tooltips, toast notifications, and slider tracks).
+- **Scoped Liquid Glass UI:** Light-first tonal surfaces with full dark-mode support and frosted translucent glass reserved for floating/overlay controls (dock, dropdowns, modals, tooltips, toast notifications, and slider tracks).
 - **Physics-Driven Floating Dock (`static/js/liquid_nav.js`):** Interactive bottom navigation pill with a refracting droplet indicator, mirrored lens strip (`#liquidDropletLensStrip`), pointer drag tracking, rubber-band edge resistance, and spring snap animations.
 - **Spring-Animated Sliding Controls (`static/js/liquid_controls.js`):** Reusable 1D horizontal and 2D multi-row `SpendlyLiquidSlider` controllers powering the time-period bar, category filters, expense category grid, recurring frequency selector, and inline theme switcher.
 - **Command Palette (`⌘K` / `Ctrl+K`):** Keyboard-navigable quick launcher (`static/js/main.js`) for page navigation, theme switching, and page-specific actions.
@@ -140,7 +140,7 @@ flowchart LR
 ## Project Structure
 
 ```text
-expense-tracker/
+spendly/
 ├── app.py                          # Flask application factory, ProxyFix, teardown, and dev runner
 ├── config.py                       # Environment config (SPENDLY_ENV, SECRET_KEY, cookies, 6 MiB body cap)
 ├── gunicorn.conf.py                # Gunicorn production config (0.0.0.0:$PORT, gthread, 1 worker, 4 threads)
@@ -148,9 +148,9 @@ expense-tracker/
 ├── requirements.txt                # Pinned Python dependencies
 ├── .python-version                 # Python 3.12 runtime pin
 ├── .railwayignore                  # Excludes .venv/, local spendly.db*, uploads/, tests/ on deploy
-├── .gitignore                      # Git ignore rules
+├── .gitignore                      # Git ignore rules (.venv/, .env*, spendly.db*, uploads/, caches)
 ├── AGENTS.md                       # Repository conventions for coding agents
-├── PROJECT_AUDIT.md                # Full technical audit reference
+├── PROJECT_AUDIT.md                # Technical audit reference
 ├── database/
 │   ├── __init__.py
 │   ├── db.py                       # SQLite lifecycle, DDL, seeding, queries, and recurring scheduler
@@ -158,11 +158,12 @@ expense-tracker/
 ├── routes/
 │   ├── __init__.py
 │   ├── analytics_api.py            # Transactions, summary, categories, overview, and recap APIs
-│   ├── auth.py                     # Landing, auth, and legal routes
+│   ├── auth.py                     # Landing, auth, legal, offline, and /sw.js routes
 │   ├── budgets_api.py              # Monthly budget CRUD APIs
 │   ├── expenses_api.py             # Expense CRUD, category suggestion, and receipt APIs
 │   ├── pages.py                    # Authenticated workspace pages and legacy form endpoints
 │   ├── profile_api.py              # Profile, theme, password, account deletion, and avatar APIs
+│   ├── recurring_api.py            # Recurring expense CRUD, toggle, and history APIs
 │   └── shared.py                   # @login_required, request user cache, template context processor
 ├── services/
 │   ├── __init__.py
@@ -187,14 +188,24 @@ expense-tracker/
 │   ├── analytics.html              # Insights, SVG charts, monthly recap, and heatmap calendar
 │   ├── budgets.html                # Monthly budgets and recurring expense manager
 │   ├── profile.html                # Account details, avatar cropper, password & account management
+│   ├── offline.html                # Offline fallback view
+│   ├── dev_liquid_slider.html      # Non-production slider evaluation page
 │   ├── terms.html / privacy.html   # Legal pages
-│   └── partials/                   # Reusable ledger, modals, hydration scripts, SVG macros, period bar
+│   └── partials/                   # expense_form_modal, expenses_section, financial_modals,
+│                                   # financial_scripts, macros, period_toolbar
 ├── static/
-│   ├── css/                        # style.css, landing.css, dashboard.css, profile.css
-│   └── js/                         # main.js, liquid_controls.js, liquid_nav.js, spending_card.js,
-│                                   # dashboard_charts.js, expenses_manager.js, budgets_manager.js,
-│                                   # recap_calendar.js, recurring_manager.js, profile_editor.js
-└── tests/                          # 13 pytest test modules (119 test cases)
+│   ├── css/                        # style.css, landing.css, dashboard.css, profile.css,
+│   │                               # liquid_range_slider.css
+│   ├── js/                         # main.js, liquid_controls.js, liquid_nav.js, liquid_optics.js,
+│   │                               # liquid_range_slider.js, spending_card.js, dashboard_charts.js,
+│   │                               # expenses_manager.js, budgets_manager.js, recap_calendar.js,
+│   │                               # recurring_manager.js, profile_editor.js
+│   ├── icons/                      # PWA app icons & SVG mark
+│   ├── img/banknotes/              # Default avatar banknote artwork
+│   ├── video/                      # Self-hosted landing demo video & poster
+│   ├── manifest.webmanifest        # PWA manifest
+│   └── sw.js                       # Service worker for static assets & offline shell
+└── tests/                          # 19 pytest modules (156 tests) + tests/js/mobile_filter_dropdowns.test.js
 ```
 
 - **`database/`:** SQLite connection handling, idempotent DDL/migrations, parameterized CRUD/aggregations, and recurring occurrence posting.
@@ -360,19 +371,25 @@ erDiagram
    ```
 
 ### Database Initialization & Seeding
-On application startup, `create_app()` automatically calls `init_db()` (creating tables and running idempotent migrations `v1` and `v2` in `spendly.db`) followed by `seed_db()`, which inserts a demo account with 8 sample expenses **only** when the `users` table is empty. Note that the repository currently ships with a pre-existing `spendly.db` file containing sample records.
+On application startup, `create_app()` automatically calls `init_db()` (creating tables and running idempotent migrations `v1` and `v2` in `spendly.db`) followed by `seed_db()`, which inserts a demo account with 8 sample expenses **only** when the `users` table is empty. Existing databases are never overwritten or duplicated on repeated startup.
+
+Demo credentials created during initial seeding (defined in `database/db.py` `seed_db()`, password stored hashed via `werkzeug.security.generate_password_hash`):
+- **Email:** `demo@spendly.com`
+- **Password:** `demo123`
+
+*(Note: `spendly.db` is ignored by Git and generated automatically on first run.)*
 
 ---
 
 ## Testing
 
-Spendly uses **pytest** (`pytest==8.3.5`, `pytest-flask==1.3.0`) across **13 test files** totaling **119 collected test cases**.
+Spendly uses **pytest** (`pytest==8.3.5`, `pytest-flask==1.3.0`) across **19 Python test modules** (plus `tests/js/mobile_filter_dropdowns.test.js` executed via Node.js) totaling **156 collected test cases**.
 
 ```bash
 pytest
 ```
 
-- **Last verified local run:** `119 passed in 31.17s` (`.venv/bin/pytest -q`).
+- **Last verified local run:** `156 passed in 38.98s` (`.venv/bin/pytest -q`).
 
 | Test File | Scope |
 |---|---|
@@ -386,8 +403,14 @@ pytest
 | `tests/test_dashboard_architecture.py` | Route/layout separation across Home, Expenses, Analytics, Budgets, and Profile |
 | `tests/test_spending_card.py` | Spending Atmosphere Card proportional gradient slots, category palettes, period updates |
 | `tests/test_theme.py` | Dominant category theme resolution, income exclusion, CSS theme coverage |
-| `tests/test_ui_redesign.py` | Dark-first defaults, Liquid Glass dock, grouped native lists, weekly analytics, reduced motion |
+| `tests/test_ui_redesign.py` | Light-first defaults, dark mode switching, Liquid Glass dock, grouped native lists, reduced motion |
+| `tests/test_period_filters.py` | Period range boundaries, backend/UI period labels, category alias filtering |
+| `tests/test_mobile_filters.py` | Mobile/desktop filter dropdown placement, scroll repositioning, category visibility, reveal CSS |
+| `tests/test_mobile_dashboard.py` | Mobile Spending Card period dropdown interactions and layout checks |
+| `tests/test_mobile_browser_fixes.py` | Mobile browser layout and interaction safeguards |
+| `tests/test_mobile_and_pwa.py` | PWA manifest, icons, service worker security rules, offline route, touch CSS safeguards |
 | `tests/test_liquid_nav.py` | Floating dock markup and Node.js `vm` physics/gesture assertions for `SpendlyLiquidSlider` |
+| `tests/test_liquid_range_slider.py` | Range slider optics, spring math, track click, touch/mouse drag, and scale compensation |
 | `tests/test_backend_hardening.py` | Schema migrations, indexes, FK cascade/rollbacks, rate limiting, CSRF, receipt security, pagination |
 
 Test fixtures isolate data by monkeypatching `database.db.DB_PATH` and upload directories to `tmp_path`. There is currently **no automated Playwright or Selenium browser E2E test suite**; UI layout and JavaScript physics behavior are tested via Flask test client HTML assertions and a Node.js `vm` harness.
@@ -413,7 +436,6 @@ The repository includes configuration for deploying with **Gunicorn** on **Railw
 ## Known Limitations
 
 - **`/budgets` Is Unlinked in Primary Navigation:** `routes/pages.py` serves `/budgets` (`templates/budgets.html`), and its APIs work end-to-end, but neither the floating Liquid Glass dock (`templates/base.html`) nor the Command Palette (`static/js/main.js`) provides a navigation link to `/budgets`.
-- **Placeholder Landing Demo Video:** The `"See how it works"` modal in `templates/landing.html` embeds a placeholder YouTube video rather than an actual Spendly walkthrough.
 - **Ephemeral SQLite & Local Uploads on Container Hosts:** Without a mounted persistent volume, `spendly.db` and `uploads/` reset across container redeploys or restarts.
 - **Single-Worker Gunicorn Constraint:** `gunicorn.conf.py` uses `workers = 1` because SQLite is file-based and `SlidingWindowRateLimiter` is process-local.
 - **SQLite `REAL` Monetary Columns:** SQLite stores `amount` and `amount_limit` as `REAL` (IEEE-754 float), with SQL `SUM(amount)` occurring before Python `Decimal` rounding.
@@ -421,7 +443,7 @@ The repository includes configuration for deploying with **Gunicorn** on **Railw
 - **In-Memory Rate Limiter:** Rate-limit counters do not persist across restarts or synchronize across multiple workers.
 - **Missing Account Recovery & Verification:** No email verification, password reset workflow, or MFA is currently implemented.
 - **Import-Time DB Initialization:** Importing `app` triggers `create_app()` -> `init_db()` + `seed_db()` against the default `spendly.db` path before test fixtures monkeypatch `DB_PATH`.
-- **Tracked Virtualenv & Local DB in Git:** `.venv/` (macOS binaries) and `spendly.db` are currently tracked in git history, while `.gitignore` lists `venv/` and `expense_tracker.db` instead of `.venv/`, `spendly.db*`, and `spendly.db-shm`/`-wal`.
+- **Historical Git Blobs for `.venv/` and `spendly.db*`:** `.gitignore` excludes `.venv/` and `spendly.db*`, and those files are untracked from the working tree index, though historical blobs remain in prior Git commits unless history is explicitly rewritten.
 - **Outdated `AGENTS.md`:** `AGENTS.md` still references early project stubs, Google Fonts, and `expense_tracker.db`.
 
 ---
@@ -443,7 +465,6 @@ The repository includes configuration for deploying with **Gunicorn** on **Railw
 
 ### Planned / Future Improvements
 - [ ] Add `/budgets` navigation links to the floating dock and Command Palette
-- [ ] Replace the landing modal video placeholder with an actual product demo
 - [ ] Add CSV and JSON expense data export
 - [ ] Make SQLite `DB_PATH` and upload directories configurable via environment variables
 - [ ] Support PostgreSQL and S3-compatible object storage for multi-replica deployments
