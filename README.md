@@ -6,7 +6,7 @@
 ![Flask 3.1.3](https://img.shields.io/badge/Flask-3.1.3-000000?logo=flask&logoColor=white)
 ![SQLite WAL](https://img.shields.io/badge/Database-SQLite_(WAL)-003B57?logo=sqlite&logoColor=white)
 ![Tests 156 passed](https://img.shields.io/badge/Tests-156_passed_(pytest)-248A3D?logo=pytest&logoColor=white)
-![License Unspecified](https://img.shields.io/badge/License-Unspecified-6C6C70)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 Spendly is a privacy-conscious, full-stack personal expense tracking and analytics application built with Flask, Python, SQLite, and vanilla JavaScript. It provides users with a clean, modern interface to track expenses, understand spending patterns, manage recurring expenses, and visualize their financial activity.
 
@@ -16,22 +16,23 @@ Designed as a self-hostable INR (`₹`) expense manager with no external bank sy
 
 ## Preview
 
-Screenshots are not yet committed to the repository. Suggested capture locations for GitHub preview cards:
+Screenshots captured from the running Spendly application in dark mode using seeded demo data.
 
-| View | Suggested Path | Highlights to Capture |
-|---|---|---|
-| Home Dashboard | `docs/screenshots/dashboard.png` | Dynamic Spending Atmosphere Card, category legend pills, compact overview, latest 5 expenses |
-| Analytics & Recap | `docs/screenshots/analytics.png` | Insight pills, SVG Donut & trend charts, Monthly Recap & 5-tier intensity calendar |
-| Expense Ledger | `docs/screenshots/transactions.png` | Date-grouped expense list, search bar, sort dropdown, category filter pills |
-| Monthly Budgets & Recurring | `docs/screenshots/budgets.png` | Monthly limit bars, threshold alerts, recurring schedule reminders |
-
-Once captured, add them here:
-
-```markdown
+### Dashboard
 ![Spendly Dashboard](docs/screenshots/dashboard.png)
+*Main dashboard featuring the dynamic Spending Atmosphere Card, category legend pills, spending summaries, weekly activity, and recent transactions.*
+
+### Analytics & Insights
 ![Spendly Analytics](docs/screenshots/analytics.png)
-![Spendly Expense Ledger](docs/screenshots/transactions.png)
-```
+*Interactive analytics workspace showing automated spending highlights, category donut breakdown, daily trend chart, and navigation dock.*
+
+### Expense Ledger
+![Spendly Expense Ledger](docs/screenshots/ledger.png)
+*Full searchable, sortable expense ledger with category slider pills, period filters, and date-grouped entries.*
+
+### Monthly Budgets
+![Spendly Budgets](docs/screenshots/budgets.png)
+*Budget management interface with overall monthly cap tracking, category progress indicators, and approaching/exceeded status badges.*
 
 ---
 
@@ -150,7 +151,10 @@ spendly/
 ├── .railwayignore                  # Excludes .venv/, local spendly.db*, uploads/, tests/ on deploy
 ├── .gitignore                      # Git ignore rules (.venv/, .env*, spendly.db*, uploads/, caches)
 ├── AGENTS.md                       # Repository conventions for coding agents
+├── LICENSE                         # MIT License
 ├── PROJECT_AUDIT.md                # Technical audit reference
+├── docs/
+│   └── screenshots/                # Application screenshots (dashboard, analytics, ledger, budgets)
 ├── database/
 │   ├── __init__.py
 │   ├── db.py                       # SQLite lifecycle, DDL, seeding, queries, and recurring scheduler
@@ -370,12 +374,54 @@ erDiagram
    http://127.0.0.1:5001
    ```
 
-### Database Initialization & Seeding
-On application startup, `create_app()` automatically calls `init_db()` (creating tables and running idempotent migrations `v1` and `v2` in `spendly.db`) followed by `seed_db()`, which inserts a demo account with 8 sample expenses **only** when the `users` table is empty. Existing databases are never overwritten or duplicated on repeated startup.
+### Local Setup (Windows — Command Prompt)
 
-Demo credentials created during initial seeding (defined in `database/db.py` `seed_db()`, password stored hashed via `werkzeug.security.generate_password_hash`):
+1. **Clone the repository:**
+   ```cmd
+   git clone https://github.com/pixelvector007/spendly.git
+   cd spendly
+   ```
+
+2. **Create and activate a virtual environment:**
+   ```cmd
+   python -m venv .venv
+   .venv\Scripts\activate
+   ```
+
+3. **Install dependencies:**
+   ```cmd
+   pip install -r requirements.txt
+   ```
+
+4. **Configure environment variables:**
+   ```cmd
+   set SPENDLY_ENV=development
+   set SECRET_KEY=your-secret-key
+   set PORT=5001
+   ```
+   Generate a strong `SECRET_KEY` with `python -c "import secrets; print(secrets.token_hex(32))"`.
+
+5. **Run the development server:**
+   ```cmd
+   python app.py
+   ```
+
+6. **Open in your browser:**
+   ```text
+   http://127.0.0.1:5001
+   ```
+
+### Demo Account
+
+To explore Spendly immediately without registering a new account, sign in with the seeded demo account created on first startup (defined in `database/db.py` `seed_db()`):
+
 - **Email:** `demo@spendly.com`
 - **Password:** `demo123`
+
+The demo account is initialized with **eight sample expenses** across categories only when the `users` table is empty. These credentials are intended for local demonstration purposes.
+
+### Database Initialization & Seeding
+On application startup, `create_app()` automatically calls `init_db()` (creating tables and running idempotent migrations `v1` and `v2` in `spendly.db`) followed by `seed_db()`, which inserts the demo account above with 8 sample expenses **only** when the `users` table is empty. Existing databases are never overwritten or duplicated on repeated startup.
 
 *(Note: `spendly.db` is ignored by Git and generated automatically on first run.)*
 
@@ -492,7 +538,9 @@ Contributions are welcome:
 
 ## License
 
-No `LICENSE` file is currently included in this repository, and no license has been specified.
+This project is licensed under the **MIT License** — see the [LICENSE](LICENSE) file for details.
+
+Copyright (c) 2026 pixelvector007.
 
 ---
 
