@@ -437,10 +437,21 @@ def _build_expense_filters(
     clauses = ["user_id = ?", "LOWER(TRIM(category)) != 'income'", "amount > 0"]
     params: List[Any] = [user_id]
 
-    clean_category = (category or "").strip().lower()
-    if clean_category and clean_category != "all":
-        clauses.append("LOWER(category) = ?")
-        params.append(clean_category)
+    from utils.validators import resolve_category_filter_aliases
+
+    canonical_key, category_aliases = resolve_category_filter_aliases(category)
+    if canonical_key == "other" and category_aliases:
+        placeholders = ", ".join("?" for _ in category_aliases)
+        clauses.append(f"(LOWER(TRIM(category)) = 'other' OR LOWER(TRIM(category)) NOT IN ({placeholders}))")
+        params.extend(category_aliases)
+    elif category_aliases:
+        if len(category_aliases) == 1:
+            clauses.append("LOWER(TRIM(category)) = ?")
+            params.append(category_aliases[0])
+        else:
+            placeholders = ", ".join("?" for _ in category_aliases)
+            clauses.append(f"LOWER(TRIM(category)) IN ({placeholders})")
+            params.extend(category_aliases)
 
     if start_date:
         clauses.append("date >= ?")
@@ -681,6 +692,7 @@ def get_user_monthly_spending_timeline(
     safe_months = max(1, min(int(months), 24))
     where_sql, params = _build_expense_filters(
         user_id,
+        category=category,
         start_date=start_date,
         end_date=end_date,
     )

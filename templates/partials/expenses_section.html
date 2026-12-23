@@ -70,14 +70,15 @@
              data-slider-active-class="is-active"
              data-slider-axis="auto"
              data-slider-mobile-tap="true"
-             {% if not recent_expenses %}hidden{% endif %}>
+             {% if not mobile_category_source %}hidden{% endif %}>
             <span class="liquid-slider-pill" aria-hidden="true"></span>
             <button type="button" class="tx-filter-chip liquid-slider-option is-active" aria-pressed="true" data-filter-category="all">All Categories</button>
-            {% set seen_categories = [] %}
-            {% for expense in recent_expenses %}
-                {% if expense.category not in seen_categories %}
-                    {% set _ = seen_categories.append(expense.category) %}
-                    <button type="button" class="tx-filter-chip liquid-slider-option" aria-pressed="false" data-filter-category="{{ expense.category_key }}">{{ expense.category }}</button>
+            {% set seen_category_keys = [] %}
+            {% for item in mobile_category_source %}
+                {% set cat_key = item.key if item.key is defined else item.category_key %}
+                {% if cat_key and cat_key not in seen_category_keys %}
+                    {% set _ = seen_category_keys.append(cat_key) %}
+                    <button type="button" class="tx-filter-chip liquid-slider-option" aria-pressed="false" data-filter-category="{{ cat_key }}">{{ item.category }}</button>
                 {% endif %}
             {% endfor %}
         </div>

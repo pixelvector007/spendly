@@ -845,7 +845,7 @@ def build_financial_overview(
         else {"items": [], "upcoming": [], "active_count": 0, "estimated_monthly_total": 0.0, "formatted_estimated_monthly_total": format_inr(ZERO), "newly_posted_count": 0, "newly_posted": []}
     )
 
-    category_rows = get_user_category_breakdown(user_id, start_date=start_date, end_date=end_date, category=category)
+    category_rows = get_user_category_breakdown(user_id, start_date=start_date, end_date=end_date)
     categories, _ = format_category_breakdown(category_rows)
 
     expense_count = sum(int(r["count"]) for r in category_rows)
@@ -874,9 +874,9 @@ def build_financial_overview(
     )
 
     if include_timelines:
-        timeline_rows = get_user_spending_timeline(user_id, start_date=start_date, end_date=end_date, category=category)
-        weekly_rows = get_user_weekly_spending_timeline(user_id, weeks=8, start_date=start_date, end_date=end_date, category=category)
-        monthly_rows = get_user_monthly_spending_timeline(user_id, months=6, start_date=start_date, end_date=end_date, category=category)
+        timeline_rows = get_user_spending_timeline(user_id, start_date=start_date, end_date=end_date)
+        weekly_rows = get_user_weekly_spending_timeline(user_id, weeks=8, start_date=start_date, end_date=end_date)
+        monthly_rows = get_user_monthly_spending_timeline(user_id, months=6, start_date=start_date, end_date=end_date)
         timeline = format_spending_timeline(timeline_rows)
         weekly_timeline = format_weekly_spending_timeline(weekly_rows)
         monthly_timeline = format_monthly_spending_timeline(monthly_rows)
@@ -886,7 +886,7 @@ def build_financial_overview(
         monthly_timeline = []
 
     if include_insights:
-        largest_row = get_user_largest_expense(user_id, start_date=start_date, end_date=end_date, category=category)
+        largest_row = get_user_largest_expense(user_id, start_date=start_date, end_date=end_date)
         insights = build_spending_insights(
             user_id,
             period=period,

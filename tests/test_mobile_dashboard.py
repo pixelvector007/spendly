@@ -592,7 +592,7 @@ vm.runInContext(fs.readFileSync({js_path!r}, "utf-8"), sandbox);
     mobileCardPeriodTrigger.dispatchEvent({{ type: "click", detail: 1 }});
     assert(mobileCardPeriodDropdown.classList.contains("is-open"));
     assert(mobileCardPeriodDropdown.classList.contains("is-dropup"));
-    assert.strictEqual(mobileCardPeriodMenu.style.getPropertyValue("max-height"), "360px");
+    assert.strictEqual(mobileCardPeriodMenu.style.getPropertyValue("max-height"), "588px");
     outsideArea.dispatchEvent({{ type: "pointerdown" }});
     assert(!mobileCardPeriodDropdown.classList.contains("is-open"));
     assert(!mobileCardPeriodDropdown.classList.contains("is-dropup"));

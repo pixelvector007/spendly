@@ -14,7 +14,7 @@
         );
     }
 
-    const MOBILE_TAP_ONLY_QUERY = "(max-width: 768px)";
+    const MOBILE_TAP_ONLY_QUERY = "(max-width: 600px)";
 
     function matchesMobileTapQuery() {
         if (typeof window === "undefined" || typeof window.matchMedia !== "function") return false;
@@ -121,6 +121,10 @@
 
         function ensurePillElement() {
             if (!pill || !container.contains(pill)) {
+                if (pillOptics && typeof pillOptics.destroy === "function") {
+                    pillOptics.destroy();
+                }
+                pillOptics = null;
                 const existing = container.querySelector(".liquid-slider-pill");
                 if (existing) {
                     pill = existing;
@@ -595,9 +599,12 @@
             const firstSlot = state.slots[0];
             const lastSlot = state.slots[state.slots.length - 1];
             if (state.isMultiRow) {
-                const minRowX = nearestSlot.width / 2;
-                const maxRowX = Math.max(minRowX, container.clientWidth - nearestSlot.width / 2);
-                state.targetX = clamp(coords.x - state.grabOffsetX, minRowX, maxRowX);
+                const rowSlots = state.slots.filter(function (s) {
+                    return Math.abs(s.top - nearestSlot.top) <= 8;
+                });
+                const rowFirst = rowSlots.length ? rowSlots[0] : nearestSlot;
+                const rowLast = rowSlots.length ? rowSlots[rowSlots.length - 1] : nearestSlot;
+                state.targetX = clamp(coords.x - state.grabOffsetX, rowFirst.centerX, rowLast.centerX);
             } else {
                 const minCenter = firstSlot.centerX;
                 const maxCenter = lastSlot.centerX;
@@ -628,23 +635,24 @@
                 const absX = Math.abs(dx);
                 const absY = Math.abs(dy);
                 const isTouchLike = event.pointerType === "touch" || event.pointerType === "pen";
-                const multiRowTouchScroll =
-                    state.isMultiRow &&
-                    opts.axis === "auto" &&
-                    isTouchLike &&
-                    absY > 7 &&
-                    absY > absX * 1.3;
-                if ((!state.isMultiRow && absY > 7 && absY > absX * 1.1) ||
-                    (state.isMultiRow && !state.insideActive && absY > 7 && absY > absX * 1.3) ||
-                    multiRowTouchScroll) {
-                    /* Vertical swipe intended for page scroll: abort immediately */
-                    unbindWindowTracking();
-                    state.gesturePending = false;
-                    state.pointerId = null;
-                    state.insideActive = false;
-                    return;
+                if (isTouchLike) {
+                    const singleRowTouchScroll = !state.isMultiRow && absY > 7 && absY > absX * 1.1;
+                    const multiRowTouchScroll =
+                        state.isMultiRow &&
+                        ((!state.insideActive && absY > 7 && absY > absX * 1.3) ||
+                         (opts.axis === "auto" && absY > 7 && absY > absX * 1.3));
+                    if (singleRowTouchScroll || multiRowTouchScroll) {
+                        /* Vertical swipe intended for page scroll: abort immediately */
+                        unbindWindowTracking();
+                        state.gesturePending = false;
+                        state.pointerId = null;
+                        state.insideActive = false;
+                        return;
+                    }
                 }
-                const movedEnough = state.isMultiRow ? (absX > 5 || absY > 5) : (absX > 5 && absX >= absY * 0.95);
+                const movedEnough = (state.isMultiRow || !isTouchLike)
+                    ? (absX > 5 || absY > 5)
+                    : (absX > 5 && absX >= absY * 0.95);
                 if (!movedEnough) return;
 
                 state.isDragging = true;
@@ -710,22 +718,31 @@
             }
 
             const dragged = state.isDragging && state.hasMoved;
-            releasePointer();
-            unbindWindowTracking();
-
+            const pointerTarget = event ? event.target : null;
             state.gesturePending = false;
             state.isDragging = false;
             state.hasMoved = false;
+            unbindWindowTracking();
+            releasePointer();
+
             state.pointerId = null;
             state.insideActive = false;
             state.targetScale = 1;
 
             if (!dragged) {
                 resetGestureClasses();
+                if (!cancelled && event && typeof event.clientX === "number" && (pointerTarget === container || pointerTarget === pill)) {
+                    const clickCoords = getLocalCoords(event.clientX, event.clientY);
+                    const clickDestIdx = findNearestSlotIdx(clickCoords.x, clickCoords.y);
+                    if (clickDestIdx >= 0 && state.slots[clickDestIdx]) {
+                        state.suppressClickUntil = performance.now() + 140;
+                        commitSelection(clickDestIdx);
+                    }
+                }
                 return;
             }
 
-            state.suppressClickUntil = performance.now() + 340;
+            state.suppressClickUntil = performance.now() + 140;
 
             let destIdx = state.activeIdx;
             if (!cancelled) {
@@ -753,6 +770,7 @@
         function onCaptureClick(event) {
             if (state.bypassClickOnce || isTapOnlyMode()) return;
             if (performance.now() < state.suppressClickUntil) {
+                state.suppressClickUntil = 0;
                 event.preventDefault();
                 event.stopPropagation();
                 return;

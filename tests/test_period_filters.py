@@ -164,3 +164,37 @@ def test_period_ui_labels_match_rendered_controls(client):
         # Existing inline-style guardrails remain intact.
         assert 'style="' not in html
         assert "style='" not in html
+
+
+def test_category_alias_filtering_preserves_full_category_list_and_timeline(client):
+    """Filtering by canonical category key matches stored names and keeps full category list intact."""
+    _register_and_login(client, "Category Filter User", "catfilter@example.com")
+    user = db.get_user_by_email("catfilter@example.com")
+    assert user is not None
+
+    today_str = date.today().isoformat()
+    _insert_expense(user["id"], 250.0, "Food & Dining", today_str, "Lunch")
+    _insert_expense(user["id"], 120.0, "Transportation", today_str, "Metro")
+    _insert_expense(user["id"], 450.0, "Entertainment", today_str, "Cinema")
+    _insert_expense(user["id"], 900.0, "Bills & Utilities", today_str, "Power")
+    _insert_expense(user["id"], 300.0, "Healthcare", today_str, "Clinic")
+    _insert_expense(user["id"], 199.0, "Subscriptions", today_str, "Music plan")
+
+    res_food = client.get("/api/profile/overview?period=all&category=food")
+    assert res_food.status_code == 200
+    payload_food = res_food.get_json()
+    assert [tx["category"] for tx in payload_food["transactions"]] == ["Food & Dining"]
+    category_keys = {c["key"] for c in payload_food["categories"]}
+    assert {"food", "transport", "entertainment", "bills", "health", "other"} <= category_keys
+    assert sum(p["expense_total"] for p in payload_food["monthly_timeline"]) == pytest.approx(2219.0)
+    filtered_food_timeline = db.get_user_monthly_spending_timeline(user["id"], months=6, category="food")
+    assert sum(float(row["expense_total"]) for row in filtered_food_timeline) == pytest.approx(250.0)
+
+    res_other = client.get("/api/profile/overview?period=all&category=other")
+    assert res_other.status_code == 200
+    payload_other = res_other.get_json()
+    assert [tx["category"] for tx in payload_other["transactions"]] == ["Subscriptions"]
+    assert {c["key"] for c in payload_other["categories"]} == category_keys
+    assert sum(p["expense_total"] for p in payload_other["monthly_timeline"]) == pytest.approx(2219.0)
+    filtered_other_timeline = db.get_user_monthly_spending_timeline(user["id"], months=6, category="other")
+    assert sum(float(row["expense_total"]) for row in filtered_other_timeline) == pytest.approx(199.0)

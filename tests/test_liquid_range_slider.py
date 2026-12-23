@@ -369,3 +369,168 @@ pillOptics.destroy();
 """
     res = subprocess.run([node_bin, "-e", script], capture_output=True, text=True, check=False)
     assert res.returncode == 0, f"Liquid range slider verification failed:\\nSTDOUT: {res.stdout}\\nSTDERR: {res.stderr}"
+
+
+def test_liquid_range_slider_track_click_transform_scale_and_repeated_drags():
+    """Verify track click, touch drag, CSS scale compensation, and repeated drags stay responsive."""
+    node_bin = shutil.which("node") or "/opt/homebrew/bin/node"
+    if not Path(node_bin).exists():
+        pytest.skip("Node.js binary not available")
+
+    range_js = (ROOT_DIR / "static" / "js" / "liquid_range_slider.js").as_posix()
+    script = f"""
+const fs = require("fs");
+const vm = require("vm");
+const assert = require("assert");
+
+let nowMs = 500;
+const winListeners = {{}};
+
+function makeClassList(initial = []) {{
+    const set = new Set(initial);
+    return {{
+        add: (...cls) => cls.forEach((c) => set.add(c)),
+        remove: (...cls) => cls.forEach((c) => set.delete(c)),
+        toggle: (c, force) => {{
+            if (force === undefined) {{
+                if (set.has(c)) {{ set.delete(c); return false; }}
+                set.add(c); return true;
+            }}
+            if (force) set.add(c); else set.delete(c);
+            return Boolean(force);
+        }},
+        contains: (c) => set.has(c),
+    }};
+}}
+
+function makeEl(tag, opts = {{}}) {{
+    const listeners = {{}};
+    const attrs = Object.assign({{}}, opts.attrs || {{}});
+    const el = {{
+        tagName: (tag || "DIV").toUpperCase(),
+        value: opts.value || "50",
+        min: "0",
+        max: "100",
+        step: "1",
+        disabled: false,
+        offsetWidth: opts.width || 240,
+        offsetHeight: opts.height || 40,
+        type: opts.type || "",
+        parentNode: null,
+        children: [],
+        classList: makeClassList(opts.classes || []),
+        style: {{
+            props: {{}},
+            setProperty(k, v) {{ this.props[k] = String(v); }},
+            getPropertyValue(k) {{ return this.props[k] || ""; }},
+            removeProperty(k) {{ delete this.props[k]; }},
+        }},
+        setAttribute(k, v) {{ attrs[k] = String(v); }},
+        getAttribute(k) {{ return k in attrs ? attrs[k] : null; }},
+        hasAttribute(k) {{ return k in attrs; }},
+        setAttributeNS(ns, k, v) {{ attrs[k] = String(v); }},
+        insertBefore(c, ref) {{ c.parentNode = el; el.children.push(c); return c; }},
+        appendChild(c) {{ c.parentNode = el; el.children.push(c); return c; }},
+        querySelector() {{ return null; }},
+        getBoundingClientRect() {{
+            if (opts.getRect) return opts.getRect();
+            const isTrack = el.classList.contains("liquid-range-track");
+            return {{ left: 20, top: 20, width: isTrack ? 216 : (opts.rectWidth || el.offsetWidth), height: el.offsetHeight }};
+        }},
+        addEventListener(type, fn) {{
+            if (!listeners[type]) listeners[type] = [];
+            listeners[type].push(fn);
+        }},
+        dispatchEvent(ev) {{
+            ev.target = ev.target || el;
+            ev.currentTarget = el;
+            ev.preventDefault = ev.preventDefault || (() => {{}});
+            (listeners[ev.type] || []).forEach((fn) => fn(ev));
+        }},
+    }};
+    return el;
+}}
+
+const createdEls = [];
+const sandbox = {{
+    console,
+    Math,
+    Number,
+    String,
+    Array,
+    Boolean,
+    WeakMap,
+    Event: function (type) {{ this.type = type; }},
+    performance: {{ now: () => nowMs }},
+    window: {{
+        matchMedia: () => ({{ matches: false }}),
+        requestAnimationFrame: () => 1,
+        cancelAnimationFrame: () => {{}},
+        addEventListener(type, fn) {{
+            if (!winListeners[type]) winListeners[type] = [];
+            winListeners[type].push(fn);
+        }},
+        removeEventListener(type, fn) {{
+            winListeners[type] = (winListeners[type] || []).filter((f) => f !== fn);
+        }},
+    }},
+    document: {{
+        head: makeEl("HEAD"),
+        body: makeEl("BODY"),
+        createElement: (t) => {{
+            const node = makeEl(t, {{ width: 240, height: 48 }});
+            createdEls.push(node);
+            return node;
+        }},
+        createElementNS: (_ns, t) => makeEl(t),
+        querySelectorAll: () => [],
+    }},
+}};
+sandbox.window.document = sandbox.document;
+vm.runInNewContext(fs.readFileSync({range_js!r}, "utf8"), sandbox);
+
+const hostParent = makeEl("DIV", {{ width: 260, height: 60 }});
+const nativeInput = makeEl("INPUT", {{ tagName: "INPUT", type: "range", width: 240, height: 48, value: "0" }});
+hostParent.appendChild(nativeInput);
+let captured = false;
+nativeInput.hasPointerCapture = () => captured;
+nativeInput.setPointerCapture = () => {{ captured = true; }};
+nativeInput.releasePointerCapture = () => {{
+    captured = false;
+    // Simulate synchronous browser lostpointercapture during release
+    nativeInput.dispatchEvent({{ type: "lostpointercapture", pointerId: 7, pointerType: "mouse" }});
+}};
+
+const inputs = [];
+const changes = [];
+const slider = sandbox.window.SpendlyLiquidRangeSlider.create(nativeInput, {{
+    min: 0,
+    max: 100,
+    step: 1,
+    value: 0,
+    onInput: (v) => inputs.push(v),
+    onChange: (v) => changes.push(v),
+}});
+const rootEl = createdEls[0];
+
+// Ensure track click + touch drag + scale compensation (216px visual / 240px layout = 0.9x) work cleanly
+nativeInput.dispatchEvent({{ type: "pointerdown", button: 0, pointerId: 7, pointerType: "touch", clientX: 200, target: nativeInput }});
+assert(rootEl.classList.contains("is-scrubbing"));
+nowMs += 16;
+winListeners.pointermove.forEach((fn) => fn({{ type: "pointermove", pointerId: 7, pointerType: "touch", clientX: 80 }}));
+nowMs += 16;
+winListeners.pointerup.forEach((fn) => fn({{ type: "pointerup", pointerId: 7, pointerType: "touch", clientX: 218 }}));
+assert(!rootEl.classList.contains("is-scrubbing"), "Must exit scrubbing cleanly even when lostpointercapture fires");
+const afterFirst = slider.getValue();
+assert(afterFirst >= 90, "Scaled end value should reach upper range, got " + afterFirst);
+
+// Second immediate mouse drag back down
+nativeInput.dispatchEvent({{ type: "pointerdown", button: 0, pointerId: 8, pointerType: "mouse", buttons: 1, clientX: 218, target: nativeInput }});
+nowMs += 16;
+winListeners.pointermove.forEach((fn) => fn({{ type: "pointermove", pointerId: 8, pointerType: "mouse", buttons: 1, clientX: 40 }}));
+winListeners.pointerup.forEach((fn) => fn({{ type: "pointerup", pointerId: 8, pointerType: "mouse", clientX: 40 }}));
+assert(slider.getValue() <= 15, "Second drag back toward min must work cleanly, got " + slider.getValue());
+assert(changes.length >= 2, "Commit callbacks must fire for repeated interactions");
+"""
+    res = subprocess.run([node_bin, "-e", script], capture_output=True, text=True, check=False)
+    assert res.returncode == 0, f"Range slider repeated drag test failed:\nSTDOUT: {res.stdout}\nSTDERR: {res.stderr}"

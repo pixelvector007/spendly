@@ -257,7 +257,7 @@
         const periodSelector = document.getElementById("periodSelector");
         const periodActivePill = document.getElementById("periodActivePill");
         const periodPills = periodSelector ? Array.from(periodSelector.querySelectorAll(".period-pill[data-period]")) : [];
-        const mobilePeriodDropdown = document.getElementById("mobilePeriodDropdown");
+        const mobilePeriodDropdown = document.getElementById("mobileCardPeriodDropdown");
         const mobilePeriodTrigger = document.getElementById("mobileCardPeriodTrigger");
         const mobilePeriodLabel = document.getElementById("mobileCardPeriodLabel");
         const mobilePeriodMenu = document.getElementById("mobileCardPeriodMenu");
@@ -397,6 +397,7 @@
         /* -------------------------------------------------------------- */
 
         let activeCategory = "all";
+        let loadedServerCategory = "all";
         const categoryLabelMap = { all: "All Categories" };
         let lastExpenseCategory = "Food & Dining";
         let activeSort = "newest";
@@ -518,20 +519,7 @@
             }
         }
 
-        /* -------------------------------------------------------------- */
-        /* Period Pill Click Handlers                                     */
-        /* -------------------------------------------------------------- */
-        if (periodPills.length > 0) {
-            periodPills.forEach(function (pill) {
-                pill.addEventListener("click", function (event) {
-                    event.stopPropagation();
-                    const period = pill.getAttribute("data-period");
-                    if (period && period !== "custom") {
-                        selectPeriod(period);
-                    }
-                });
-            });
-        }
+        /* Period pills are wired alongside mobile selectors below. */
 
         /* -------------------------------------------------------------- */
         /* Skeleton Loading State                                         */
@@ -926,9 +914,7 @@
             loadPeriodOverview(activePeriod, activeStartDate, activeEndDate, { useSkeleton: false });
         }
 
-        function setCategoryFilter(categoryKey) {
-            activeCategory = categoryKey || "all";
-
+        function syncCategoryFilterUI() {
             getFilterChips().forEach(function (chip) {
                 const isMatch = chip.getAttribute("data-filter-category") === activeCategory;
                 chip.classList.toggle("is-active", isMatch);
@@ -948,19 +934,43 @@
             if (window.SpendlyDashboardCharts && typeof window.SpendlyDashboardCharts.setActiveCategory === "function") {
                 window.SpendlyDashboardCharts.setActiveCategory(activeCategory);
             }
+            if (txCategorySlider && typeof txCategorySlider.sync === "function") {
+                txCategorySlider.sync(false);
+            }
 
             applyFilterAndSort();
-            loadPeriodOverview(activePeriod, activeStartDate, activeEndDate, { useSkeleton: false, activeCategory: activeCategory });
+        }
+
+        function setCategoryFilter(categoryKey, options) {
+            const opts = options || {};
+            activeCategory = categoryKey || "all";
+            syncCategoryFilterUI();
+
+            if (opts.skipFetch) return;
+            const currentRowCount = getRows().length;
+            const needsServerCategoryFetch =
+                loadedServerCategory !== "all" ||
+                (activeCategory !== "all" && totalPeriodExpenseCount > currentRowCount);
+            if (needsServerCategoryFetch) {
+                loadPeriodOverview(activePeriod, activeStartDate, activeEndDate, {
+                    useSkeleton: false,
+                    activeCategory: activeCategory
+                });
+            }
         }
 
         function bindFilterAndCategoryListeners() {
             getFilterChips().forEach(function (chip) {
+                if (chip.getAttribute("data-filter-bound") === "1") return;
+                chip.setAttribute("data-filter-bound", "1");
                 chip.addEventListener("click", function () {
                     setCategoryFilter(chip.getAttribute("data-filter-category") || "all");
                 });
             });
 
             getCategoryItems().forEach(function (item) {
+                if (item.getAttribute("data-filter-bound") === "1") return;
+                item.setAttribute("data-filter-bound", "1");
                 function toggleCategory() {
                     const cat = item.getAttribute("data-category-filter") || "all";
                     setCategoryFilter(activeCategory === cat ? "all" : cat);
@@ -976,6 +986,8 @@
             });
 
             document.querySelectorAll(".category-chart-segment[data-category-filter]").forEach(function (seg) {
+                if (seg.getAttribute("data-filter-bound") === "1") return;
+                seg.setAttribute("data-filter-bound", "1");
                 seg.addEventListener("click", function () {
                     const cat = seg.getAttribute("data-category-filter") || "all";
                     setCategoryFilter(activeCategory === cat ? "all" : cat);
@@ -989,40 +1001,86 @@
 
         const MOBILE_FILTER_MQ = "(max-width: 600px)";
 
+        function setDropdownAncestorState(dropdown, isOpen) {
+            if (!dropdown || typeof dropdown.closest !== "function") return;
+            const toolbar = dropdown.closest(".period-toolbar");
+            if (toolbar && toolbar.classList) {
+                toolbar.classList.toggle("has-dropdown-open", Boolean(isOpen));
+            }
+            const card = dropdown.closest(".profile-card");
+            if (card && card.classList) {
+                card.classList.toggle("has-dropdown-open", Boolean(isOpen));
+            }
+        }
+
         function resetFilterMenuPlacement(dropdown, menu) {
             if (dropdown) dropdown.classList.remove("is-dropup");
+            setDropdownAncestorState(dropdown, false);
             if (menu && menu.style && typeof menu.style.removeProperty === "function") {
                 menu.style.removeProperty("max-height");
+                menu.style.removeProperty("left");
+                menu.style.removeProperty("right");
             }
         }
 
         function updateFilterMenuPlacement(dropdown, trigger, menu) {
             if (!dropdown || !trigger || !menu) return;
-            if (typeof window.matchMedia === "function" && !window.matchMedia(MOBILE_FILTER_MQ).matches) {
-                resetFilterMenuPlacement(dropdown, menu);
-                return;
-            }
+            setDropdownAncestorState(dropdown, true);
             if (typeof trigger.getBoundingClientRect !== "function" || typeof menu.getBoundingClientRect !== "function") {
                 return;
             }
+            if (menu.style && typeof menu.style.removeProperty === "function") {
+                menu.style.removeProperty("max-height");
+                menu.style.removeProperty("left");
+                menu.style.removeProperty("right");
+            }
             const triggerRect = trigger.getBoundingClientRect();
             const menuRect = menu.getBoundingClientRect();
-            const menuHeight = Math.max(Number(menu.offsetHeight) || 0, Number(menuRect.height) || 0);
+            const menuHeight = Math.max(
+                Number(menu.scrollHeight) || 0,
+                Number(menu.offsetHeight) || 0,
+                Number(menuRect.height) || 0
+            );
             const viewportHeight = window.innerHeight || (document.documentElement && document.documentElement.clientHeight) || 0;
-            if (!viewportHeight || !menuHeight) return;
+            const viewportWidth = window.innerWidth || (document.documentElement && document.documentElement.clientWidth) || 0;
+            const isMobile = typeof window.matchMedia === "function" && window.matchMedia(MOBILE_FILTER_MQ).matches;
             const gap = 8;
-            const dockClearance = 96;
-            const spaceBelow = viewportHeight - triggerRect.bottom - dockClearance;
-            const spaceAbove = triggerRect.top - gap;
-            const shouldOpenUp = spaceBelow < menuHeight + gap && spaceAbove > spaceBelow;
-            dropdown.classList.toggle("is-dropup", shouldOpenUp);
-            if (menu.style && typeof menu.style.setProperty === "function") {
-                if (shouldOpenUp) {
-                    const availableHeight = Math.max(160, Math.floor(spaceAbove));
-                    const viewportLimit = Math.max(160, viewportHeight - 136);
-                    menu.style.setProperty("max-height", Math.min(360, availableHeight, viewportLimit) + "px");
-                } else {
-                    menu.style.removeProperty("max-height");
+            const edgeMargin = 12;
+
+            if (viewportHeight > 0 && menuHeight > 0) {
+                const topClearance = 64 + gap;
+                const dockClearance = (isMobile ? 96 : 88) + gap;
+                const spaceBelow = viewportHeight - triggerRect.bottom - dockClearance;
+                const spaceAbove = triggerRect.top - topClearance;
+                const shouldOpenUp = spaceBelow < menuHeight + gap && spaceAbove > spaceBelow;
+                dropdown.classList.toggle("is-dropup", shouldOpenUp);
+                if (menu.style && typeof menu.style.setProperty === "function") {
+                    if (shouldOpenUp) {
+                        menu.style.setProperty("max-height", Math.max(140, Math.floor(spaceAbove)) + "px");
+                    } else if (menuHeight + gap > spaceBelow) {
+                        menu.style.setProperty("max-height", Math.max(140, Math.floor(spaceBelow)) + "px");
+                    } else {
+                        menu.style.removeProperty("max-height");
+                    }
+                }
+            }
+
+            if (
+                viewportWidth > 0 &&
+                menuRect.width > 0 &&
+                typeof menuRect.left === "number" &&
+                menu.style &&
+                typeof menu.style.setProperty === "function"
+            ) {
+                const maxLeft = Math.max(edgeMargin, viewportWidth - edgeMargin - menuRect.width);
+                const clampedLeft = Math.max(edgeMargin, Math.min(menuRect.left, maxLeft));
+                if (Math.abs(clampedLeft - menuRect.left) > 0.5) {
+                    const containerRect = typeof dropdown.getBoundingClientRect === "function"
+                        ? dropdown.getBoundingClientRect()
+                        : triggerRect;
+                    const baseLeft = typeof containerRect.left === "number" ? containerRect.left : triggerRect.left;
+                    menu.style.setProperty("right", "auto");
+                    menu.style.setProperty("left", Math.round(clampedLeft - baseLeft) + "px");
                 }
             }
         }
@@ -1078,6 +1136,15 @@
         }
 
         if (sortTrigger && sortDropdown) {
+            if (sortMenu) {
+                sortMenu.addEventListener("pointerdown", function (event) {
+                    event.stopPropagation();
+                });
+                sortMenu.addEventListener("click", function (event) {
+                    event.stopPropagation();
+                });
+            }
+
             sortTrigger.addEventListener("click", function (event) {
                 event.stopPropagation();
                 const willOpen = !sortDropdown.classList.contains("is-open");
@@ -1098,11 +1165,15 @@
                     setDropdownOpen(true);
                     const targetOpt = event.key === "ArrowUp" ? sortOptions[sortOptions.length - 1] : sortOptions[0];
                     if (targetOpt) targetOpt.focus();
+                } else if (event.key === "Escape" && sortDropdown.classList.contains("is-open")) {
+                    event.preventDefault();
+                    setDropdownOpen(false);
                 }
             });
 
             sortOptions.forEach(function (option, idx) {
-                option.addEventListener("click", function () {
+                option.addEventListener("click", function (event) {
+                    event.stopPropagation();
                     selectSortOption(option);
                     sortTrigger.focus();
                 });
@@ -1128,6 +1199,12 @@
                 });
             });
 
+            document.addEventListener("pointerdown", function (event) {
+                if (sortDropdown.classList.contains("is-open") && !sortDropdown.contains(event.target)) {
+                    setDropdownOpen(false);
+                }
+            });
+
             document.addEventListener("click", function (event) {
                 if (!sortDropdown.contains(event.target)) {
                     setDropdownOpen(false);
@@ -1141,11 +1218,13 @@
                 }
             });
 
-            window.addEventListener("resize", function () {
+            const repositionSortMenu = function () {
                 if (sortDropdown.classList.contains("is-open")) {
                     updateFilterMenuPlacement(sortDropdown, sortTrigger, sortMenu);
                 }
-            });
+            };
+            window.addEventListener("resize", repositionSortMenu);
+            window.addEventListener("scroll", repositionSortMenu, { passive: true });
         }
 
         /* -------------------------------------------------------------- */
@@ -1230,10 +1309,14 @@
                 focusOption(target);
             });
 
+            menu.addEventListener("pointerdown", function (event) {
+                event.stopPropagation();
+            });
+
             menu.addEventListener("click", function (event) {
+                event.stopPropagation();
                 const option = findOption(event.target);
                 if (!option) return;
-                event.stopPropagation();
                 setOpen(false);
                 if (typeof config.onSelect === "function") {
                     config.onSelect(option);
@@ -1294,11 +1377,13 @@
                 }
             }
 
-            window.addEventListener("resize", function () {
+            const repositionMenu = function () {
                 if (dropdown.classList.contains("is-open")) {
                     updateFilterMenuPlacement(dropdown, trigger, menu);
                 }
-            });
+            };
+            window.addEventListener("resize", repositionMenu);
+            window.addEventListener("scroll", repositionMenu, { passive: true });
 
             return {
                 open: function () { setOpen(true); },
@@ -1314,19 +1399,6 @@
             optionSelector: ".sort-option[data-period]",
             optionAttribute: "data-period",
             beforeOpen: function () { closeOtherFilterDropdowns("pagePeriod"); },
-            onSelect: function (option) {
-                selectPeriod(option.getAttribute("data-period") || "all");
-            }
-        });
-
-        // Mobile period dropdown controller (separate from pagePeriodController)
-        mobilePeriodController = createFilterDropdown({
-            dropdown: mobilePeriodDropdown,
-            trigger: mobilePeriodTrigger,
-            menu: mobilePeriodMenu,
-            optionSelector: ".sort-option[data-period]",
-            optionAttribute: "data-period",
-            beforeOpen: function () { closeOtherFilterDropdowns("mobileCardPeriod"); },
             onSelect: function (option) {
                 selectPeriod(option.getAttribute("data-period") || "all");
             }
@@ -2368,8 +2440,9 @@
             }
         }
 
-        function renderOverview(data) {
+        function renderOverview(data, requestedCategory) {
             if (!data) return;
+            loadedServerCategory = requestedCategory || "all";
             if (data.period) {
                 activePeriod = data.period;
                 if (dashboardSection) {
@@ -2600,9 +2673,20 @@
             }
 
             const transactions = Array.isArray(data.transactions) ? data.transactions : [];
+            const filterEntries = collectCategoryOptionEntries(categories.length ? categories : transactions);
             if (activeCategory !== "all") {
-                const stillPresent = categories.some(function (c) { return c.key === activeCategory; });
-                if (!stillPresent) activeCategory = "all";
+                const stillPresent = categories.some(function (c) { return c.key === activeCategory; }) ||
+                    filterEntries.some(function (e) { return e.key === activeCategory; });
+                if (!stillPresent) {
+                    if (loadedServerCategory === "all") {
+                        activeCategory = "all";
+                    } else {
+                        filterEntries.push({
+                            key: activeCategory,
+                            label: categoryLabelMap[activeCategory] || activeCategory
+                        });
+                    }
+                }
             }
 
             const isMinimalList = Boolean(txTableWrap && txTableWrap.getAttribute("data-minimal-list") === "true");
@@ -2613,24 +2697,35 @@
                 categoryEmptyState.hidden = hasSpendingData;
             }
 
-            const filterEntries = collectCategoryOptionEntries(categories.length ? categories : transactions);
-            const hasFilterOptions = categories.length > 0 || transactions.length > 0;
+            const hasFilterOptions = filterEntries.length > 0;
             if (txFilterBar) {
                 if (!hasFilterOptions) {
                     txFilterBar.hidden = true;
                 } else {
                     txFilterBar.hidden = false;
-                    const chipsHtml = [
-                        '<span class="liquid-slider-pill" aria-hidden="true"></span>',
-                        '<button type="button" class="tx-filter-chip liquid-slider-option' + (activeCategory === "all" ? " is-active" : "") + '" aria-pressed="' + (activeCategory === "all" ? "true" : "false") + '" data-filter-category="all">All Categories</button>'
-                    ];
-                    filterEntries.forEach(function (entry) {
-                        chipsHtml.push(
-                            '<button type="button" class="tx-filter-chip liquid-slider-option' + (activeCategory === entry.key ? " is-active" : "") + '" aria-pressed="' + (activeCategory === entry.key ? "true" : "false") + '" data-filter-category="' + escapeHtml(entry.key) + '">' + escapeHtml(entry.label) + "</button>"
-                        );
+                    const desiredKeys = ["all"].concat(filterEntries.map(function (entry) { return entry.key; }));
+                    const existingChips = Array.from(txFilterBar.querySelectorAll(".tx-filter-chip[data-filter-category]"));
+                    const existingKeys = existingChips.map(function (chip) {
+                        return chip.getAttribute("data-filter-category") || "all";
                     });
-                    txFilterBar.innerHTML = chipsHtml.join("");
-                    if (txCategorySlider) txCategorySlider.refresh();
+                    const hasPill = Boolean(txFilterBar.querySelector(".liquid-slider-pill"));
+                    const sameChipSet = hasPill &&
+                        existingKeys.length === desiredKeys.length &&
+                        desiredKeys.every(function (key, idx) { return existingKeys[idx] === key; });
+
+                    if (!sameChipSet) {
+                        const chipsHtml = [
+                            '<span class="liquid-slider-pill" aria-hidden="true"></span>',
+                            '<button type="button" class="tx-filter-chip liquid-slider-option' + (activeCategory === "all" ? " is-active" : "") + '" aria-pressed="' + (activeCategory === "all" ? "true" : "false") + '" data-filter-category="all">All Categories</button>'
+                        ];
+                        filterEntries.forEach(function (entry) {
+                            chipsHtml.push(
+                                '<button type="button" class="tx-filter-chip liquid-slider-option' + (activeCategory === entry.key ? " is-active" : "") + '" aria-pressed="' + (activeCategory === entry.key ? "true" : "false") + '" data-filter-category="' + escapeHtml(entry.key) + '">' + escapeHtml(entry.label) + "</button>"
+                            );
+                        });
+                        txFilterBar.innerHTML = chipsHtml.join("");
+                        if (txCategorySlider) txCategorySlider.refresh();
+                    }
                 }
             }
 
@@ -2764,7 +2859,7 @@
 
             bindFilterAndCategoryListeners();
             bindRowListeners();
-            setCategoryFilter(activeCategory);
+            syncCategoryFilterUI();
         }
 
         function loadPeriodOverview(period, startDate, endDate, options) {
@@ -2775,7 +2870,10 @@
             activePeriod = period || "all";
             activeStartDate = startDate || "";
             activeEndDate = endDate || "";
-            activeCategory = opts.activeCategory || "all";
+            if (opts.activeCategory !== undefined) {
+                activeCategory = opts.activeCategory || "all";
+            }
+            const requestedCategory = activeCategory || "all";
 
             dashboardSection.setAttribute("data-active-period", activePeriod);
 
@@ -2786,8 +2884,8 @@
 
             const params = new URLSearchParams();
             params.set("period", activePeriod);
-            if (activeCategory) {
-                params.set("category", activeCategory);
+            if (requestedCategory) {
+                params.set("category", requestedCategory);
             }
             if (activePeriod === "custom") {
                 if (activeStartDate) params.set("start_date", activeStartDate);
@@ -2830,7 +2928,7 @@
                 .then(function (results) {
                     const data = results[0];
                     if (useSkeleton) setLoadingSkeleton(false);
-                    if (data) renderOverview(data);
+                    if (data) renderOverview(data, requestedCategory);
                 })
                 .catch(function (err) {
                     if (err && err.name === "AbortError") return;
@@ -2917,9 +3015,10 @@
                     activeExactDateLabel = "";
                     syncSearchClearBtn();
                     syncDayFilterPill();
-                    setCategoryFilter("all");
+                    setCategoryFilter("all", { skipFetch: true });
                     loadPeriodOverview(activePeriod, activeStartDate, activeEndDate, {
-                        useSkeleton: false
+                        useSkeleton: false,
+                        activeCategory: "all"
                     });
                     return;
                 }
@@ -3191,11 +3290,13 @@
                 }
             }
 
-            window.addEventListener("resize", function () {
+            const repositionMobileCardPeriodMenu = function () {
                 if (mobilePeriodDropdown.classList.contains("is-open")) {
                     updateFilterMenuPlacement(mobilePeriodDropdown, mobilePeriodTrigger, mobilePeriodMenu);
                 }
-            });
+            };
+            window.addEventListener("resize", repositionMobileCardPeriodMenu);
+            window.addEventListener("scroll", repositionMobileCardPeriodMenu, { passive: true });
         }
 
         if (applyCustomBtn) {

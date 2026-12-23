@@ -353,7 +353,7 @@ vm.runInContext(fs.readFileSync(jsPath, "utf-8"), sandbox);
     txCategoryTrigger.dispatchEvent({ type: "click", detail: 1 });
     assert(txCategoryDropdown.classList.contains("is-open"));
     assert(txCategoryDropdown.classList.contains("is-dropup"));
-    assert.strictEqual(txCategoryMenu.style.getPropertyValue("max-height"), "360px");
+    assert.strictEqual(txCategoryMenu.style.getPropertyValue("max-height"), "588px");
     categoryOptions[1].dispatchEvent({ type: "click", detail: 1 });
     assert(!txCategoryDropdown.classList.contains("is-open"));
     assert(!txCategoryDropdown.classList.contains("is-dropup"));

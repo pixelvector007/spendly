@@ -1232,6 +1232,10 @@ a {
     cursor: grabbing;
 }
 
+.liquid-slider.is-dragging .liquid-slider-option {
+    cursor: grabbing;
+}
+
 .liquid-slider.is-dragging,
 .liquid-slider.is-dragging .liquid-slider-option,
 .liquid-slider.is-multi-row[data-slider-axis="2d"] .liquid-slider-option.is-active,
@@ -1389,9 +1393,12 @@ html.js-motion [data-reveal="mask"] {
 
 html.js-motion [data-reveal].is-visible {
     opacity: 1;
-    clip-path: inset(0 0 0 0 round 18px);
-    transform: translate3d(0, 0, 0) scale(1);
+    transform: none;
     will-change: auto;
+}
+
+html.js-motion [data-reveal="mask"].is-visible {
+    clip-path: inset(0 0 0 0 round 18px);
 }
 
 .reveal-word-mask {

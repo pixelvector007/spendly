@@ -1156,3 +1156,224 @@ assert.strictEqual(mainContent.classList.contains("is-leaving"), false);
     assert res.returncode == 0, f"Route/bfcache test failed:\nSTDOUT: {res.stdout}\nSTDERR: {res.stderr}"
 
 
+
+
+def test_liquid_slider_multi_row_mouse_drag_and_tablet_width():
+    """Wrapped mouse drag, stationary padding clicks, and 700px tablet slider mode all work reliably."""
+    node_bin = shutil.which("node") or "/opt/homebrew/bin/node"
+    if not Path(node_bin).exists():
+        pytest.skip("Node.js binary not available")
+
+    controls_js = (ROOT_DIR / "static" / "js" / "liquid_controls.js").as_posix()
+    script = f"""
+const fs = require("fs");
+const vm = require("vm");
+const assert = require("assert");
+
+let nowMs = 1000;
+const winListeners = {{}};
+
+function makeClassList(initial = []) {{
+    const set = new Set(initial);
+    return {{
+        add: (...cls) => cls.forEach((c) => set.add(c)),
+        remove: (...cls) => cls.forEach((c) => set.delete(c)),
+        toggle: (c, force) => {{
+            if (force === undefined) {{
+                if (set.has(c)) {{ set.delete(c); return false; }}
+                set.add(c); return true;
+            }}
+            if (force) set.add(c); else set.delete(c);
+            return Boolean(force);
+        }},
+        contains: (c) => set.has(c),
+    }};
+}}
+
+function makeEl(tag, opts = {{}}) {{
+    const listeners = {{}};
+    const attrs = Object.assign({{}}, opts.attrs || {{}});
+    const el = {{
+        tagName: (tag || "DIV").toUpperCase(),
+        hidden: false,
+        offsetLeft: opts.left || 0,
+        offsetTop: opts.top || 0,
+        offsetWidth: opts.width || 90,
+        offsetHeight: opts.height || 34,
+        clientWidth: opts.clientWidth || 320,
+        clientHeight: opts.clientHeight || 88,
+        clientLeft: 0,
+        clientTop: 0,
+        scrollWidth: opts.clientWidth || 320,
+        scrollLeft: 0,
+        scrollTop: 0,
+        parentNode: null,
+        children: [],
+        firstChild: null,
+        classList: makeClassList(opts.classes || []),
+        style: {{
+            props: {{}},
+            setProperty(k, v) {{ this.props[k] = String(v); }},
+            removeProperty(k) {{ delete this.props[k]; }},
+        }},
+        setAttribute(k, v) {{ attrs[k] = String(v); }},
+        getAttribute(k) {{ return k in attrs ? attrs[k] : null; }},
+        hasAttribute(k) {{ return k in attrs; }},
+        insertBefore(child, ref) {{
+            child.parentNode = el;
+            el.children.unshift(child);
+            el.firstChild = el.children[0];
+            return child;
+        }},
+        appendChild(child) {{
+            child.parentNode = el;
+            el.children.push(child);
+            el.firstChild = el.children[0];
+            return child;
+        }},
+        contains(target) {{
+            let cur = target;
+            while (cur) {{
+                if (cur === el) return true;
+                cur = cur.parentNode;
+            }}
+            return false;
+        }},
+        querySelector(sel) {{
+            return el.querySelectorAll(sel)[0] || null;
+        }},
+        querySelectorAll(sel) {{
+            const cls = sel.split(".")[1] ? sel.split(".")[1].split("[")[0] : "";
+            return el.children.filter((c) => !cls || c.classList.contains(cls));
+        }},
+        closest(sel) {{
+            let cur = el;
+            while (cur) {{
+                if (sel === ".tx-filter-chip[data-filter-category]" && cur.classList && cur.classList.contains("tx-filter-chip")) {{
+                    return cur;
+                }}
+                cur = cur.parentNode;
+            }}
+            return null;
+        }},
+        getBoundingClientRect() {{
+            return {{
+                left: el._rectLeft || 0,
+                top: el._rectTop || 0,
+                width: el.clientWidth || el.offsetWidth,
+                height: el.clientHeight || el.offsetHeight,
+            }};
+        }},
+        addEventListener(type, fn) {{
+            if (!listeners[type]) listeners[type] = [];
+            listeners[type].push(fn);
+        }},
+        dispatchEvent(ev) {{
+            ev.target = ev.target || el;
+            ev.preventDefault = ev.preventDefault || (() => {{}});
+            ev.stopPropagation = ev.stopPropagation || (() => {{}});
+            const list = listeners[ev.type] || [];
+            list.forEach((fn) => fn(ev));
+        }},
+        click() {{
+            el.dispatchEvent({{ type: "click", target: el }});
+        }},
+    }};
+    return el;
+}}
+
+const container = makeEl("DIV", {{ clientWidth: 320, clientHeight: 88, classes: ["tx-filter-bar", "liquid-slider"] }});
+const pill = makeEl("SPAN", {{ classes: ["liquid-slider-pill"], width: 96, height: 34 }});
+container.appendChild(pill);
+
+const chips = [
+    ["all", 4, 4, 96],
+    ["food", 106, 4, 96],
+    ["transport", 208, 4, 96],
+    ["entertainment", 4, 44, 110],
+    ["shopping", 120, 44, 90],
+    ["bills", 216, 44, 88],
+].map(([key, left, top, width], idx) => {{
+    const btn = makeEl("BUTTON", {{
+        left,
+        top,
+        width,
+        height: 34,
+        classes: idx === 0 ? ["tx-filter-chip", "liquid-slider-option", "is-active"] : ["tx-filter-chip", "liquid-slider-option"],
+        attrs: {{ "data-filter-category": key, "aria-pressed": idx === 0 ? "true" : "false" }},
+    }});
+    container.appendChild(btn);
+    return btn;
+}});
+
+const selectedKeys = [];
+chips.forEach((chip) => {{
+    chip.addEventListener("click", () => {{
+        selectedKeys.push(chip.getAttribute("data-filter-category"));
+    }});
+}});
+
+const sandbox = {{
+    console,
+    Math,
+    Number,
+    String,
+    Array,
+    Boolean,
+    Set,
+    Map,
+    performance: {{ now: () => nowMs }},
+    window: {{
+        innerWidth: 700,
+        matchMedia: (q) => ({{ matches: q.includes("600px") ? false : false }}),
+        requestAnimationFrame: (fn) => 1,
+        cancelAnimationFrame: () => {{}},
+        addEventListener: (type, fn) => {{
+            if (!winListeners[type]) winListeners[type] = [];
+            winListeners[type].push(fn);
+        }},
+        removeEventListener: (type, fn) => {{
+            winListeners[type] = (winListeners[type] || []).filter((f) => f !== fn);
+        }},
+    }},
+    document: {{
+        readyState: "complete",
+        querySelectorAll: () => [],
+        createElement: (t) => makeEl(t),
+        addEventListener: () => {{}},
+    }},
+    getComputedStyle: () => ({{ overflowX: "visible", overflowY: "visible" }}),
+}};
+sandbox.window.document = sandbox.document;
+vm.runInNewContext(fs.readFileSync({controls_js!r}, "utf8"), sandbox);
+
+const slider = sandbox.window.SpendlyLiquidSlider.attach(container, {{
+    optionSelector: ".tx-filter-chip[data-filter-category]",
+    activeClass: "is-active",
+    axis: "auto",
+}});
+
+// 1. Diagonal/vertical mouse drag across row 1 -> row 2 selects Entertainment without aborting
+container.dispatchEvent({{ type: "pointerdown", button: 0, pointerId: 1, pointerType: "mouse", clientX: 48, clientY: 20, target: chips[0] }});
+winListeners.pointermove.forEach((fn) => fn({{ type: "pointermove", pointerId: 1, pointerType: "mouse", buttons: 1, clientX: 52, clientY: 60 }}));
+assert(container.classList.contains("is-dragging"), "Vertical/diagonal mouse drag across rows should engage dragging");
+winListeners.pointerup.forEach((fn) => fn({{ type: "pointerup", pointerId: 1, pointerType: "mouse", clientX: 52, clientY: 60 }}));
+assert(!container.classList.contains("is-dragging"), "is-dragging should clear on mouseup");
+assert.strictEqual(selectedKeys[selectedKeys.length - 1], "entertainment");
+
+// 2. Trailing synthetic click after drag is swallowed once, while immediate real click on another chip works
+nowMs += 40;
+container.dispatchEvent({{ type: "click", target: chips[0] }});
+assert.strictEqual(selectedKeys.length, 1, "Single synthetic post-drag click should be suppressed");
+nowMs += 20;
+chips[4].click();
+assert.strictEqual(selectedKeys[selectedKeys.length - 1], "shopping", "Immediate second click should not be swallowed");
+
+// 3. Stationary click directly on pill/container padding selects nearest chip
+nowMs += 200;
+container.dispatchEvent({{ type: "pointerdown", button: 0, pointerId: 2, pointerType: "mouse", clientX: 250, clientY: 20, target: container }});
+winListeners.pointerup.forEach((fn) => fn({{ type: "pointerup", pointerId: 2, pointerType: "mouse", clientX: 250, clientY: 20, target: container }}));
+assert.strictEqual(selectedKeys[selectedKeys.length - 1], "transport");
+"""
+    res = subprocess.run([node_bin, "-e", script], capture_output=True, text=True, check=False)
+    assert res.returncode == 0, f"Liquid slider multi-row test failed:\nSTDOUT: {res.stdout}\nSTDERR: {res.stderr}"

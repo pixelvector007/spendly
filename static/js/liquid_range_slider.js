@@ -531,13 +531,17 @@
 
         function measureMetrics() {
             const trackRect = trackEl.getBoundingClientRect();
-            const width = trackEl.offsetWidth || (trackRect && trackRect.width > 0 ? trackRect.width : 220);
+            const layoutWidth = trackEl.offsetWidth || (trackRect && trackRect.width > 0 ? trackRect.width : 220);
+            const renderedWidth = (trackRect && trackRect.width > 0) ? trackRect.width : layoutWidth;
+            const scaleX = layoutWidth > 0 ? (renderedWidth / layoutWidth) : 1;
             const thumbW = thumbEl.offsetWidth || (opts.size === "compact" ? 40 : (opts.size === "showcase" ? 68 : 54));
             const thumbH = thumbEl.offsetHeight || (opts.size === "compact" ? 24 : (opts.size === "showcase" ? 40 : 32));
-            const travel = Math.max(1, width - thumbW);
+            const travel = Math.max(1, layoutWidth - thumbW);
             state.metrics = {
                 left: trackRect ? trackRect.left : 0,
-                width: width,
+                width: layoutWidth,
+                renderedWidth: renderedWidth,
+                scaleX: scaleX,
                 thumbW: thumbW,
                 thumbH: thumbH,
                 travel: travel,
@@ -712,8 +716,10 @@
         function ratioFromClientX(clientX) {
             measureMetrics();
             const m = state.metrics;
+            const scaleX = m.scaleX || 1;
+            const localX = (clientX - m.left) / scaleX;
             const halfThumb = m.thumbW * 0.5;
-            return clamp((clientX - (m.left + halfThumb)) / m.travel, 0, 1);
+            return clamp((localX - halfThumb) / m.travel, 0, 1);
         }
 
         function updateSheenFromPointer(clientX) {
@@ -827,20 +833,21 @@
                 return;
             }
 
-            if (typeof dragTarget.releasePointerCapture === "function" && state.pointerId !== null) {
+            const capturedPointerId = state.pointerId;
+            state.isGrabbing = false;
+            state.isDragging = false;
+            state.pointerId = null;
+            unbindWindowEvents();
+
+            if (typeof dragTarget.releasePointerCapture === "function" && capturedPointerId !== null) {
                 try {
-                    if (dragTarget.hasPointerCapture && dragTarget.hasPointerCapture(state.pointerId)) {
-                        dragTarget.releasePointerCapture(state.pointerId);
+                    if (dragTarget.hasPointerCapture && dragTarget.hasPointerCapture(capturedPointerId)) {
+                        dragTarget.releasePointerCapture(capturedPointerId);
                     }
                 } catch (_err) {
                     /* Safe cleanup */
                 }
             }
-
-            unbindWindowEvents();
-            state.isGrabbing = false;
-            state.isDragging = false;
-            state.pointerId = null;
 
             rootEl.classList.remove("is-scrubbing");
             if (nativeInput) nativeInput.classList.remove("is-scrubbing");
@@ -939,6 +946,12 @@
         }
 
         dragTarget.addEventListener("pointerdown", onPointerDown);
+        if (dragTarget !== rootEl) {
+            rootEl.addEventListener("pointerdown", function (event) {
+                if (event.target === dragTarget) return;
+                onPointerDown(event);
+            });
+        }
         dragTarget.addEventListener("pointermove", onPointerMove);
         dragTarget.addEventListener("pointermove", onPointerHover);
         dragTarget.addEventListener("touchmove", onTouchMoveGuard, { passive: false });

@@ -171,6 +171,28 @@ def normalize_category_key(category_name: Optional[str]) -> str:
     return CATEGORY_KEY_MAP.get(cleaned, "other")
 
 
+def resolve_category_filter_aliases(category_or_key: Optional[str]) -> Tuple[Optional[str], Tuple[str, ...]]:
+    """Resolve a category name or canonical key into matching lowercase category aliases for SQL filtering."""
+    cleaned = (category_or_key or "").strip().lower()
+    if not cleaned or cleaned == "all":
+        return None, ()
+
+    canonical_key = CATEGORY_KEY_MAP.get(cleaned)
+    if canonical_key is None:
+        return None, (cleaned,)
+
+    if canonical_key == "other":
+        non_other_aliases = tuple(
+            sorted(alias for alias, mapped in CATEGORY_KEY_MAP.items() if mapped != "other")
+        )
+        return "other", non_other_aliases
+
+    matching_aliases = tuple(
+        sorted(alias for alias, mapped in CATEGORY_KEY_MAP.items() if mapped == canonical_key)
+    )
+    return canonical_key, matching_aliases
+
+
 def parse_iso_date(raw_date: Any) -> Optional[date]:
     """Parse an ISO YYYY-MM-DD date string into a date object, or None."""
     value = str(raw_date or "").strip()

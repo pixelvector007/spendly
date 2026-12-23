@@ -3081,9 +3081,9 @@
     position: relative;
     display: inline-flex;
     align-items: center;
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    overflow-y: hidden;
+    flex-wrap: wrap;
+    max-width: 100%;
+    overflow: visible;
     gap: 4px;
     padding: 4px;
     border-radius: 16px;
@@ -3213,6 +3213,21 @@
     position: relative;
 }
 
+.sort-dropdown.is-open {
+    z-index: 180;
+}
+
+.period-toolbar.has-dropdown-open,
+.profile-card.has-dropdown-open,
+.period-toolbar:has(.sort-dropdown.is-open),
+.profile-card:has(.sort-dropdown.is-open) {
+    position: relative;
+    z-index: 180;
+    clip-path: none !important;
+    transform: none !important;
+    overflow: visible !important;
+}
+
 .mobile-filter-dropdown,
 .category-mobile-filter-wrap {
     display: none;
@@ -3274,12 +3289,17 @@
     top: calc(100% + 8px);
     right: 0;
     min-width: 196px;
+    max-width: calc(100vw - 2rem);
+    max-height: calc(100dvh - 8.5rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
     border-radius: var(--radius-md);
     border: 1px solid var(--glass-border-strong);
     background: var(--glass-tint-elevated);
     box-shadow: var(--glass-highlight), var(--glass-shadow-elevated);
     padding: 0.38rem;
-    z-index: 40;
+    z-index: 170;
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
@@ -3297,6 +3317,17 @@
     transform: translateY(0) scale(1);
 }
 
+.sort-dropdown.is-dropup .sort-menu {
+    top: auto;
+    bottom: calc(100% + 8px);
+    transform-origin: bottom right;
+    transform: translateY(6px) scale(0.94);
+}
+
+.sort-dropdown.is-dropup.is-open .sort-menu {
+    transform: translateY(0) scale(1);
+}
+
 .sort-option {
     width: 100%;
     text-align: left;
@@ -3311,6 +3342,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 0.65rem;
     transition: background-color var(--dur-fast) var(--ease-out),
                 color var(--dur-fast) var(--ease-out);
 }
@@ -6831,7 +6863,7 @@ html[data-resolved-theme="light"] .donut-slice.is-highlighted {
 /* Mobile Tap-to-Select Segmented Controls (Expenses Section)          */
 /* ------------------------------------------------------------------ */
 
-@media (max-width: 768px) {
+@media (max-width: 600px) {
     .period-segmented.liquid-slider,
     .tx-filter-bar.liquid-slider,
     .expense-category-grid.liquid-slider {
@@ -7129,7 +7161,7 @@ html[data-resolved-theme="light"] .donut-slice.is-highlighted {
 
     .mobile-filter-dropdown .sort-menu {
         max-width: calc(100vw - 2rem);
-        max-height: min(400px, calc(100dvh - 8.5rem));
+        max-height: calc(100dvh - 8.5rem);
         overflow-y: auto;
         overscroll-behavior: contain;
     }
